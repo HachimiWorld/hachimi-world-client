@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.origin_count_items
 import hachimiworld.composeapp.generated.resources.origin_work_songs_empty
 import hachimiworld.composeapp.generated.resources.origin_work_songs_section
 import org.jetbrains.compose.resources.stringResource
@@ -96,7 +97,10 @@ private fun Content(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                OriginSectionHeading(stringResource(Res.string.origin_work_songs_section))
+                OriginSectionHeading(
+                    title = stringResource(Res.string.origin_work_songs_section),
+                    count = stringResource(Res.string.origin_count_items, vm.songs.size),
+                )
             }
             if (vm.songs.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {

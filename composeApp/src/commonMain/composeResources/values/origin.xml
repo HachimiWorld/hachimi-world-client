@@ -12,4 +12,9 @@
     <string name="origin_song_count">%1$d songs on this site</string>
     <string name="origin_load_more">Load more</string>
     <string name="origin_nothing_here">Nothing here yet</string>
+    <string name="origin_badge_work">Original</string>
+    <string name="origin_badge_artist">Original artist</string>
+    <string name="origin_stat_songs">Songs on site</string>
+    <string name="origin_stat_works">Original works</string>
+    <string name="origin_count_items">%1$d</string>
 </resources>

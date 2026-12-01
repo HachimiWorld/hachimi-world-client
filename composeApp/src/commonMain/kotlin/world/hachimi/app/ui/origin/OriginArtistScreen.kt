@@ -20,6 +20,7 @@ import hachimiworld.composeapp.generated.resources.origin_artist_works_empty
 import hachimiworld.composeapp.generated.resources.origin_artist_works_section
 import hachimiworld.composeapp.generated.resources.origin_artist_songs_empty
 import hachimiworld.composeapp.generated.resources.origin_artist_songs_section
+import hachimiworld.composeapp.generated.resources.origin_count_items
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -39,7 +40,7 @@ import world.hachimi.app.ui.origin.components.OriginArtistHeader
 import world.hachimi.app.ui.origin.components.OriginEmptyHint
 import world.hachimi.app.ui.origin.components.OriginLoadMoreRow
 import world.hachimi.app.ui.origin.components.OriginSectionHeading
-import world.hachimi.app.ui.origin.components.OriginWorkRow
+import world.hachimi.app.ui.origin.components.OriginWorkCard
 import world.hachimi.app.ui.util.AdaptiveListSpacing
 import world.hachimi.app.ui.util.calculateGridColumns
 import world.hachimi.app.ui.util.contentPaddingForMaxWidth
@@ -95,12 +96,16 @@ private fun Content(
                     OriginArtistHeader(
                         artist = artist,
                         aliases = aliasesOf(artist, vm.names),
+                        workCount = vm.works.size,
                     )
                 }
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                OriginSectionHeading(stringResource(Res.string.origin_artist_songs_section))
+                OriginSectionHeading(
+                    title = stringResource(Res.string.origin_artist_songs_section),
+                    count = stringResource(Res.string.origin_count_items, vm.songs.size),
+                )
             }
             if (vm.songs.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -131,7 +136,10 @@ private fun Content(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                OriginSectionHeading(stringResource(Res.string.origin_artist_works_section))
+                OriginSectionHeading(
+                    title = stringResource(Res.string.origin_artist_works_section),
+                    count = stringResource(Res.string.origin_count_items, vm.works.size),
+                )
             }
             if (vm.works.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -141,9 +149,8 @@ private fun Content(
                 items(
                     items = vm.works,
                     key = { it.id },
-                    span = { GridItemSpan(maxLineSpan) },
                 ) { work ->
-                    OriginWorkRow(
+                    OriginWorkCard(
                         work = work,
                         onClick = { navigator.push(Route.Root.OriginWork(work.id)) },
                     )

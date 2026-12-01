@@ -12,4 +12,9 @@
     <string name="origin_song_count">%1$d 首站内作品</string>
     <string name="origin_load_more">加载更多</string>
     <string name="origin_nothing_here">暂无内容</string>
+    <string name="origin_badge_work">原曲</string>
+    <string name="origin_badge_artist">原作者</string>
+    <string name="origin_stat_songs">站内作品</string>
+    <string name="origin_stat_works">原曲</string>
+    <string name="origin_count_items">%1$d 首</string>
 </resources>

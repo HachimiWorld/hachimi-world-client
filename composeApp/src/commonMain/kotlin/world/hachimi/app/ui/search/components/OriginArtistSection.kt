@@ -1,14 +1,13 @@
 package world.hachimi.app.ui.search.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,27 +19,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.network.httpHeaders
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.search_origin_artist_song_count
+import hachimiworld.composeapp.generated.resources.origin_badge_artist
+import hachimiworld.composeapp.generated.resources.origin_song_count
+import hachimiworld.composeapp.generated.resources.search_origin_artist_open
 import hachimiworld.composeapp.generated.resources.search_origin_artists
 import org.jetbrains.compose.resources.stringResource
-import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.Icon
-import world.hachimi.app.ui.design.components.LocalContentColor
-import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.origin.components.OriginArtistAvatar
+import world.hachimi.app.ui.origin.components.OriginPill
+import world.hachimi.app.ui.origin.components.OriginSectionHeading
 import world.hachimi.app.ui.theme.PreviewTheme
 
 /**
@@ -57,13 +56,9 @@ fun OriginArtistSection(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = stringResource(Res.string.search_origin_artists),
-            style = MaterialTheme.typography.titleSmall,
-            color = HachimiTheme.colorScheme.onSurfaceVariant,
-        )
+        OriginSectionHeading(stringResource(Res.string.search_origin_artists))
         artists.take(3).forEach { artist ->
             OriginArtistCard(
                 artist = artist,
@@ -80,78 +75,94 @@ fun OriginArtistCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth().height(72.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = LocalContentColor.current.copy(alpha = 0.05f),
+    val shape = RoundedCornerShape(20.dp)
+    val scheme = HachimiTheme.colorScheme
+    val subtitle = buildList {
+        if (artist.canonicalName.isNotBlank() && artist.canonicalName != artist.displayName) {
+            add(artist.canonicalName)
+        }
+        add(stringResource(Res.string.origin_song_count, artist.songCount))
+    }.joinToString(" · ")
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(scheme.surface)
+            .border(1.dp, scheme.outline, shape)
+            .drawBehind {
+                drawRect(
+                    Brush.horizontalGradient(
+                        listOf(
+                            scheme.primary.copy(alpha = 0.16f),
+                            Color.Transparent,
+                            scheme.secondary.copy(alpha = 0.08f),
+                        )
+                    )
+                )
+            }
+            .clickable(onClick = onClick)
+            .padding(14.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             OriginArtistAvatar(
                 artist = artist,
-                size = 48.dp,
+                size = 58.dp,
+                glyphStyle = MaterialTheme.typography.titleLarge,
             )
-            Column(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = artist.displayName,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    OriginPill(
+                        text = stringResource(Res.string.origin_badge_artist),
+                        background = scheme.primaryContainer,
+                        contentColor = scheme.primary,
+                    )
+                }
                 Text(
-                    text = artist.displayName,
-                    style = MaterialTheme.typography.titleSmall,
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(Res.string.search_origin_artist_song_count, artist.songCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.6f),
+                    text = stringResource(Res.string.search_origin_artist_open),
+                    fontSize = 11.sp,
+                    color = scheme.primary,
                     maxLines = 1,
                 )
             }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = LocalContentColor.current.copy(alpha = 0.5f),
-            )
-        }
-    }
-}
-
-/** The artist's avatar, or the first character when none is available. @since 261201 */
-@Composable
-fun OriginArtistAvatar(
-    artist: OriginModule.ArtistBrief,
-    size: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.size(size),
-        shape = CircleShape,
-        color = HachimiTheme.colorScheme.primary.copy(alpha = 0.16f),
-    ) {
-        if (artist.avatarUrl.isNullOrBlank()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = artist.displayName.take(1),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = HachimiTheme.colorScheme.primary,
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(scheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = scheme.primary,
                 )
             }
-        } else {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalPlatformContext.current)
-                    .httpHeaders(CoilHeaders)
-                    .data(artist.avatarUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = artist.displayName,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().clip(CircleShape),
-            )
         }
     }
 }

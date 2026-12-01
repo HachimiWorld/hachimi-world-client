@@ -13,4 +13,5 @@
     <string name="search_matched_origin_artist">Original artist: %1$s</string>
     <string name="search_origin_artists">Original artists</string>
     <string name="search_origin_artist_song_count">%1$d works on this site</string>
+    <string name="search_origin_artist_open">View originals and songs on site</string>
 </resources>
