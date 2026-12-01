@@ -61,6 +61,7 @@ import world.hachimi.app.ui.design.components.DropdownMenuItem
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.TabBar
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.search.components.OriginArtistSection
 import world.hachimi.app.ui.search.components.SearchPlaylistItem
 import world.hachimi.app.ui.search.components.SearchSongItem
 import world.hachimi.app.ui.search.components.SearchUserItem
@@ -129,10 +130,20 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                 }
                 else -> {
                     val showEmpty = when (vm.searchType) {
-                        SearchViewModel.SearchType.SONG -> vm.songData.isEmpty()
+                        SearchViewModel.SearchType.SONG -> vm.songData.isEmpty() && vm.originArtists.isEmpty()
                         SearchViewModel.SearchType.USER -> vm.userData.isEmpty()
                         SearchViewModel.SearchType.PLAYLIST -> vm.playlistData.isEmpty()
                         else -> false
+                    }
+
+                    if (vm.searchType == SearchViewModel.SearchType.SONG && vm.originArtists.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            OriginArtistSection(
+                                artists = vm.originArtists,
+                                onClick = { navigator.push(Route.Root.OriginArtist(it.id)) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
 
                     if (showEmpty) item(span = { GridItemSpan(maxLineSpan) }) {

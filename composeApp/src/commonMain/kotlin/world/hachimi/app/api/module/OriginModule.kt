@@ -89,6 +89,14 @@ class OriginModule(
         val processingTimeMs: Long,
     )
 
+    /** @since 261201 */
+    @Serializable
+    data class ArtistSearchResp(
+        val items: List<ArtistBrief>,
+        val totalHits: Int? = null,
+        val processingTimeMs: Long,
+    )
+
     /** @since 261128 */
     @Serializable
     data class ExternalProvidersResp(
@@ -148,9 +156,17 @@ class OriginModule(
     suspend fun searchWorks(q: String, limit: Int = 20, offset: Int = 0): WebResult<WorkSearchResp> =
         client.get("/origin/work/search", SearchReq(q, limit, offset))
 
+    /** Search the artists already in the origin database. @since 261201 */
+    suspend fun searchArtists(q: String, limit: Int = 10, offset: Int = 0): WebResult<ArtistSearchResp> =
+        client.get("/origin/artist/search", SearchReq(q, limit, offset))
+
     /** @since 261128 */
     suspend fun workDetail(id: Long): WebResult<WorkDetail> =
         client.get("/origin/work/detail", IdReq(id))
+
+    /** @since 261201 */
+    suspend fun artistDetail(id: Long): WebResult<ArtistDetail> =
+        client.get("/origin/artist/detail", IdReq(id))
 
     /** @since 261128 */
     suspend fun listSongsByWork(id: Long, cursor: String? = null, limit: Long = 20): WebResult<SongCursorListResp> =
@@ -159,6 +175,10 @@ class OriginModule(
     /** @since 261128 */
     suspend fun listWorksByArtist(id: Long, cursor: String? = null, limit: Long = 20): WebResult<WorkCursorListResp> =
         client.get("/origin/artist/list_works", CursorListReq(id, cursor, limit))
+
+    /** The songs on this site that derive from any of [id]'s works. @since 261201 */
+    suspend fun listSongsByArtist(id: Long, cursor: String? = null, limit: Long = 20): WebResult<SongCursorListResp> =
+        client.get("/origin/artist/list_songs", CursorListReq(id, cursor, limit))
 
     /** Enabled external providers, in a stable order. @since 261128 */
     suspend fun externalProviders(): WebResult<ExternalProvidersResp> =

@@ -11,4 +11,6 @@
 
     <string name="search_matched_origin_title">原曲：%1$s</string>
     <string name="search_matched_origin_artist">原作者：%1$s</string>
+    <string name="search_origin_artists">原作者</string>
+    <string name="search_origin_artist_song_count">%1$d 首站内作品</string>
 </resources>

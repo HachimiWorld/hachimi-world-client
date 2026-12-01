@@ -196,6 +196,16 @@ sealed interface Route : NavKey {
             val type: SearchViewModel.SearchType = SearchViewModel.SearchType.SONG
         ) : Root
 
+        /** An artist from the origin database, with their works and the songs derived from them. @since 261201 */
+        @Serializable
+        @SerialName("/origin/artist")
+        data class OriginArtist(val id: Long) : Root
+
+        /** One work from the origin database and the songs derived from it. @since 261201 */
+        @Serializable
+        @SerialName("/origin/work")
+        data class OriginWork(val id: Long) : Root
+
         /**
          * The phone's third tab: who's signed in, their library, and the ways into everything
          * that isn't the home page or the square.

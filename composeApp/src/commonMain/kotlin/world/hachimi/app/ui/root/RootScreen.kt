@@ -108,6 +108,8 @@ import world.hachimi.app.ui.design.components.ElevatedCard
 import world.hachimi.app.ui.events.EventDetailScreen
 import world.hachimi.app.ui.moment.MomentComposerHost
 import world.hachimi.app.ui.moment.MomentDetailScreen
+import world.hachimi.app.ui.origin.OriginArtistScreen
+import world.hachimi.app.ui.origin.OriginWorkScreen
 import world.hachimi.app.ui.square.SquareScreen
 import world.hachimi.app.ui.square.SquareTab
 import world.hachimi.app.ui.follow.FollowListScreen
@@ -351,6 +353,9 @@ private fun secondaryNavEntry(key: Route.Root, global: GlobalStore): NavEntry<Na
         is Route.Root.MomentDetail -> NavEntry(key) { MomentDetailScreen(key.momentId, key.atComments) }
 
         is Route.Root.Search -> NavEntry(key) { SearchScreen(key.query, key.type) }
+
+        is Route.Root.OriginArtist -> NavEntry(key) { OriginArtistScreen(key.id) }
+        is Route.Root.OriginWork -> NavEntry(key) { OriginWorkScreen(key.id) }
 
         is Route.Root.MyPlaylist.Detail -> NavEntry(key) {
             if (global.isLoggedIn) PlaylistDetailScreen(key.playlistId) else NeedLoginScreen()

@@ -1,0 +1,15 @@
+<resources>
+    <string name="origin_artist_songs_section">Hachimi songs on this site</string>
+    <string name="origin_artist_songs_empty">No Hachimi songs based on this artist yet</string>
+    <string name="origin_artist_works_section">Original works</string>
+    <string name="origin_artist_works_empty">No original works for this artist yet</string>
+    <string name="origin_artist_aliases">Also known as</string>
+    <string name="origin_work_songs_section">Hachimi songs based on this original</string>
+    <string name="origin_work_songs_empty">No Hachimi songs based on this original yet</string>
+    <string name="origin_work_artists">Artists</string>
+    <string name="origin_work_release_year">Released %1$d</string>
+    <string name="origin_work_open_link">Open original link</string>
+    <string name="origin_song_count">%1$d songs on this site</string>
+    <string name="origin_load_more">Load more</string>
+    <string name="origin_nothing_here">Nothing here yet</string>
+</resources>

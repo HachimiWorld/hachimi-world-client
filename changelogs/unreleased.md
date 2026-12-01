@@ -1,6 +1,7 @@
 ## Features 新功能
 
 1. Publishing a derivative now lets you pick the original work from the origin library, or search and import it from MusicBrainz / VocaDB; linking an on-site derivative also fills in its original. 发布二创时可以从原曲库选择原作，或从 MusicBrainz / VocaDB 搜索并导入；关联站内二作时也会自动带入原作信息。
+2. Searching an artist now shows the matching origin artist above the song results; open the card to see their original works and the Hachimi songs derived from them. 搜索原作者名字时，歌曲结果上方会显示原曲库中的原作者卡片；点进去可以查看其原曲与站内哈基米作品。
 
 ## Enhancements 改进
 
