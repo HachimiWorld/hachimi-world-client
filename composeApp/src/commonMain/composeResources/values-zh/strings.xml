@@ -34,9 +34,7 @@
     <string name="time_minutes_seconds_format">%1$d 分 %2$d 秒</string>
 
     <!-- Relative time -->
-    <plurals name="time_ago_seconds">
-        <item quantity="other">%1$d 秒前</item>
-    </plurals>
+    <string name="time_just_now">刚刚</string>
     <plurals name="time_ago_minutes">
         <item quantity="other">%1$d 分钟前</item>
     </plurals>

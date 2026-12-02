@@ -34,10 +34,7 @@
     <string name="time_minutes_seconds_format">%1$d m %2$d s</string>
 
     <!-- Relative time -->
-    <plurals name="time_ago_seconds">
-        <item quantity="one">%1$d second ago</item>
-        <item quantity="other">%1$d seconds ago</item>
-    </plurals>
+    <string name="time_just_now">Just now</string>
     <plurals name="time_ago_minutes">
         <item quantity="one">%1$d minute ago</item>
         <item quantity="other">%1$d minutes ago</item>
