@@ -58,6 +58,17 @@ dependencies {
     implementation(libs.composeNativeTray)
 }
 
+// Transitive dependencies pull in non-JPMS JNA artifacts alongside our JPMS ones;
+// unify them to avoid duplicate classes/native libs in distributions and ProGuard errors.
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("net.java.dev.jna:jna"))
+            .using(module("net.java.dev.jna:jna-jpms:${libs.versions.jna.get()}"))
+        substitute(module("net.java.dev.jna:jna-platform"))
+            .using(module("net.java.dev.jna:jna-platform-jpms:${libs.versions.jna.get()}"))
+    }
+}
+
 // Keep the Rust native library outside composeApp-jvm.jar so JNA loads it directly from disk
 // instead of extracting it to a new temp file on every launch.
 val rustAppResourcesDir = layout.buildDirectory.dir("rustAppResources")
@@ -85,6 +96,16 @@ compose.desktop {
     application {
         mainClass = "world.hachimi.app.MainKt"
         jvmArgs += listOf("-XX:+UseZGC", "-XX:+ZGenerational", "-Xms128M", "-Xmx512M")
+
+        buildTypes.release {
+            proguard {
+                version.set("7.9.1")
+                isEnabled.set(true)
+                obfuscate.set(false)
+                optimize.set(false)
+                configurationFiles.from(project.file("proguard-rules.pro"))
+            }
+        }
         val flavor = project.findProperty("buildkonfig.flavor")
 
         // Installers compare these versions to decide whether a package upgrades the installed one,
