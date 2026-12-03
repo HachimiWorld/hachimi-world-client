@@ -58,6 +58,29 @@ dependencies {
     implementation(libs.composeNativeTray)
 }
 
+// Keep the Rust native library outside composeApp-jvm.jar so JNA loads it directly from disk
+// instead of extracting it to a new temp file on every launch.
+val rustAppResourcesDir = layout.buildDirectory.dir("rustAppResources")
+
+val prepareRustAppResources = tasks.register<Sync>("prepareRustAppResources") {
+    group = "rust"
+    description = "Copies built rustLib native library into Compose Desktop appResourcesRootDir."
+    from(project(":composeApp").tasks.named("cargoBuildRustLib"))
+    into(rustAppResourcesDir.map { it.dir("common") })
+}
+
+tasks.matching { it.name == "prepareAppResources" || it.name == "prepareReleaseAppResources" }.configureEach {
+    dependsOn(prepareRustAppResources)
+}
+
+tasks.withType<JavaExec>().configureEach {
+    dependsOn(prepareRustAppResources)
+    val libDir = rustAppResourcesDir.map { it.dir("common").asFile.absolutePath }
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Djna.library.path=${libDir.get()}")
+    })
+}
+
 compose.desktop {
     application {
         mainClass = "world.hachimi.app.MainKt"
@@ -74,6 +97,7 @@ compose.desktop {
 
         when (flavor) {
             "release" -> nativeDistributions {
+                appResourcesRootDir.set(rustAppResourcesDir)
                 targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
                 packageName = "Hachimi World"
                 vendor = "Hachimi World, NPO"
@@ -106,6 +130,7 @@ compose.desktop {
                 }
             }
             else -> nativeDistributions {
+                appResourcesRootDir.set(rustAppResourcesDir)
                 targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Deb)
                 packageName = "Hachimi World Dev"
                 packageVersion = gitVersionNameShort.get()

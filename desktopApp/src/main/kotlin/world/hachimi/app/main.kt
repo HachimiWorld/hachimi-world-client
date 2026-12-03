@@ -18,9 +18,11 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import kotlin.system.exitProcess
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.skiko.OS
 import org.jetbrains.skiko.hostOs
@@ -40,11 +42,19 @@ import world.hachimi.app.ui.theme.LocalWindow
 import world.hachimi.app.ui.window.WindowFrame
 import java.awt.Desktop
 import java.awt.Dimension
+import java.io.File
 
 
 @OptIn(ExperimentalComposeUiApi::class, DelicateCoroutinesApi::class)
 fun main() {
     System.setProperty("java.net.useSystemProxies", "true")
+    // Packaged distributions place the Rust native library in compose.application.resources.dir;
+    // expose it on jna.library.path so JNA loads it directly instead of extracting from a JAR.
+    System.getProperty("compose.application.resources.dir")?.let { dir ->
+        val existing = System.getProperty("jna.library.path")
+        val updated = if (existing.isNullOrEmpty()) dir else "$dir${File.pathSeparator}$existing"
+        System.setProperty("jna.library.path", updated)
+    }
 
     Logger.d("main", "Starting application")
     val koin = startKoin {
@@ -53,7 +63,6 @@ fun main() {
 
     val global = koin.koin.get<GlobalStore>()
     val mediaControls = koin.koin.get<DesktopMediaControls>()
-    mediaControls.initialize()
 
     // On macOS, Cmd+Q, Quit in the Dock menu and logging out don't close the window: AppKit asks the app to quit,
     // and the default handler calls System.exit() right away, so the code after application {} never runs.
@@ -73,6 +82,13 @@ fun main() {
         LaunchedEffect(Unit) {
             Logger.d("main", "Composer started")
             global.initialize()
+        }
+        LaunchedEffect(Unit) {
+            // Initialize system media controls off the startup critical path so JNA/native loading
+            // does not block window creation.
+            withContext(Dispatchers.IO) {
+                mediaControls.initialize()
+            }
         }
         LaunchedEffect(Unit) {
             // The update installer runs once the app has quit

@@ -15,8 +15,8 @@ plugins {
     alias(libs.plugins.koinCompiler)
 }
 
-// The desktop player lives in `rustLib`. Build it with cargo, generate the UniFFI Kotlin bindings
-// from the built library, and put the library on the jvmMain classpath (JniLoader loads it from there).
+// The desktop player lives in `rustLib`. Build it with cargo and generate the UniFFI Kotlin bindings
+// from the built library. `desktopApp` bundles the native library via `appResourcesRootDir`.
 // Pass `-Prust.debug=true` for a faster debug build of the library.
 val rustLibDir = rootProject.layout.projectDirectory.dir("rustLib")
 val rustProfile = if (providers.gradleProperty("rust.debug").orNull == "true") "debug" else "release"
@@ -49,13 +49,6 @@ val generateUniffiBindings by tasks.registering(Exec::class) {
         )
     )
     doFirst { outDir.deleteRecursively() }
-}
-
-val copyRustLib by tasks.registering(Sync::class) {
-    group = "rust"
-    description = "Copies the rustLib library into the jvmMain resources."
-    from(cargoBuildRustLib)
-    into(layout.buildDirectory.dir("generated/rustLib/resources"))
 }
 
 kotlin {
@@ -187,7 +180,6 @@ kotlin {
             dependsOn(nonAndroidMain)
             dependsOn(jvmAndAndroidMain)
             kotlin.srcDir(generateUniffiBindings)
-            resources.srcDir(copyRustLib)
             dependencies {
                 implementation(compose.desktop.currentOs) {
                     exclude("org.jetbrains.compose.material")
