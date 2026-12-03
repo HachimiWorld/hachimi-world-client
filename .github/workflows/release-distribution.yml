@@ -112,8 +112,9 @@ jobs:
         with:
           config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
           config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
+          java_distribution: 'jetbrains'
       - name: Build with Gradle
-        run: ./gradlew :desktopApp:packageDistributionForCurrentOS -P buildkonfig.flavor=release
+        run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -124,7 +125,7 @@ jobs:
         id: versions
       - uses: ./.github/actions/publish-artifact
         with:
-          source_dir: desktopApp/build/compose/binaries/main/dmg
+          source_dir: desktopApp/build/compose/binaries/main-release/dmg
           file_pattern: '*.dmg'
           file_extension: '.dmg'
           s3_destination: distribution/macos/
@@ -157,8 +158,9 @@ jobs:
         with:
           config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
           config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
+          java_distribution: 'jetbrains'
       - name: Build with Gradle
-        run: ./gradlew :desktopApp:packageDistributionForCurrentOS -P buildkonfig.flavor=release
+        run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -169,7 +171,7 @@ jobs:
         id: versions
       - uses: ./.github/actions/publish-artifact
         with:
-          source_dir: desktopApp/build/compose/binaries/main/msi
+          source_dir: desktopApp/build/compose/binaries/main-release/msi
           file_pattern: '*.msi'
           file_extension: '.msi'
           s3_destination: distribution/windows/
@@ -200,14 +202,15 @@ jobs:
           key: release
       - name: Install dependencies
         run: |
-          sudo apt install libasound2-dev
-          sudo apt install libdbus-1-dev
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libdbus-1-dev xvfb
       - uses: ./.github/actions/setup-build-env
         with:
           config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
           config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
+          java_distribution: 'jetbrains'
       - name: Build with Gradle
-        run: ./gradlew desktopApp:packageDistributionForCurrentOS -P buildkonfig.flavor=release
+        run: xvfb-run --auto-servernum ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -218,7 +221,7 @@ jobs:
         id: versions
       - uses: ./.github/actions/publish-artifact
         with:
-          source_dir: desktopApp/build/compose/binaries/main/deb
+          source_dir: desktopApp/build/compose/binaries/main-release/deb
           file_pattern: '*.deb'
           file_extension: '.deb'
           s3_destination: distribution/linux/
