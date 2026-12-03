@@ -47,6 +47,8 @@ import java.io.File
 
 @OptIn(ExperimentalComposeUiApi::class, DelicateCoroutinesApi::class)
 fun main() {
+    val isTrainingRun = System.getProperty("compose.aot.training-run")?.toBoolean() == true
+
     System.setProperty("java.net.useSystemProxies", "true")
     // Packaged distributions place the Rust native library in compose.application.resources.dir;
     // expose it on jna.library.path so JNA loads it directly instead of extracting from a JAR.
@@ -67,7 +69,7 @@ fun main() {
     // On macOS, Cmd+Q, Quit in the Dock menu and logging out don't close the window: AppKit asks the app to quit,
     // and the default handler calls System.exit() right away, so the code after application {} never runs.
     // Start the installer for a put-off update here too, then quit as before.
-    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+    if (!isTrainingRun && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
         Desktop.getDesktop().setQuitHandler { _, response ->
             try {
                 global.updates.onAppExit()
@@ -88,6 +90,14 @@ fun main() {
             // does not block window creation.
             withContext(Dispatchers.IO) {
                 mediaControls.initialize()
+            }
+        }
+        if (isTrainingRun) {
+            LaunchedEffect(Unit) {
+                // Allow initial composition, UI rendering, and async startup tasks to warm up classes
+                // and JIT profiles before terminating the packaging AOT training run.
+                delay(5_000)
+                exitApplication()
             }
         }
         LaunchedEffect(Unit) {
@@ -112,7 +122,7 @@ fun main() {
             onDispose { mediaControls.onRaise = null }
         }
 
-        if (isNativeTraySupported) AppEnvironment(global.settings.locale) {
+        if (isNativeTraySupported && !isTrainingRun) AppEnvironment(global.settings.locale) {
             AppTray(
                 icon = icon,
                 player = global.player,
@@ -201,7 +211,9 @@ fun main() {
     }
 
     // Install a downloaded update the user put off, so it lands before the next launch
-    global.updates.onAppExit()
+    if (!isTrainingRun) {
+        global.updates.onAppExit()
+    }
     exitProcess(0)
 }
 
