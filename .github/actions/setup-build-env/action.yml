@@ -18,7 +18,7 @@ inputs:
     description: 'JDK distribution for actions/setup-java.'
   java_version:
     required: false
-    default: '21'
+    default: '25'
     description: 'JDK version for actions/setup-java.'
 
 runs:

@@ -113,7 +113,6 @@ jobs:
           config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
           config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
           java_distribution: 'jetbrains'
-          java_version: '25'
       - name: Build with Gradle
         run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
       - name: Upload failure logs
@@ -160,7 +159,6 @@ jobs:
           config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
           config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
           java_distribution: 'jetbrains'
-          java_version: '25'
       - name: Build with Gradle
         run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
       - name: Upload failure logs
@@ -211,7 +209,6 @@ jobs:
           config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
           config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
           java_distribution: 'jetbrains'
-          java_version: '25'
       - name: Build with Gradle
         run: xvfb-run --auto-servernum ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
       - name: Upload failure logs

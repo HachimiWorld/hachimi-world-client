@@ -52,7 +52,7 @@ val generateUniffiBindings by tasks.registering(Exec::class) {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 
     android {
         namespace = "world.hachimi.app.shared"
