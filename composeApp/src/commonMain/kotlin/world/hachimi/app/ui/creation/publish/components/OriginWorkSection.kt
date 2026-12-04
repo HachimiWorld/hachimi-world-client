@@ -563,7 +563,10 @@ private fun ExternalCandidateRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = candidate.artistNames.joinToString(", "),
+                text = listOfNotNull(
+                    candidate.artistNames.joinToString(", ").ifEmpty { null },
+                    candidate.disambiguation,
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = HachimiTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

@@ -230,7 +230,10 @@ internal fun LinkExternalDialog(
                     candidates.forEach { candidate ->
                         ResultRow(
                             title = candidate.title,
-                            subtitle = candidate.artistNames.joinToString(", ").ifEmpty { null },
+                            subtitle = listOfNotNull(
+                                candidate.artistNames.joinToString(", ").ifEmpty { null },
+                                candidate.disambiguation,
+                            ).joinToString(" · ").ifEmpty { null },
                             trailing = candidate.releaseYear?.toString(),
                             badge = when (candidate.localWorkId) {
                                 null -> null

@@ -79,6 +79,8 @@ class OriginModule(
         val releaseYear: Int?,
         val referenceUrl: String?,
         val localWorkId: Long?,
+        /** The provider's note telling same-named entries apart, such as "live". @since 261204 */
+        val disambiguation: String? = null,
     )
 
     /** @since 261128 */
