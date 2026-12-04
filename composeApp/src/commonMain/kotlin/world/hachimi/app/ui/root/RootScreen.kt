@@ -89,6 +89,9 @@ import world.hachimi.app.ui.LocalSharedTransitionScope
 import world.hachimi.app.ui.LocalWindowSize
 import world.hachimi.app.ui.committee.CommitteeCenterScreen
 import world.hachimi.app.ui.committee.CommitteeMembersScreen
+import world.hachimi.app.ui.contributor.origin.OriginQueueScreen
+import world.hachimi.app.ui.contributor.origin.OriginReviewScreen
+import world.hachimi.app.model.OriginReviewKind
 import world.hachimi.app.ui.committee.ReportCaseScreen
 import world.hachimi.app.ui.component.DevelopingPage
 import world.hachimi.app.ui.report.ReportDialogHost
@@ -408,6 +411,15 @@ private fun secondaryNavEntry(key: Route.Root, global: GlobalStore): NavEntry<Na
         }
         is Route.Root.ContributorCenter.EditPost -> NavEntry(key) { DevelopingPage() }
         Route.Root.ContributorCenter.PostCenter -> NavEntry(key) { DevelopingPage() }
+        Route.Root.ContributorCenter.OriginQueue -> NavEntry(key) {
+            if (global.isLoggedIn) OriginQueueScreen() else NeedLoginScreen()
+        }
+        is Route.Root.ContributorCenter.OriginWorkReview -> NavEntry(key) {
+            if (global.isLoggedIn) OriginReviewScreen(OriginReviewKind.WORK, key.id) else NeedLoginScreen()
+        }
+        is Route.Root.ContributorCenter.OriginArtistReview -> NavEntry(key) {
+            if (global.isLoggedIn) OriginReviewScreen(OriginReviewKind.ARTIST, key.id) else NeedLoginScreen()
+        }
 
         Route.Root.UserSpace -> NavEntry(key) { UserSpaceScreen(null) }
         is Route.Root.PublicUserSpace -> NavEntry(key) { UserSpaceScreen(key.userId) }

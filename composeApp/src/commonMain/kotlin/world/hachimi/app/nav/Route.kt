@@ -187,6 +187,21 @@ sealed interface Route : NavKey {
             @Serializable
             @SerialName("/contributor_center/post/edit")
             data class EditPost(val postId: Long) : ContributorCenter
+
+            /** Unverified origin works and artists, entries with more songs first. @since 261204 */
+            @Serializable
+            @SerialName("/contributor_center/origin")
+            data object OriginQueue : ContributorCenter
+
+            /** Verify, edit, link or merge one origin work. @since 261204 */
+            @Serializable
+            @SerialName("/contributor_center/origin/work")
+            data class OriginWorkReview(val id: Long) : ContributorCenter
+
+            /** Verify, edit or merge one origin artist. @since 261204 */
+            @Serializable
+            @SerialName("/contributor_center/origin/artist")
+            data class OriginArtistReview(val id: Long) : ContributorCenter
         }
 
         @Serializable

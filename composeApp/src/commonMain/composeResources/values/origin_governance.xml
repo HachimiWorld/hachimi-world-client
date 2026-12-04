@@ -1,0 +1,66 @@
+<resources>
+    <string name="origin_gov_entry">Origin entries</string>
+    <string name="origin_gov_title">Origin entries</string>
+    <string name="origin_gov_tab_works">Works</string>
+    <string name="origin_gov_tab_artists">Artists</string>
+    <string name="origin_gov_queue_hint">These entries are not verified yet. Entries used by more songs come first.</string>
+    <string name="origin_gov_works_empty">No works waiting</string>
+    <string name="origin_gov_artists_empty">No artists waiting</string>
+    <string name="origin_gov_work_title">Origin work</string>
+    <string name="origin_gov_artist_title">Origin artist</string>
+
+    <string name="origin_gov_label_status">Status</string>
+    <string name="origin_gov_label_source">Source</string>
+    <string name="origin_gov_status_unverified">Unverified</string>
+    <string name="origin_gov_status_verified">Verified</string>
+    <string name="origin_gov_status_merged">Merged</string>
+    <string name="origin_gov_source_import">Imported from an external source</string>
+    <string name="origin_gov_source_manual">Created by a contributor</string>
+    <string name="origin_gov_source_legacy_fallback">Created from a song's origin details when it was approved</string>
+    <string name="origin_gov_source_backfill">Created by the backfill of older songs</string>
+    <string name="origin_gov_source_unknown">Not recorded</string>
+
+    <string name="origin_gov_action_verify">Verify</string>
+    <string name="origin_gov_action_verify_desc">The details are right</string>
+    <string name="origin_gov_action_edit">Edit</string>
+    <string name="origin_gov_action_edit_work_desc">Change the title, release year and reference link</string>
+    <string name="origin_gov_action_edit_artist_desc">Change the name</string>
+    <string name="origin_gov_action_link">Link external entry</string>
+    <string name="origin_gov_action_link_desc">Add external IDs, aliases and artists from MusicBrainz or VocaDB</string>
+    <string name="origin_gov_action_merge">Merge</string>
+    <string name="origin_gov_action_merge_work_desc">Merge with the same work already on the site</string>
+    <string name="origin_gov_action_merge_artist_desc">Merge with the same artist already on the site</string>
+    <string name="origin_gov_open_work_page">Open work page</string>
+    <string name="origin_gov_open_artist_page">Open artist page</string>
+
+    <string name="origin_gov_verify_work_confirm">Verify this work?</string>
+    <string name="origin_gov_verify_artist_confirm">Verify this artist?</string>
+    <string name="origin_gov_verify_text">Once verified, it ranks above unverified entries in search and is no longer marked unverified when publishing.</string>
+    <string name="origin_gov_verified">Verified</string>
+
+    <string name="origin_gov_edit_work_title">Edit work</string>
+    <string name="origin_gov_edit_artist_title">Edit artist</string>
+    <string name="origin_gov_field_title">Title</string>
+    <string name="origin_gov_field_name">Name</string>
+    <string name="origin_gov_field_year">Release year</string>
+    <string name="origin_gov_field_url">Reference link</string>
+    <string name="origin_gov_save">Save</string>
+    <string name="origin_gov_saved">Saved</string>
+
+    <string name="origin_gov_link_hint">Pick the external entry for this same work. Its external IDs, aliases, year and artists are added to this entry.</string>
+    <string name="origin_gov_link_local_self">Already linked to this entry</string>
+    <string name="origin_gov_link_local_other">Belongs to another work</string>
+    <string name="origin_gov_linked">Linked</string>
+    <string name="origin_gov_link_conflict">This external entry belongs to another work. Merge the two works first.</string>
+
+    <string name="origin_gov_merge_work_hint">Search for the same work already on the site and merge this entry into it.</string>
+    <string name="origin_gov_merge_artist_hint">Search for the same artist already on the site and merge this entry into it.</string>
+    <string name="origin_gov_merge_confirm_title">Merge entries</string>
+    <string name="origin_gov_merge_confirm_text">“%1$s” will be merged into “%2$s”. Its songs, aliases and external IDs move to the latter, and “%1$s” no longer shows on its own. This cannot be undone.</string>
+    <string name="origin_gov_merged">Merged</string>
+    <string name="origin_gov_already_merged">This entry has already been merged</string>
+
+    <string name="origin_gov_search_placeholder">Search by name</string>
+    <string name="origin_gov_search_empty">Nothing found</string>
+    <string name="origin_gov_failed">Failed: %1$s</string>
+</resources>
