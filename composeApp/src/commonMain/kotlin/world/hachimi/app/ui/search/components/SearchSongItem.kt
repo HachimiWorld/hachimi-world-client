@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,11 +49,10 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_explicit_cd
+import hachimiworld.composeapp.generated.resources.common_play_count_cd
 import hachimiworld.composeapp.generated.resources.search_matched_origin_artist
 import hachimiworld.composeapp.generated.resources.search_matched_origin_title
-import hachimiworld.composeapp.generated.resources.search_song_play_count
 import hachimiworld.composeapp.generated.resources.song_cover_cd
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.api.module.SongModule
@@ -149,16 +149,24 @@ fun SearchSongItem(
                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
             )
             // A row of zeros says nothing; the count shows up once someone has listened.
-            if (info.playCount > 0) Text(
-                text = pluralStringResource(
-                    Res.plurals.search_song_play_count,
-                    info.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                    formatCompactCount(info.playCount),
-                ),
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                color = scheme.onSurface.copy(alpha = 0.4f),
-            )
+            if (info.playCount > 0) Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Headphones,
+                    contentDescription = stringResource(Res.string.common_play_count_cd),
+                    modifier = Modifier.size(11.dp),
+                    tint = scheme.onSurface.copy(alpha = 0.4f),
+                )
+                Text(
+                    text = formatCompactCount(info.playCount),
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    color = scheme.onSurface.copy(alpha = 0.4f),
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                )
+            }
         }
     }
 }
