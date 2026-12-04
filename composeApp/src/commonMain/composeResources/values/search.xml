@@ -12,6 +12,8 @@
     <string name="search_matched_origin_title">Original: %1$s</string>
     <string name="search_matched_origin_artist">Original artist: %1$s</string>
     <string name="search_origin_library">Origin library</string>
-    <string name="search_origin_artist_song_count">%1$d works on this site</string>
-    <string name="search_origin_artist_open">View originals and songs on site</string>
+    <plurals name="search_song_play_count">
+        <item quantity="one">%1$s play</item>
+        <item quantity="other">%1$s plays</item>
+    </plurals>
 </resources>

@@ -8,6 +8,7 @@
 
 1. The publish form is split into clear sections, with draft autosave, audio preview, and on-site search for the derivative song. 投稿页整理为分区表单，支持草稿自动保存、音频试听和站内二作搜索。
 2. Clearing the publish form now asks for confirmation. 清空投稿表单前会先确认。
+3. Song results in search are now a compact track list: the cover shows a play button under the pointer, and the song in the player is marked. 搜索的歌曲结果改为紧凑的曲目列表：悬停时封面显示播放图标，当前播放的歌曲会有标记。
 
 ## Fixes 修复
 

@@ -66,6 +66,7 @@ import world.hachimi.app.ui.search.components.OriginSearchBlock
 import world.hachimi.app.ui.search.components.OriginSearchSectionLabel
 import world.hachimi.app.ui.search.components.SearchPlaylistItem
 import world.hachimi.app.ui.search.components.SearchSongItem
+import world.hachimi.app.ui.search.components.SearchSongItemSkeleton
 import world.hachimi.app.ui.search.components.SearchUserItem
 import world.hachimi.app.ui.util.AdaptiveListSpacing
 import world.hachimi.app.ui.util.contentPaddingForMaxWidth
@@ -103,6 +104,10 @@ fun SearchScreen(
 
 @Composable
 private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigator) {
+    // Songs are a track list, so their rows sit close; the blocks above them keep the usual gap.
+    val rowGap = if (vm.searchType == SearchViewModel.SearchType.SONG) SongRowGap else AdaptiveListSpacing
+    val blockGap = AdaptiveListSpacing - rowGap
+    val playingSongId = global.player.playerState.let { if (it.fetchingMetadata) it.fetchingSongId else it.songInfo?.id }
     BoxWithConstraints {
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
@@ -110,7 +115,7 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
             else GridCells.Adaptive(minSize = 320.dp),
             contentPadding = contentPaddingForMaxWidth(PaddingValues(AdaptiveListSpacing), maxWidth),
             horizontalArrangement = Arrangement.spacedBy(AdaptiveListSpacing),
-            verticalArrangement = Arrangement.spacedBy(AdaptiveListSpacing)
+            verticalArrangement = Arrangement.spacedBy(rowGap)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Tab(
@@ -118,7 +123,7 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                     onTypeChange = { vm.updateSearchType(it) },
                     sortMethod = vm.songSortMethod,
                     onSortMethodChange = { vm.updateSortMethod(it) },
-                    modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                    modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = blockGap)
                 )
             }
 
@@ -155,14 +160,14 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                                     )
                                 },
                                 onPlay = { vm.playOrigin(it) },
-                                modifier = Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = blockGap).animateItem(ResultFadeIn, null, ResultFadeOut),
                             )
                         }
                         if (vm.songData.isNotEmpty()) {
                             item(key = "songs_heading", span = { GridItemSpan(maxLineSpan) }) {
                                 OriginSearchSectionLabel(
                                     title = stringResource(Res.string.search_tab_songs),
-                                    modifier = Modifier.animateItem(ResultFadeIn, null, ResultFadeOut),
+                                    modifier = Modifier.padding(bottom = SongRowGap).animateItem(ResultFadeIn, null, ResultFadeOut),
                                 )
                             }
                         }
@@ -186,6 +191,7 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                             SearchSongItem(
                                 modifier = Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut),
                                 data = item,
+                                isPlaying = item.info.id == playingSongId,
                                 onClick = {
                                     global.player.insertToQueue(
                                         GlobalStore.MusicQueueItem.fromSearchSongItem(item.info),
@@ -295,6 +301,10 @@ private fun LazyGridScope.searchSkeleton(type: SearchViewModel.SearchType) {
         items(SkeletonCount, key = { "skeleton_$it" }, contentType = { "skeleton_user" }) {
             UserTileSkeleton(Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut))
         }
+    } else if (type == SearchViewModel.SearchType.SONG) {
+        items(SkeletonCount, key = { "skeleton_$it" }, contentType = { "skeleton_song" }) {
+            SearchSongItemSkeleton(Modifier.animateItem(ResultFadeIn, null, ResultFadeOut), index = it)
+        }
     } else {
         items(SkeletonCount, key = { "skeleton_$it" }, contentType = { "skeleton_row" }) {
             MediaRowSkeleton(Modifier.animateItem(ResultFadeIn, null, ResultFadeOut), index = it)
@@ -308,3 +318,4 @@ private val ResultFadeOut = tween<Float>(105, easing = FastOutLinearInEasing)
 private val ResultFadeIn = tween<Float>(195, delayMillis = 105, easing = LinearOutSlowInEasing)
 private val FailedHeight = 360.dp
 private const val SkeletonCount = 10
+private val SongRowGap = 4.dp
