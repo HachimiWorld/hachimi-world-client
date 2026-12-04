@@ -1,11 +1,11 @@
 <resources>
     <string name="origin_artist_songs_section">Derivatives</string>
-    <string name="origin_artist_songs_empty">No derivatives yet</string>
+    <string name="origin_artist_songs_empty">No derivatives yet — the original remains intact</string>
     <string name="origin_artist_works_section">Original works</string>
     <string name="origin_artist_works_empty">No original works cataloged yet</string>
     <string name="origin_artist_aliases">Also known as</string>
     <string name="origin_work_songs_section">Derivatives</string>
-    <string name="origin_work_songs_empty">No derivatives yet</string>
+    <string name="origin_work_songs_empty">No derivatives yet — the original remains intact</string>
     <string name="origin_work_artists">Original artists</string>
     <string name="origin_work_release_year">Released %1$d</string>
     <string name="origin_work_open_link">Original source</string>
