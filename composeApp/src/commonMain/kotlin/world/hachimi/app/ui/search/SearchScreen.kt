@@ -62,6 +62,7 @@ import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.TabBar
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.search.components.OriginArtistSection
+import world.hachimi.app.ui.search.components.OriginSearchSectionLabel
 import world.hachimi.app.ui.search.components.SearchPlaylistItem
 import world.hachimi.app.ui.search.components.SearchSongItem
 import world.hachimi.app.ui.search.components.SearchUserItem
@@ -137,12 +138,20 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                     }
 
                     if (vm.searchType == SearchViewModel.SearchType.SONG && vm.originArtists.isNotEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "origin_artists", span = { GridItemSpan(maxLineSpan) }) {
                             OriginArtistSection(
                                 artists = vm.originArtists,
                                 onClick = { navigator.push(Route.Root.OriginArtist(it.id)) },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut),
                             )
+                        }
+                        if (vm.songData.isNotEmpty()) {
+                            item(key = "songs_heading", span = { GridItemSpan(maxLineSpan) }) {
+                                OriginSearchSectionLabel(
+                                    title = stringResource(Res.string.search_tab_songs),
+                                    modifier = Modifier.animateItem(ResultFadeIn, null, ResultFadeOut),
+                                )
+                            }
                         }
                     }
 

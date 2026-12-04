@@ -1,20 +1,21 @@
 <resources>
-    <string name="origin_artist_songs_section">站内哈基米作品</string>
-    <string name="origin_artist_songs_empty">站内还没有基于这位艺术家的作品</string>
-    <string name="origin_artist_works_section">原曲</string>
-    <string name="origin_artist_works_empty">还没有收录这位艺术家的原曲</string>
+    <string name="origin_artist_songs_section">站内改编</string>
+    <string name="origin_artist_songs_empty">尚无相关改编，原曲暂且安好</string>
+    <string name="origin_artist_works_section">收录原曲</string>
+    <string name="origin_artist_works_empty">暂未收录原曲</string>
     <string name="origin_artist_aliases">别名</string>
-    <string name="origin_work_songs_section">基于这首原曲的哈基米作品</string>
-    <string name="origin_work_songs_empty">站内还没有基于这首原曲的作品</string>
-    <string name="origin_work_artists">艺术家</string>
-    <string name="origin_work_release_year">发行于 %1$d 年</string>
-    <string name="origin_work_open_link">查看原曲链接</string>
-    <string name="origin_song_count">%1$d 首站内作品</string>
+    <string name="origin_work_songs_section">相关改编</string>
+    <string name="origin_work_songs_empty">尚无相关改编，原曲暂且安好</string>
+    <string name="origin_work_artists">原作者</string>
+    <string name="origin_work_release_year">%1$d 年发行</string>
+    <string name="origin_work_open_link">前往原曲</string>
+    <string name="origin_song_count">%1$d 首改编</string>
+    <string name="origin_work_count">%1$d 首原曲</string>
     <string name="origin_load_more">加载更多</string>
     <string name="origin_nothing_here">暂无内容</string>
     <string name="origin_badge_work">原曲</string>
     <string name="origin_badge_artist">原作者</string>
-    <string name="origin_stat_songs">站内作品</string>
-    <string name="origin_stat_works">原曲</string>
+    <string name="origin_stat_songs">首改编</string>
+    <string name="origin_stat_works">首原曲</string>
     <string name="origin_count_items">%1$d 首</string>
 </resources>
