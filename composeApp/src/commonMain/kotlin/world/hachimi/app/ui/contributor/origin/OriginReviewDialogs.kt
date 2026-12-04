@@ -77,6 +77,7 @@ import world.hachimi.app.ui.util.loadStateTransition
 internal fun VerifyDialog(
     kind: OriginReviewKind,
     working: Boolean,
+    error: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -90,7 +91,12 @@ internal fun VerifyDialog(
                 )
             )
         },
-        text = { Text(stringResource(Res.string.origin_gov_verify_text)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(Res.string.origin_gov_verify_text))
+                ErrorText(error)
+            }
+        },
         confirmButton = {
             AccentButton(onClick = onConfirm, enabled = !working) {
                 Text(stringResource(Res.string.origin_gov_action_verify))
@@ -107,6 +113,7 @@ internal fun VerifyDialog(
 internal fun EditDialog(
     entry: OriginReviewEntry,
     working: Boolean,
+    error: String?,
     onSave: (title: String, releaseYear: Int?, referenceUrl: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -147,6 +154,7 @@ internal fun EditDialog(
                         )
                     }
                 }
+                ErrorText(error)
             }
         },
         confirmButton = {
@@ -181,6 +189,7 @@ internal fun LinkExternalDialog(
     searching: Boolean,
     searched: Boolean,
     working: Boolean,
+    error: String?,
     onProviderChange: (String) -> Unit,
     onQueryChange: (String) -> Unit,
     onPick: (OriginModule.ExternalCandidate) -> Unit,
@@ -215,6 +224,7 @@ internal fun LinkExternalDialog(
                 AnimatedVisibility(searching || working) {
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = HachimiTheme.colorScheme.primary)
                 }
+                ErrorText(error)
                 ResultList(empty = candidates.isEmpty() && searched && !searching) {
                     candidates.forEach { candidate ->
                         ResultRow(
@@ -246,6 +256,7 @@ internal fun MergeDialog(
     searching: Boolean,
     searched: Boolean,
     working: Boolean,
+    error: String?,
     onQueryChange: (String) -> Unit,
     onMerge: (OriginMergeCandidate) -> Unit,
     onDismiss: () -> Unit,
@@ -272,7 +283,10 @@ internal fun MergeDialog(
         text = {
             AnimatedContent(target, transitionSpec = { loadStateTransition() }) { picked ->
                 if (picked != null) {
-                    Text(stringResource(Res.string.origin_gov_merge_confirm_text, sourceTitle, picked.title))
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(Res.string.origin_gov_merge_confirm_text, sourceTitle, picked.title))
+                        ErrorText(error)
+                    }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Hint(
@@ -285,6 +299,7 @@ internal fun MergeDialog(
                         AnimatedVisibility(searching) {
                             LinearProgressIndicator(Modifier.fillMaxWidth(), color = HachimiTheme.colorScheme.primary)
                         }
+                        ErrorText(error)
                         ResultList(empty = candidates.isEmpty() && searched && !searching) {
                             candidates.forEach { candidate ->
                                 ResultRow(
@@ -302,6 +317,14 @@ internal fun MergeDialog(
             }
         },
     )
+}
+
+/** A failed action or search, kept in the dialog because a toast would sit under the scrim. */
+@Composable
+private fun ErrorText(error: String?) {
+    AnimatedVisibility(error != null) {
+        Text(error.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
 }
 
 @Composable
@@ -397,6 +420,7 @@ private fun PreviewLinkExternalDialog() {
             searching = false,
             searched = true,
             working = false,
+            error = "This external entry belongs to another work. Merge the two works first.",
             onProviderChange = {},
             onQueryChange = {},
             onPick = {},
@@ -420,6 +444,7 @@ private fun PreviewMergeDialog() {
             searching = false,
             searched = true,
             working = false,
+            error = null,
             onQueryChange = {},
             onMerge = {},
             onDismiss = {},

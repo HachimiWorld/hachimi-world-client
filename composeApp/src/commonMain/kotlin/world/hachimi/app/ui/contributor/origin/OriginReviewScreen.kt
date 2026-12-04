@@ -99,6 +99,7 @@ fun OriginReviewScreen(
     LaunchedEffect(vm.finished) { if (vm.finished) navigator.back() }
     var dialog by rememberSaveable { mutableDialog() }
     val close = { dialog = ReviewDialog.NONE }
+    LaunchedEffect(dialog) { vm.clearActionError() }
 
     ScreenScaffold(
         title = {
@@ -147,12 +148,14 @@ fun OriginReviewScreen(
                 ReviewDialog.VERIFY -> VerifyDialog(
                     kind = entry.kind,
                     working = vm.working,
+                    error = vm.actionError,
                     onConfirm = { vm.verify(close) },
                     onDismiss = close,
                 )
                 ReviewDialog.EDIT -> EditDialog(
                     entry = entry,
                     working = vm.working,
+                    error = vm.actionError,
                     onSave = { title, year, url -> vm.save(title, year, url, close) },
                     onDismiss = close,
                 )
@@ -165,6 +168,7 @@ fun OriginReviewScreen(
                     searching = vm.externalSearching,
                     searched = vm.externalSearched,
                     working = vm.working,
+                    error = vm.actionError,
                     onProviderChange = vm::selectExternalProvider,
                     onQueryChange = vm::updateExternalQuery,
                     onPick = { vm.link(it, close) },
@@ -178,6 +182,7 @@ fun OriginReviewScreen(
                     searching = vm.mergeSearching,
                     searched = vm.mergeSearched,
                     working = vm.working,
+                    error = vm.actionError,
                     onQueryChange = vm::updateMergeQuery,
                     onMerge = { vm.merge(it, close) },
                     onDismiss = close,

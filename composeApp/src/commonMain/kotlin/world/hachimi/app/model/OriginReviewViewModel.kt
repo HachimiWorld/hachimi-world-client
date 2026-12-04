@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.koin.core.annotation.KoinViewModel
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.WebResult
@@ -122,6 +123,12 @@ class OriginReviewViewModel(
     /** The entry was merged away; the page goes back. */
     var finished by mutableStateOf(false)
         private set
+    /**
+     * Why the last action or search failed. Shown inside the open dialog, since a toast would sit
+     * under the dialog's scrim.
+     */
+    var actionError by mutableStateOf<String?>(null)
+        private set
 
     var externalProviders by mutableStateOf<List<String>>(emptyList())
         private set
@@ -155,6 +162,11 @@ class OriginReviewViewModel(
     }
 
     fun retry() = load()
+
+    /** Called when a dialog opens or closes, so an old error does not show in the next one. */
+    fun clearActionError() {
+        actionError = null
+    }
 
     private fun load() {
         val kind = kind ?: return
@@ -225,6 +237,9 @@ class OriginReviewViewModel(
     fun selectExternalProvider(provider: String) {
         if (provider == externalProvider) return
         externalProvider = provider
+        // Drop the other provider's results so they cannot be picked while the new ones load.
+        externalCandidates = emptyList()
+        externalSearched = false
         searchExternal()
     }
 
@@ -262,11 +277,9 @@ class OriginReviewViewModel(
         externalJob = viewModelScope.launch {
             try {
                 delay(SEARCH_DEBOUNCE_MS)
+                actionError = null
                 val resp = api.originModule.searchExternal(provider, query, 10)
-                externalCandidates = if (resp.ok) resp.ok().items else {
-                    global.alert(Res.string.origin_gov_failed, resp.err().msg)
-                    emptyList()
-                }
+                externalCandidates = resp.handle()?.items.orEmpty()
                 externalSearched = true
                 externalSearching = false
             } catch (e: CancellationException) {
@@ -312,6 +325,7 @@ class OriginReviewViewModel(
         mergeJob = viewModelScope.launch {
             try {
                 delay(SEARCH_DEBOUNCE_MS)
+                actionError = null
                 mergeCandidates = when (current.kind) {
                     OriginReviewKind.WORK -> api.originModule.searchWorks(query, limit = 20).handle()?.items.orEmpty().map {
                         OriginMergeCandidate(
@@ -361,6 +375,7 @@ class OriginReviewViewModel(
         val current = entry ?: return
         if (working) return
         working = true
+        actionError = null
         viewModelScope.launch {
             try {
                 block(current)
@@ -368,21 +383,21 @@ class OriginReviewViewModel(
                 throw e
             } catch (e: Throwable) {
                 Logger.e(TAG, "Origin action failed", e)
-                global.alert(Res.string.origin_gov_failed, e.message.orEmpty())
+                actionError = getString(Res.string.origin_gov_failed, e.message.orEmpty())
             } finally {
                 working = false
             }
         }
     }
 
-    /** The data, or null after telling the user what went wrong. */
-    private inline fun <reified T> WebResult<T>.handle(): T? {
+    /** The data, or null after putting what went wrong in [actionError]. */
+    private suspend inline fun <reified T> WebResult<T>.handle(): T? {
         if (ok) return ok()
         val error = err()
-        when (error.code) {
-            OriginModule.ERROR_EXTERNAL_ID_CONFLICT -> global.alert(Res.string.origin_gov_link_conflict)
-            OriginModule.ERROR_ALREADY_MERGED -> global.alert(Res.string.origin_gov_already_merged)
-            else -> global.alert(Res.string.origin_gov_failed, error.msg)
+        actionError = when (error.code) {
+            OriginModule.ERROR_EXTERNAL_ID_CONFLICT -> getString(Res.string.origin_gov_link_conflict)
+            OriginModule.ERROR_ALREADY_MERGED -> getString(Res.string.origin_gov_already_merged)
+            else -> getString(Res.string.origin_gov_failed, error.msg)
         }
         return null
     }
