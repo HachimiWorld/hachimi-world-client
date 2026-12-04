@@ -1,6 +1,10 @@
 package world.hachimi.app.ui.origin.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -14,15 +18,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -195,8 +204,22 @@ fun OriginWorkDisc(
     size: Dp,
     modifier: Modifier = Modifier,
     elevated: Boolean = false,
+    /** Turn the label at 33⅓ rpm, for example while the pointer rests on the card. @since 261204 */
+    spinning: Boolean = false,
 ) {
     val elevationDp = if (elevated) 18.dp else 4.dp
+    val rotation = remember { Animatable(0f) }
+    LaunchedEffect(spinning) {
+        if (spinning) {
+            rotation.animateTo(rotation.value + 60f, tween(DiscSpinUpMillis, easing = FastOutLinearInEasing))
+            while (true) {
+                rotation.animateTo(rotation.value + 360f, tween(DiscRevolutionMillis, easing = LinearEasing))
+            }
+        } else if (rotation.value % 360f != 0f) {
+            // Coast to a stop rather than freezing mid-turn.
+            rotation.animateTo(rotation.value + 50f, tween(DiscCoastMillis, easing = LinearOutSlowInEasing))
+        }
+    }
     Box(
         modifier = modifier
             .size(size)
@@ -275,44 +298,72 @@ fun OriginWorkDisc(
                 style = Stroke(width = 1.dp.toPx()),
             )
 
-            // High-contrast warm ivory paper center label (echoes Chip.kt's crisp monochrome craft)
-            val labelRadius = radius * 0.34f
-            drawCircle(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFFF6F3EE), Color(0xFFE7E2D8)),
-                    start = Offset(center.x - labelRadius, center.y - labelRadius),
-                    end = Offset(center.x + labelRadius, center.y + labelRadius),
-                ),
-                radius = labelRadius,
-                center = center,
-            )
-
-            // Delicate inner press ring on the paper label
-            if (size >= 40.dp) {
+            // The grooves are concentric and the light is fixed, so only the label shows the turn.
+            rotate(rotation.value, pivot = center) {
+                // High-contrast warm ivory paper center label (echoes Chip.kt's crisp monochrome craft)
+                val labelRadius = radius * 0.34f
                 drawCircle(
-                    color = Color(0xFF1A1917).copy(alpha = 0.14f),
-                    radius = labelRadius * 0.78f,
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color(0xFFF6F3EE), Color(0xFFE7E2D8)),
+                        start = Offset(center.x - labelRadius, center.y - labelRadius),
+                        end = Offset(center.x + labelRadius, center.y + labelRadius),
+                    ),
+                    radius = labelRadius,
                     center = center,
-                    style = Stroke(width = 0.65.dp.toPx()),
+                )
+
+                // Delicate inner press ring and the faint printed lines of the label
+                if (size >= 40.dp) {
+                    val ink = Color(0xFF1A1917)
+                    drawCircle(
+                        color = ink.copy(alpha = 0.14f),
+                        radius = labelRadius * 0.78f,
+                        center = center,
+                        style = Stroke(width = 0.65.dp.toPx()),
+                    )
+                    val printRadius = labelRadius * 0.56f
+                    val printStroke = Stroke(width = (labelRadius * 0.07f).coerceAtLeast(1.dp.toPx()), cap = StrokeCap.Round)
+                    drawArc(
+                        color = ink.copy(alpha = 0.30f),
+                        startAngle = -145f,
+                        sweepAngle = 72f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - printRadius, center.y - printRadius),
+                        size = Size(printRadius * 2, printRadius * 2),
+                        style = printStroke,
+                    )
+                    drawArc(
+                        color = ink.copy(alpha = 0.20f),
+                        startAngle = 35f,
+                        sweepAngle = 38f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - printRadius, center.y - printRadius),
+                        size = Size(printRadius * 2, printRadius * 2),
+                        style = printStroke,
+                    )
+                }
+
+                // Punched center spindle hole
+                val spindleRadius = (radius * 0.085f).coerceAtLeast(1.8.dp.toPx())
+                drawCircle(
+                    color = Color(0xFF141311),
+                    radius = spindleRadius,
+                    center = center,
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.18f),
+                    radius = spindleRadius,
+                    center = center,
+                    style = Stroke(width = 0.6.dp.toPx()),
                 )
             }
-
-            // Punched center spindle hole
-            val spindleRadius = (radius * 0.085f).coerceAtLeast(1.8.dp.toPx())
-            drawCircle(
-                color = Color(0xFF141311),
-                radius = spindleRadius,
-                center = center,
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.18f),
-                radius = spindleRadius,
-                center = center,
-                style = Stroke(width = 0.6.dp.toPx()),
-            )
         }
     }
 }
+
+private const val DiscRevolutionMillis = 1800
+private const val DiscSpinUpMillis = 450
+private const val DiscCoastMillis = 700
 
 private val PreviewArtist = OriginModule.ArtistBrief(
     id = 1,

@@ -48,6 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.GlobalStore
+import world.hachimi.app.model.OriginHit
 import world.hachimi.app.model.SearchViewModel
 import world.hachimi.app.model.fromSearchSongItem
 import world.hachimi.app.nav.LocalNavigator
@@ -61,9 +62,8 @@ import world.hachimi.app.ui.design.components.DropdownMenuItem
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.TabBar
 import world.hachimi.app.ui.design.components.Text
-import world.hachimi.app.ui.search.components.OriginArtistSection
+import world.hachimi.app.ui.search.components.OriginSearchBlock
 import world.hachimi.app.ui.search.components.OriginSearchSectionLabel
-import world.hachimi.app.ui.search.components.OriginWorkSection
 import world.hachimi.app.ui.search.components.SearchPlaylistItem
 import world.hachimi.app.ui.search.components.SearchSongItem
 import world.hachimi.app.ui.search.components.SearchUserItem
@@ -138,19 +138,23 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                         else -> false
                     }
 
-                    val hasOrigins = vm.originWorks.isNotEmpty() || vm.originArtists.isNotEmpty()
+                    val originTop = vm.originTopHit
+                    val originOthers = vm.originOtherHits
+                    val hasOrigins = originTop != null || originOthers.isNotEmpty()
                     if (vm.searchType == SearchViewModel.SearchType.SONG && hasOrigins) {
-                        if (vm.originWorks.isNotEmpty()) item(key = "origin_works", span = { GridItemSpan(maxLineSpan) }) {
-                            OriginWorkSection(
-                                works = vm.originWorks,
-                                onClick = { navigator.push(Route.Root.OriginWork(it.id)) },
-                                modifier = Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut),
-                            )
-                        }
-                        if (vm.originArtists.isNotEmpty()) item(key = "origin_artists", span = { GridItemSpan(maxLineSpan) }) {
-                            OriginArtistSection(
-                                artists = vm.originArtists,
-                                onClick = { navigator.push(Route.Root.OriginArtist(it.id)) },
+                        item(key = "origin_block", span = { GridItemSpan(maxLineSpan) }) {
+                            OriginSearchBlock(
+                                top = originTop,
+                                others = originOthers,
+                                onOpen = { hit ->
+                                    navigator.push(
+                                        when (hit) {
+                                            is OriginHit.Work -> Route.Root.OriginWork(hit.work.id)
+                                            is OriginHit.Artist -> Route.Root.OriginArtist(hit.artist.id)
+                                        }
+                                    )
+                                },
+                                onPlay = { vm.playOrigin(it) },
                                 modifier = Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut),
                             )
                         }
