@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -23,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.origin_gov_artists_empty
 import hachimiworld.composeapp.generated.resources.origin_gov_queue_hint
@@ -31,6 +35,7 @@ import hachimiworld.composeapp.generated.resources.origin_gov_tab_works
 import hachimiworld.composeapp.generated.resources.origin_gov_title
 import hachimiworld.composeapp.generated.resources.origin_gov_works_empty
 import hachimiworld.composeapp.generated.resources.origin_song_count
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.api.module.OriginModule
@@ -42,13 +47,13 @@ import world.hachimi.app.ui.component.LoadMoreItem
 import world.hachimi.app.ui.component.PlainListSkeleton
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.Icon
+import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.TabBar
 import world.hachimi.app.ui.design.components.Text
-import world.hachimi.app.ui.message.components.cardItems
 import world.hachimi.app.ui.origin.components.OriginArtistAvatar
-import world.hachimi.app.ui.origin.components.OriginArtwork
+import world.hachimi.app.ui.origin.components.OriginWorkDisc
 import world.hachimi.app.ui.origin.components.OriginEmptyHint
-import world.hachimi.app.ui.origin.components.OriginPill
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.ui.util.AdaptiveScreenMargin
 import world.hachimi.app.ui.util.InitStatusScaffold
@@ -128,8 +133,9 @@ private fun OriginQueueList(
             Text(
                 text = stringResource(Res.string.origin_gov_queue_hint),
                 modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = HachimiTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = HachimiTheme.colorScheme.onSurface.copy(alpha = 0.56f),
             )
         }
         if (empty) {
@@ -143,30 +149,30 @@ private fun OriginQueueList(
             }
         }
         when (kind) {
-            OriginReviewKind.WORK -> cardItems(works, key = { it.id }) { work ->
-                QueueRow(
+            OriginReviewKind.WORK -> items(works, key = { "w${it.id}" }) { work ->
+                QueueCard(
                     title = work.displayTitle,
-                    subtitle = work.artists.joinToString(" / ") { it.displayName }.ifEmpty { null },
-                    songCount = work.songCount,
+                    meta = listOfNotNull(
+                        work.artists.joinToString(" / ") { it.displayName }.ifEmpty { null },
+                        pluralStringResource(Res.plurals.origin_song_count, work.songCount.toInt(), work.songCount),
+                    ).joinToString(" · "),
                     onClick = { onOpenWork(work.id) },
+                    modifier = Modifier.padding(bottom = 10.dp),
                 ) {
-                    OriginArtwork(
-                        seed = work.canonicalTitle.ifBlank { work.displayTitle },
-                        glyph = work.displayTitle.take(1),
-                        modifier = Modifier.size(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        glyphStyle = MaterialTheme.typography.titleLarge,
-                    )
+                    OriginWorkDisc(size = 44.dp)
                 }
             }
-            OriginReviewKind.ARTIST -> cardItems(artists, key = { it.id }) { artist ->
-                QueueRow(
+            OriginReviewKind.ARTIST -> items(artists, key = { "a${it.id}" }) { artist ->
+                QueueCard(
                     title = artist.displayName,
-                    subtitle = artist.canonicalName.takeIf { it != artist.displayName },
-                    songCount = artist.songCount,
+                    meta = listOfNotNull(
+                        artist.canonicalName.takeIf { it != artist.displayName },
+                        pluralStringResource(Res.plurals.origin_song_count, artist.songCount.toInt(), artist.songCount),
+                    ).joinToString(" · "),
                     onClick = { onOpenArtist(artist.id) },
+                    modifier = Modifier.padding(bottom = 10.dp),
                 ) {
-                    OriginArtistAvatar(artist, 52.dp, glyphStyle = MaterialTheme.typography.titleLarge)
+                    OriginArtistAvatar(artist, 44.dp)
                 }
             }
         }
@@ -177,43 +183,50 @@ private fun OriginQueueList(
     }
 }
 
+/** A borderless frosted row in the style of the artist page's catalog cards. */
 @Composable
-private fun QueueRow(
+private fun QueueCard(
     title: String,
-    subtitle: String?,
-    songCount: Long,
+    meta: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     leading: @Composable () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading()
-        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            subtitle?.let {
+    val scheme = HachimiTheme.colorScheme
+    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            leading()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = it,
-                    modifier = Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = HachimiTheme.colorScheme.onSurfaceVariant,
+                    text = title,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = meta,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = scheme.onSurface.copy(alpha = 0.56f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-        Box(Modifier.padding(start = 12.dp)) {
-            OriginPill(
-                text = stringResource(Res.string.origin_song_count, songCount),
-                background = if (songCount > 0) HachimiTheme.colorScheme.primaryContainer else HachimiTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                contentColor = if (songCount > 0) HachimiTheme.colorScheme.primary else HachimiTheme.colorScheme.onSurfaceVariant,
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = scheme.onSurface.copy(alpha = 0.40f),
             )
         }
     }

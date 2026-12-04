@@ -11,6 +11,10 @@
 
     <string name="origin_gov_label_status">Status</string>
     <string name="origin_gov_label_source">Source</string>
+    <string name="origin_gov_section_info">Details</string>
+    <string name="origin_gov_section_actions">Actions</string>
+    <string name="origin_gov_label_aliases">Aliases</string>
+    <string name="origin_gov_label_songs">Derivatives</string>
     <string name="origin_gov_status_unverified">Unverified</string>
     <string name="origin_gov_status_verified">Verified</string>
     <string name="origin_gov_status_merged">Merged</string>

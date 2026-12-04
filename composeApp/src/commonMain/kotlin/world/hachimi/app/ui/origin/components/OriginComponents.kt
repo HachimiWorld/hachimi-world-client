@@ -46,6 +46,7 @@ import hachimiworld.composeapp.generated.resources.origin_work_count
 import hachimiworld.composeapp.generated.resources.origin_work_open_link
 import hachimiworld.composeapp.generated.resources.origin_work_release_year
 import hachimiworld.composeapp.generated.resources.player_play_all
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.ui.LocalWindowSize
@@ -198,8 +199,8 @@ fun OriginArtistHeader(
     val scheme = HachimiTheme.colorScheme
     val eyebrow = stringResource(Res.string.origin_badge_artist)
     val statsLine = buildList {
-        add(stringResource(Res.string.origin_song_count, artist.songCount))
-        if (workCount != null) add(stringResource(Res.string.origin_work_count, workCount))
+        add(pluralStringResource(Res.plurals.origin_song_count, artist.songCount.toInt(), artist.songCount))
+        if (workCount != null) add(pluralStringResource(Res.plurals.origin_work_count, workCount, workCount))
     }.joinToString(" · ")
 
     Column(
@@ -564,7 +565,7 @@ fun OriginWorkCatalogCard(
     val scheme = HachimiTheme.colorScheme
     val meta = buildList {
         work.releaseYear?.let { add(stringResource(Res.string.origin_work_release_year, it)) }
-        add(stringResource(Res.string.origin_song_count, work.songCount))
+        add(pluralStringResource(Res.plurals.origin_song_count, work.songCount.toInt(), work.songCount))
     }.joinToString(" · ")
 
     Surface(

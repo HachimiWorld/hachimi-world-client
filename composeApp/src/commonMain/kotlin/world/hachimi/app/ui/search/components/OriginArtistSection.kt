@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.origin_song_count
 import hachimiworld.composeapp.generated.resources.search_origin_artists
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.ui.design.HachimiTheme
@@ -119,7 +120,7 @@ fun OriginArtistCard(
         if (canonical.isNotEmpty() && !canonical.equals(artist.displayName.trim(), ignoreCase = true)) {
             add(canonical)
         }
-        add(stringResource(Res.string.origin_song_count, artist.songCount))
+        add(pluralStringResource(Res.plurals.origin_song_count, artist.songCount.toInt(), artist.songCount))
     }.joinToString(" · ")
 
     Surface(

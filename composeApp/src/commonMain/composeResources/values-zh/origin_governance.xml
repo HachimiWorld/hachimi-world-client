@@ -11,6 +11,10 @@
 
     <string name="origin_gov_label_status">状态</string>
     <string name="origin_gov_label_source">来源</string>
+    <string name="origin_gov_section_info">词条信息</string>
+    <string name="origin_gov_section_actions">处理</string>
+    <string name="origin_gov_label_aliases">别名</string>
+    <string name="origin_gov_label_songs">站内改编</string>
     <string name="origin_gov_status_unverified">未确认</string>
     <string name="origin_gov_status_verified">已确认</string>
     <string name="origin_gov_status_merged">已合并</string>

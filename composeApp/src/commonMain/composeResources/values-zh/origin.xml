@@ -1,16 +1,20 @@
 <resources>
     <string name="origin_artist_songs_section">站内改编</string>
-    <string name="origin_artist_songs_empty">尚无相关改编，原曲暂且安好</string>
+    <string name="origin_artist_songs_empty">暂无相关改编</string>
     <string name="origin_artist_works_section">收录原曲</string>
     <string name="origin_artist_works_empty">暂未收录原曲</string>
     <string name="origin_artist_aliases">别名</string>
     <string name="origin_work_songs_section">相关改编</string>
-    <string name="origin_work_songs_empty">尚无相关改编，原曲暂且安好</string>
+    <string name="origin_work_songs_empty">暂无相关改编</string>
     <string name="origin_work_artists">原作者</string>
     <string name="origin_work_release_year">%1$d 年发行</string>
     <string name="origin_work_open_link">前往原曲</string>
-    <string name="origin_song_count">%1$d 首改编</string>
-    <string name="origin_work_count">%1$d 首原曲</string>
+    <plurals name="origin_song_count">
+        <item quantity="other">%1$d 首改编</item>
+    </plurals>
+    <plurals name="origin_work_count">
+        <item quantity="other">%1$d 首原曲</item>
+    </plurals>
     <string name="origin_load_more">加载更多</string>
     <string name="origin_nothing_here">暂无内容</string>
     <string name="origin_badge_work">原曲</string>

@@ -55,6 +55,7 @@ import hachimiworld.composeapp.generated.resources.origin_gov_verify_artist_conf
 import hachimiworld.composeapp.generated.resources.origin_gov_verify_text
 import hachimiworld.composeapp.generated.resources.origin_gov_verify_work_confirm
 import hachimiworld.composeapp.generated.resources.origin_song_count
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.model.OriginMergeCandidate
@@ -305,7 +306,7 @@ internal fun MergeDialog(
                                 ResultRow(
                                     title = candidate.title,
                                     subtitle = candidate.subtitle,
-                                    trailing = stringResource(Res.string.origin_song_count, candidate.songCount),
+                                    trailing = pluralStringResource(Res.plurals.origin_song_count, candidate.songCount.toInt(), candidate.songCount),
                                     status = if (candidate.verified) OriginModule.STATUS_VERIFIED else OriginModule.STATUS_UNVERIFIED,
                                     enabled = !working,
                                     onClick = { targetId = candidate.id },
@@ -383,13 +384,13 @@ private fun ResultRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                status?.let { StatusPill(it) }
+                status?.let { OriginStatusLabel(it) }
             }
             subtitle?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = HachimiTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             badge?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = HachimiTheme.colorScheme.secondary)
+                Text(it, style = MaterialTheme.typography.labelSmall, color = HachimiTheme.colorScheme.primary)
             }
         }
         trailing?.let {
