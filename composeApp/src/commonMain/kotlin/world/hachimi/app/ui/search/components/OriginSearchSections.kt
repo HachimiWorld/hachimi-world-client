@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.origin_song_count
 import hachimiworld.composeapp.generated.resources.search_origin_artists
+import hachimiworld.composeapp.generated.resources.search_origin_works
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.api.module.OriginModule
@@ -32,6 +33,7 @@ import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.origin.components.OriginArtistAvatar
+import world.hachimi.app.ui.origin.components.OriginWorkDisc
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.ui.util.AdaptiveListSpacing
 
@@ -67,14 +69,50 @@ fun OriginArtistSection(
     onClick: (OriginModule.ArtistBrief) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shown = artists.take(3)
+    OriginCardSection(
+        title = stringResource(Res.string.search_origin_artists),
+        items = artists,
+        modifier = modifier,
+    ) { artist, cardModifier ->
+        OriginArtistCard(artist = artist, onClick = { onClick(artist) }, modifier = cardModifier)
+    }
+}
+
+/**
+ * The origin works a search matched, in the same card rhythm as [OriginArtistSection].
+ *
+ * @since 261204
+ */
+@Composable
+fun OriginWorkSection(
+    works: List<OriginModule.WorkBrief>,
+    onClick: (OriginModule.WorkBrief) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OriginCardSection(
+        title = stringResource(Res.string.search_origin_works),
+        items = works,
+        modifier = modifier,
+    ) { work, cardModifier ->
+        OriginWorkCard(work = work, onClick = { onClick(work) }, modifier = cardModifier)
+    }
+}
+
+@Composable
+private fun <T> OriginCardSection(
+    title: String,
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    card: @Composable (T, Modifier) -> Unit,
+) {
+    val shown = items.take(3)
     if (shown.isEmpty()) return
 
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        OriginSearchSectionLabel(stringResource(Res.string.search_origin_artists))
+        OriginSearchSectionLabel(title)
         val spacing = AdaptiveListSpacing
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = ((maxWidth + spacing) / (320.dp + spacing)).toInt().coerceAtLeast(1)
@@ -85,13 +123,7 @@ fun OriginArtistSection(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(spacing),
                     ) {
-                        rowItems.forEach { artist ->
-                            OriginArtistCard(
-                                artist = artist,
-                                onClick = { onClick(artist) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        rowItems.forEach { item -> card(item, Modifier.weight(1f)) }
                         repeat(columns - rowItems.size) {
                             Spacer(Modifier.weight(1f))
                         }
@@ -114,7 +146,6 @@ fun OriginArtistCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = HachimiTheme.colorScheme
     val subtitle = buildList {
         val canonical = artist.canonicalName.trim()
         if (canonical.isNotEmpty() && !canonical.equals(artist.displayName.trim(), ignoreCase = true)) {
@@ -123,6 +154,53 @@ fun OriginArtistCard(
         add(pluralStringResource(Res.plurals.origin_song_count, artist.songCount.toInt(), artist.songCount))
     }.joinToString(" · ")
 
+    OriginResultCard(
+        title = artist.displayName,
+        subtitle = subtitle,
+        onClick = onClick,
+        modifier = modifier,
+    ) {
+        OriginArtistAvatar(artist = artist, size = 52.dp)
+    }
+}
+
+/**
+ * An origin work in search results: the vinyl disc, its title, then artists, year and how many
+ * derivatives use it.
+ *
+ * @since 261204
+ */
+@Composable
+fun OriginWorkCard(
+    work: OriginModule.WorkBrief,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val subtitle = buildList {
+        if (work.artists.isNotEmpty()) add(work.artists.joinToString("、") { it.displayName })
+        work.releaseYear?.let { add(it.toString()) }
+        add(pluralStringResource(Res.plurals.origin_song_count, work.songCount.toInt(), work.songCount))
+    }.joinToString(" · ")
+
+    OriginResultCard(
+        title = work.displayTitle,
+        subtitle = subtitle,
+        onClick = onClick,
+        modifier = modifier,
+    ) {
+        OriginWorkDisc(size = 52.dp)
+    }
+}
+
+@Composable
+private fun OriginResultCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leading: @Composable () -> Unit,
+) {
+    val scheme = HachimiTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -135,16 +213,13 @@ fun OriginArtistCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            OriginArtistAvatar(
-                artist = artist,
-                size = 52.dp,
-            )
+            leading()
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
-                    text = artist.displayName,
+                    text = title,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -167,6 +242,29 @@ fun OriginArtistCard(
                 modifier = Modifier.size(16.dp),
                 tint = scheme.onSurface.copy(alpha = 0.42f),
             )
+        }
+    }
+}
+
+private val PreviewWork = OriginModule.WorkBrief(
+    id = 1,
+    displayTitle = "千本桜",
+    canonicalTitle = "千本桜",
+    releaseYear = 2011,
+    referenceUrl = null,
+    artists = listOf(
+        OriginModule.ArtistBrief(id = 2, displayName = "黒うさP", canonicalName = "黒うさP", avatarUrl = null, status = 1, songCount = 3),
+    ),
+    status = 1,
+    songCount = 3,
+)
+
+@Preview(widthDp = 840, name = "Search Origin Work · Dark")
+@Composable
+private fun PreviewOriginWorkSectionDark() {
+    PreviewTheme(darkTheme = true, background = true) {
+        Box(Modifier.padding(24.dp)) {
+            OriginWorkSection(works = listOf(PreviewWork), onClick = {})
         }
     }
 }

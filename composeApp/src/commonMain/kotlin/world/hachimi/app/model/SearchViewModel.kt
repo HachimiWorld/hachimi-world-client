@@ -12,11 +12,13 @@ import hachimiworld.composeapp.generated.resources.search_sort_relevance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.KoinViewModel
 import world.hachimi.app.api.ApiClient
+import world.hachimi.app.api.WebResult
 import world.hachimi.app.api.err
 import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.api.module.PlaylistModule
@@ -125,6 +127,9 @@ class SearchViewModel(
     /** Artists from the origin database whose name matches the query. @since 261201 */
     var originArtists by mutableStateOf<List<OriginModule.ArtistBrief>>(emptyList())
         private set
+    /** Origin works whose title or alias matches the query. @since 261204 */
+    var originWorks by mutableStateOf<List<OriginModule.WorkBrief>>(emptyList())
+        private set
     var searchProcessingTimeMs by mutableStateOf(0L)
         private set
 
@@ -134,7 +139,7 @@ class SearchViewModel(
         if (this.query != query) {
             this.query = query
             this.searchType = searchType
-            originArtists = emptyList()
+            clearOrigins()
             search()
         }
     }
@@ -155,7 +160,7 @@ class SearchViewModel(
 
     fun updateSearchType(type: SearchType) = viewModelScope.launch {
         searchType = type
-        if (type != SearchType.SONG) originArtists = emptyList()
+        if (type != SearchType.SONG) clearOrigins()
         search()
     }
 
@@ -167,7 +172,7 @@ class SearchViewModel(
     private suspend fun searchSongs() {
         loading = true
         failed = false
-        originArtists = emptyList()
+        clearOrigins()
         try {
             val result = mutableListOf<SearchSongItem>()
             // If the query text is display id: JM-ABCD-123, use detail to get information.
@@ -206,19 +211,17 @@ class SearchViewModel(
 
             songData = result
 
-            // Typing an artist's name should surface the artist, not only the songs that
-            // happen to mention them; a failed lookup must not hide the songs already found.
-            try {
-                val artistResp = api.originModule.searchArtists(query, limit = 10)
-                if (artistResp.ok) {
-                    originArtists = artistResp.ok().items
-                } else {
-                    Logger.w("search", "Origin artist search failed: ${artistResp.err().msg}")
+            // Typing an original's title or an artist's name should surface the entry itself, not
+            // only the songs that happen to mention it; a failed lookup must not hide the songs.
+            coroutineScope {
+                launch {
+                    originWorks = searchOrigin("works") { api.originModule.searchWorks(query, limit = 10) }
+                        ?.items.orEmpty()
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Logger.e("search", "Failed to search origin artists", e)
+                launch {
+                    originArtists = searchOrigin("artists") { api.originModule.searchArtists(query, limit = 10) }
+                        ?.items.orEmpty()
+                }
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
@@ -227,6 +230,24 @@ class SearchViewModel(
         } finally {
             loading = false
         }
+    }
+
+    private fun clearOrigins() {
+        originWorks = emptyList()
+        originArtists = emptyList()
+    }
+
+    private suspend inline fun <reified T> searchOrigin(what: String, call: () -> WebResult<T>): T? = try {
+        val resp = call()
+        if (resp.ok) resp.ok() else {
+            Logger.w("search", "Origin $what search failed: ${resp.err().msg}")
+            null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Logger.e("search", "Failed to search origin $what", e)
+        null
     }
 
     private suspend fun searchUsers() {

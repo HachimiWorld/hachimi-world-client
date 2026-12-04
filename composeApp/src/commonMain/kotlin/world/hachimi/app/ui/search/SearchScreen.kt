@@ -63,6 +63,7 @@ import world.hachimi.app.ui.design.components.TabBar
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.search.components.OriginArtistSection
 import world.hachimi.app.ui.search.components.OriginSearchSectionLabel
+import world.hachimi.app.ui.search.components.OriginWorkSection
 import world.hachimi.app.ui.search.components.SearchPlaylistItem
 import world.hachimi.app.ui.search.components.SearchSongItem
 import world.hachimi.app.ui.search.components.SearchUserItem
@@ -131,14 +132,22 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                 }
                 else -> {
                     val showEmpty = when (vm.searchType) {
-                        SearchViewModel.SearchType.SONG -> vm.songData.isEmpty() && vm.originArtists.isEmpty()
+                        SearchViewModel.SearchType.SONG -> vm.songData.isEmpty() && vm.originWorks.isEmpty() && vm.originArtists.isEmpty()
                         SearchViewModel.SearchType.USER -> vm.userData.isEmpty()
                         SearchViewModel.SearchType.PLAYLIST -> vm.playlistData.isEmpty()
                         else -> false
                     }
 
-                    if (vm.searchType == SearchViewModel.SearchType.SONG && vm.originArtists.isNotEmpty()) {
-                        item(key = "origin_artists", span = { GridItemSpan(maxLineSpan) }) {
+                    val hasOrigins = vm.originWorks.isNotEmpty() || vm.originArtists.isNotEmpty()
+                    if (vm.searchType == SearchViewModel.SearchType.SONG && hasOrigins) {
+                        if (vm.originWorks.isNotEmpty()) item(key = "origin_works", span = { GridItemSpan(maxLineSpan) }) {
+                            OriginWorkSection(
+                                works = vm.originWorks,
+                                onClick = { navigator.push(Route.Root.OriginWork(it.id)) },
+                                modifier = Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut),
+                            )
+                        }
+                        if (vm.originArtists.isNotEmpty()) item(key = "origin_artists", span = { GridItemSpan(maxLineSpan) }) {
                             OriginArtistSection(
                                 artists = vm.originArtists,
                                 onClick = { navigator.push(Route.Root.OriginArtist(it.id)) },
