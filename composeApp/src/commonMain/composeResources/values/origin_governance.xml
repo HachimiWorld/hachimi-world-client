@@ -59,6 +59,7 @@
     <string name="origin_gov_merge_confirm_text">“%1$s” will be merged into “%2$s”. Its songs, aliases and external IDs move to the latter, and “%1$s” no longer shows on its own. This cannot be undone.</string>
     <string name="origin_gov_merged">Merged</string>
     <string name="origin_gov_already_merged">This entry has already been merged</string>
+    <string name="origin_gov_provider_unavailable">The external source is unavailable right now. Try again later.</string>
 
     <string name="origin_gov_search_placeholder">Search by name</string>
     <string name="origin_gov_search_empty">Nothing found</string>

@@ -329,5 +329,8 @@ class OriginModule(
         const val ERROR_ALREADY_MERGED = "already_merged"
         /** @since 261204 */
         const val ERROR_INVALID_MERGE = "invalid_merge"
+
+        /** MusicBrainz or VocaDB failed or is rate limiting; retrying later may work. @since 261204 */
+        const val ERROR_PROVIDER_UNAVAILABLE = "provider_unavailable"
     }
 }

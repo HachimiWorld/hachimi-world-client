@@ -59,6 +59,7 @@
     <string name="origin_gov_merge_confirm_text">「%1$s」将并入「%2$s」，稿件、别名和外部 ID 都归到后者，「%1$s」不再单独显示。合并后不能撤销。</string>
     <string name="origin_gov_merged">已合并</string>
     <string name="origin_gov_already_merged">这条词条已被合并</string>
+    <string name="origin_gov_provider_unavailable">外部数据源暂时无法访问，请稍后再试</string>
 
     <string name="origin_gov_search_placeholder">输入名称搜索</string>
     <string name="origin_gov_search_empty">没有找到</string>

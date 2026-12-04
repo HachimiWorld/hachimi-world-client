@@ -11,6 +11,7 @@ import hachimiworld.composeapp.generated.resources.origin_gov_failed
 import hachimiworld.composeapp.generated.resources.origin_gov_link_conflict
 import hachimiworld.composeapp.generated.resources.origin_gov_linked
 import hachimiworld.composeapp.generated.resources.origin_gov_merged
+import hachimiworld.composeapp.generated.resources.origin_gov_provider_unavailable
 import hachimiworld.composeapp.generated.resources.origin_gov_saved
 import hachimiworld.composeapp.generated.resources.origin_gov_verified
 import kotlinx.coroutines.CancellationException
@@ -397,6 +398,7 @@ class OriginReviewViewModel(
         actionError = when (error.code) {
             OriginModule.ERROR_EXTERNAL_ID_CONFLICT -> getString(Res.string.origin_gov_link_conflict)
             OriginModule.ERROR_ALREADY_MERGED -> getString(Res.string.origin_gov_already_merged)
+            OriginModule.ERROR_PROVIDER_UNAVAILABLE -> getString(Res.string.origin_gov_provider_unavailable)
             else -> getString(Res.string.origin_gov_failed, error.msg)
         }
         return null
