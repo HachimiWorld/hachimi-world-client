@@ -22,4 +22,5 @@ object PreferencesKeys {
     val AUTH_REFRESH_TOKEN: PreferenceKey<String> = PreferenceKey("auth_refresh_token", String::class)
     val PLAYER_VOLUME: PreferenceKey<Float> = PreferenceKey("player_volume", Float::class)
     val PLAYER_MUSIC_QUEUE: PreferenceKey<String> = PreferenceKey("player_music_queue", String::class)
+    val PUBLISH_DRAFT: PreferenceKey<String> = PreferenceKey("publish_draft", String::class)
 }

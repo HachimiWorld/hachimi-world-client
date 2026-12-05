@@ -9,6 +9,10 @@ import hachimiworld.composeapp.generated.resources.contributor_create_post
 import hachimiworld.composeapp.generated.resources.contributor_not_contributor
 import hachimiworld.composeapp.generated.resources.contributor_review_list
 import hachimiworld.composeapp.generated.resources.nav_contributor_center
+import hachimiworld.composeapp.generated.resources.origin_gov_entry
+import world.hachimi.app.model.OriginReviewKind
+import world.hachimi.app.ui.contributor.origin.OriginQueueScreen
+import world.hachimi.app.ui.contributor.origin.OriginReviewScreen
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
@@ -50,6 +54,9 @@ fun ContributorCenterScreen(child: Route.Root.ContributorCenter) {
             Route.Root.ContributorCenter.CreatePost -> CreatePostScreen()
             is Route.Root.ContributorCenter.EditPost -> TODO()
             Route.Root.ContributorCenter.PostCenter -> TODO()
+            Route.Root.ContributorCenter.OriginQueue -> OriginQueueScreen()
+            is Route.Root.ContributorCenter.OriginWorkReview -> OriginReviewScreen(OriginReviewKind.WORK, child.id)
+            is Route.Root.ContributorCenter.OriginArtistReview -> OriginReviewScreen(OriginReviewKind.ARTIST, child.id)
         }
     }
 }
@@ -121,6 +128,14 @@ private fun Content(
             onClick = { navigator.push(Route.Root.ContributorCenter.ReviewList) },
         ) {
             Text(stringResource(Res.string.contributor_review_list))
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = { navigator.push(Route.Root.ContributorCenter.OriginQueue) },
+        ) {
+            Text(stringResource(Res.string.origin_gov_entry))
         }
 
         Spacer(modifier = Modifier.height(12.dp))

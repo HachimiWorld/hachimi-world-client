@@ -120,4 +120,119 @@
     <string name="artwork_new_jmid">新的基米 ID</string>
     <string name="artwork_change_jmid_unavailable_title">当前不可更改</string>
     <string name="artwork_change_jmid_unavailable_text">你还没有一个独占的基米ID前缀，当前不可更改</string>
+
+    <!-- Simplified publish workflow & UI -->
+    <string name="publish_badge_required">必填</string>
+    <string name="publish_badge_optional">可选</string>
+    <string name="publish_section_media">音频与封面</string>
+    <string name="publish_section_basic">基础信息</string>
+    <string name="publish_section_lyrics">歌词</string>
+    <string name="publish_section_creation">创作属性与原作信息</string>
+    <string name="publish_section_staff">制作团队</string>
+    <string name="publish_section_links">外部链接</string>
+    <string name="publish_section_rating">内容分级</string>
+    <string name="publish_section_modify_note">修改说明</string>
+
+    <string name="publish_notice_title">投稿前温馨提示</string>
+    <string name="publish_notice_collapse">收起</string>
+    <string name="publish_notice_expand">查看须知</string>
+
+    <string name="publish_audio_label">音频文件</string>
+    <string name="publish_audio_uploading_wait">请等待音频上传完成</string>
+    <string name="publish_audio_uploaded_badge">已上传</string>
+    <string name="publish_audio_remote_badge">线上音频</string>
+    <string name="publish_audio_preview_play">试听</string>
+    <string name="publish_audio_preview_pause">暂停</string>
+    <string name="publish_cover_label">作品封面</string>
+    <string name="publish_cover_subtitle_8mb">支持 JPG、PNG、WebP，建议使用正方形图片，最大 8MB</string>
+    <string name="publish_cover_choose">选择封面</string>
+    <string name="publish_cover_change">更换封面</string>
+    <string name="publish_cover_uploading_wait">请等待封面上传完成</string>
+    <string name="publish_jmid_label">基米 ID</string>
+    <string name="publish_title_label">标题</string>
+    <string name="publish_title_placeholder">输入纯文字作品标题</string>
+    <string name="publish_subtitle_placeholder">例如：《XXX》OP、风格补充等</string>
+    <string name="publish_tags_placeholder">输入标签搜索或按回车创建</string>
+    <string name="publish_description_placeholder">介绍一下作品背景、编曲思路或想对听众说的话</string>
+    <string name="publish_creation_type_label">创作类型</string>
+    <string name="publish_creation_original_desc">完全原创词曲</string>
+    <string name="publish_creation_derivation_desc">改编现有非站内作品</string>
+    <string name="publish_creation_tertiary_desc">基于站内或二创再创作</string>
+    <string name="publish_origin_section_title">原作信息</string>
+    <string name="publish_origin_title_label">原作标题</string>
+    <string name="publish_derive_section_title">二作（衍生原作）</string>
+    <string name="publish_derive_title_label">二作标题</string>
+    <string name="publish_derive_source_site">站内作品搜索</string>
+    <string name="publish_derive_source_manual">手动 / 站外原作</string>
+    <string name="publish_derive_search_placeholder">搜索站内曲名、作者或输入 JMID</string>
+    <string name="publish_derive_search_hint">支持按标题、作者或 JM-XXXX-001 搜索站内二作，点选后自动关联</string>
+    <string name="publish_derive_selected_badge">已关联站内作品</string>
+    <string name="publish_derive_change">重新选择</string>
+    <string name="publish_derive_manual_fallback">没找到？切换为手动输入 / 站外原作</string>
+    <string name="publish_derive_origin_autofilled">已自动带入「%1$s」记录的原作信息，可按需修改</string>
+    <string name="publish_explicit_label">是否含有露骨内容</string>
+    <string name="publish_explicit_no_desc">适合所有年龄段收听</string>
+    <string name="publish_explicit_yes_desc">含脏话、暴力或不宜未成年人内容</string>
+
+    <string name="publish_lyrics_import">导入 .lrc / .txt</string>
+    <string name="publish_lyrics_imported">已导入歌词文件</string>
+    <string name="publish_lyrics_import_too_large">歌词文件过大（最大 2MB）</string>
+    <string name="publish_lyrics_import_failed">读取歌词文件失败</string>
+    <string name="publish_lyrics_placeholder">可直接粘贴 LRC 时间轴歌词或纯文本歌词，也可留空跳过…</string>
+    <string name="publish_lyrics_status_empty">未填写（可选，不阻断提交）</string>
+    <string name="publish_lyrics_status_lrc">已识别为 LRC 滚动歌词（%1$d 行）</string>
+    <string name="publish_lyrics_status_plain">已识别为纯文本歌词（%1$d 行）</string>
+    <string name="publish_lyrics_status_malformed">检测到非标准时间轴行，将按纯文本歌词展示（%1$d 行，不影响提交）</string>
+
+    <string name="publish_staff_add_self">添加自己</string>
+    <string name="publish_staff_use_self">使用当前账号（%1$s）</string>
+    <string name="publish_staff_search_placeholder">搜索用户名或输入数字 UID</string>
+    <string name="publish_staff_select_user_required">请选择一位站内用户或输入有效 UID</string>
+    <string name="publish_staff_empty">暂无其他制作成员；未添加时默认以发布者本人作为艺术家</string>
+    <string name="publish_staff_external_badge">站外</string>
+    <string name="publish_staff_role_tuning">调音</string>
+    <string name="publish_staff_role_lyrics">填词</string>
+    <string name="publish_staff_role_arrange">编曲</string>
+    <string name="publish_staff_role_mixing">混音</string>
+    <string name="publish_staff_role_vocal">翻唱</string>
+    <string name="publish_staff_role_illust">曲绘</string>
+    <string name="publish_staff_role_pv">PV</string>
+    <string name="publish_staff_role_mastering">母带</string>
+
+    <string name="publish_links_empty">暂无外部平台链接，如有 B 站 / YouTube 等投稿可点击右上角添加</string>
+
+    <string name="publish_draft_found_title">检测到未提交的草稿</string>
+    <string name="publish_draft_found_desc">上次自动保存于 %1$s，是否恢复填写进度？</string>
+    <string name="publish_draft_restore">恢复草稿</string>
+    <string name="publish_draft_discard">丢弃</string>
+    <string name="publish_draft_restored">已恢复本地草稿</string>
+    <string name="publish_draft_autosaved">草稿已自动保存 · %1$s</string>
+    <string name="publish_draft_reset">清空重填</string>
+    <string name="publish_draft_media_valid">草稿临时文件有效 · 剩余约 %1$d 分钟</string>
+    <string name="publish_draft_audio_expired">草稿中的音频临时上传已超过 1 小时有效期，请重新选择上传</string>
+    <string name="publish_draft_cover_expired">草稿中的封面临时上传已超过 1 小时有效期，请重新选择上传</string>
+    <string name="publish_draft_audio_no_local_preview">已恢复音频上传凭证；如需本地试听请重新选择原文件</string>
+    <string name="publish_draft_cover_restored_label">已暂存草稿封面</string>
+    <string name="publish_validation_summary">请检查并完善高亮标出的 %1$d 项内容</string>
+
+    <!-- Origin work library -->
+    <string name="publish_origin_library_mode">搜索原曲库</string>
+    <string name="publish_origin_manual_mode">手动填写</string>
+    <string name="publish_origin_search_placeholder">搜索原作标题或艺术家</string>
+    <string name="publish_origin_search_hint">从原曲库选择，或手动填写</string>
+    <string name="publish_origin_search_empty">没有找到匹配的原作</string>
+    <string name="publish_origin_search_empty_hint">可尝试站外搜索，或手动填写</string>
+    <string name="publish_origin_linked_badge">已关联原曲库</string>
+    <string name="publish_origin_external_search">站外搜索</string>
+    <string name="publish_origin_external_title">站外原作搜索</string>
+    <string name="publish_origin_external_hint">从 MusicBrainz 或 VocaDB 搜索并导入作品</string>
+    <string name="publish_origin_external_placeholder">输入标题搜索</string>
+    <string name="publish_origin_external_empty">没有找到，可改为手动填写</string>
+    <string name="publish_origin_external_local_badge">已在原曲库</string>
+    <string name="publish_origin_external_importing">正在导入…</string>
+    <string name="publish_origin_external_provider">来源</string>
+    <string name="publish_origin_song_count">%1$d 个作品</string>
+    <string name="publish_reset_confirm_title">清空重填？</string>
+    <string name="publish_reset_confirm_text">当前填写的内容和本地草稿会被删除，且无法恢复。</string>
+    <string name="publish_reset_confirm_action">清空</string>
 </resources>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="origin_artist_songs_section">Derivatives</string>
+    <string name="origin_artist_songs_empty">No derivatives yet — the original remains intact</string>
+    <string name="origin_artist_works_section">Original works</string>
+    <string name="origin_artist_works_empty">No original works cataloged yet</string>
+    <string name="origin_artist_aliases">Also known as</string>
+    <string name="origin_work_songs_section">Derivatives</string>
+    <string name="origin_work_songs_empty">No derivatives yet — the original remains intact</string>
+    <string name="origin_work_artists">Original artists</string>
+    <string name="origin_work_release_year">Released %1$d</string>
+    <string name="origin_work_open_link">Original source</string>
+    <plurals name="origin_song_count">
+        <item quantity="one">%1$d derivative</item>
+        <item quantity="other">%1$d derivatives</item>
+    </plurals>
+    <plurals name="origin_work_count">
+        <item quantity="one">%1$d original</item>
+        <item quantity="other">%1$d originals</item>
+    </plurals>
+    <string name="origin_load_more">Load more</string>
+    <string name="origin_nothing_here">Nothing here yet</string>
+    <string name="origin_badge_work">Original</string>
+    <string name="origin_badge_artist">Original artist</string>
+    <string name="origin_stat_songs">derivatives</string>
+    <string name="origin_stat_works">originals</string>
+    <string name="origin_count_items">%1$d</string>
+</resources>

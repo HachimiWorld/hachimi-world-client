@@ -1,0 +1,72 @@
+<resources>
+    <string name="origin_gov_entry">原曲词条</string>
+    <string name="origin_gov_title">原曲词条</string>
+    <string name="origin_gov_tab_works">原曲</string>
+    <string name="origin_gov_tab_artists">艺术家</string>
+    <string name="origin_gov_queue_hint">以下词条尚未确认，使用它的稿件多的排在前面。</string>
+    <string name="origin_gov_works_empty">没有待确认的原曲</string>
+    <string name="origin_gov_artists_empty">没有待确认的艺术家</string>
+    <string name="origin_gov_work_title">原曲词条</string>
+    <string name="origin_gov_artist_title">艺术家词条</string>
+
+    <string name="origin_gov_label_status">状态</string>
+    <string name="origin_gov_label_source">来源</string>
+    <string name="origin_gov_section_info">词条信息</string>
+    <string name="origin_gov_section_actions">处理</string>
+    <string name="origin_gov_label_aliases">别名</string>
+    <string name="origin_gov_label_songs">站内改编</string>
+    <string name="origin_gov_status_unverified">未确认</string>
+    <string name="origin_gov_status_verified">已确认</string>
+    <string name="origin_gov_status_merged">已合并</string>
+    <string name="origin_gov_source_import">从外部来源导入</string>
+    <string name="origin_gov_source_manual">贡献者手动新建</string>
+    <string name="origin_gov_source_legacy_fallback">稿件过审时按所填原曲信息建立</string>
+    <string name="origin_gov_source_backfill">由历史稿件回填建立</string>
+    <string name="origin_gov_source_unknown">未记录</string>
+
+    <string name="origin_gov_action_verify">确认</string>
+    <string name="origin_gov_action_verify_desc">信息无误，标为已确认</string>
+    <string name="origin_gov_action_edit">编辑</string>
+    <string name="origin_gov_action_edit_work_desc">修改标题、发行年份和参考链接</string>
+    <string name="origin_gov_action_edit_artist_desc">修改名称</string>
+    <string name="origin_gov_action_link">关联外部条目</string>
+    <string name="origin_gov_action_link_desc">从 MusicBrainz 或 VocaDB 补上外部 ID、别名和艺术家</string>
+    <string name="origin_gov_action_merge">合并</string>
+    <string name="origin_gov_action_merge_work_desc">与站内已有的同一首原曲合并</string>
+    <string name="origin_gov_action_merge_artist_desc">与站内已有的同一位艺术家合并</string>
+    <string name="origin_gov_open_work_page">查看原曲页</string>
+    <string name="origin_gov_open_artist_page">查看艺术家页</string>
+
+    <string name="origin_gov_verify_work_confirm">确认这条原曲？</string>
+    <string name="origin_gov_verify_artist_confirm">确认这位艺术家？</string>
+    <string name="origin_gov_verify_text">确认后，它在搜索中排在未确认的词条之前，投稿时也不再标为未确认。</string>
+    <string name="origin_gov_verified">已确认</string>
+
+    <string name="origin_gov_edit_work_title">编辑原曲</string>
+    <string name="origin_gov_edit_artist_title">编辑艺术家</string>
+    <string name="origin_gov_field_title">标题</string>
+    <string name="origin_gov_field_name">名称</string>
+    <string name="origin_gov_field_year">发行年份</string>
+    <string name="origin_gov_field_url">参考链接</string>
+    <string name="origin_gov_save">保存</string>
+    <string name="origin_gov_saved">已保存</string>
+
+    <string name="origin_gov_link_hint_unverified">选择与这首原曲相同的外部条目。这条词条尚未确认，将以外部条目为准：标题和艺术家改用它的，原标题留作别名。</string>
+    <string name="origin_gov_link_hint_verified">选择与这首原曲相同的外部条目。这条词条已确认，只补充它缺少的外部 ID、别名、年份和艺术家，标题不变。</string>
+    <string name="origin_gov_link_local_self">已关联到这条词条</string>
+    <string name="origin_gov_link_local_other">已属于另一条原曲</string>
+    <string name="origin_gov_linked">已关联</string>
+    <string name="origin_gov_link_conflict">这个外部条目已属于另一条原曲，请先将两条原曲合并</string>
+
+    <string name="origin_gov_merge_work_hint">搜索站内已有的同一首原曲，把这条词条并入它。</string>
+    <string name="origin_gov_merge_artist_hint">搜索站内已有的同一位艺术家，把这条词条并入它。</string>
+    <string name="origin_gov_merge_confirm_title">合并词条</string>
+    <string name="origin_gov_merge_confirm_text">「%1$s」将并入「%2$s」，稿件、别名和外部 ID 都归到后者，「%1$s」不再单独显示。合并后不能撤销。</string>
+    <string name="origin_gov_merged">已合并</string>
+    <string name="origin_gov_already_merged">这条词条已被合并</string>
+    <string name="origin_gov_provider_unavailable">外部数据源暂时无法访问，请稍后再试</string>
+
+    <string name="origin_gov_search_placeholder">输入名称搜索</string>
+    <string name="origin_gov_search_empty">没有找到</string>
+    <string name="origin_gov_failed">操作失败：%1$s</string>
+</resources>
