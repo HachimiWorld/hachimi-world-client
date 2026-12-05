@@ -176,6 +176,7 @@ fun OriginReviewScreen(
                 )
                 ReviewDialog.LINK -> LinkExternalDialog(
                     workId = entry.id,
+                    verified = entry.status == OriginModule.STATUS_VERIFIED,
                     providers = vm.externalProviders,
                     provider = vm.externalProvider,
                     query = vm.externalQuery,

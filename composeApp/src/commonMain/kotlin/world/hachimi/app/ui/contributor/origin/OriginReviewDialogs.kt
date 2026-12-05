@@ -41,7 +41,8 @@ import hachimiworld.composeapp.generated.resources.origin_gov_field_name
 import hachimiworld.composeapp.generated.resources.origin_gov_field_title
 import hachimiworld.composeapp.generated.resources.origin_gov_field_url
 import hachimiworld.composeapp.generated.resources.origin_gov_field_year
-import hachimiworld.composeapp.generated.resources.origin_gov_link_hint
+import hachimiworld.composeapp.generated.resources.origin_gov_link_hint_unverified
+import hachimiworld.composeapp.generated.resources.origin_gov_link_hint_verified
 import hachimiworld.composeapp.generated.resources.origin_gov_link_local_other
 import hachimiworld.composeapp.generated.resources.origin_gov_link_local_self
 import hachimiworld.composeapp.generated.resources.origin_gov_merge_artist_hint
@@ -183,6 +184,7 @@ private fun LabeledField(label: String, field: @Composable () -> Unit) {
 @Composable
 internal fun LinkExternalDialog(
     workId: Long,
+    verified: Boolean,
     providers: List<String>,
     provider: String?,
     query: String,
@@ -204,7 +206,11 @@ internal fun LinkExternalDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Hint(stringResource(Res.string.origin_gov_link_hint))
+                Hint(
+                    stringResource(
+                        if (verified) Res.string.origin_gov_link_hint_verified else Res.string.origin_gov_link_hint_unverified
+                    )
+                )
                 if (providers.isNotEmpty()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -230,10 +236,8 @@ internal fun LinkExternalDialog(
                     candidates.forEach { candidate ->
                         ResultRow(
                             title = candidate.title,
-                            subtitle = listOfNotNull(
-                                candidate.artistNames.joinToString(", ").ifEmpty { null },
-                                candidate.disambiguation,
-                            ).joinToString(" · ").ifEmpty { null },
+                            subtitle = candidate.artistNames.joinToString(", ").ifEmpty { null },
+                            note = candidate.disambiguation,
                             trailing = candidate.releaseYear?.toString(),
                             badge = when (candidate.localWorkId) {
                                 null -> null
@@ -371,6 +375,7 @@ private fun ResultRow(
     onClick: () -> Unit,
     badge: String? = null,
     status: Int? = null,
+    note: String? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
@@ -391,6 +396,9 @@ private fun ResultRow(
             }
             subtitle?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = HachimiTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            note?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = HachimiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             badge?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = HachimiTheme.colorScheme.primary)
@@ -414,6 +422,7 @@ private fun PreviewLinkExternalDialog() {
     PreviewTheme(background = true) {
         LinkExternalDialog(
             workId = 1,
+            verified = false,
             providers = listOf("musicbrainz", "vocadb"),
             provider = "vocadb",
             query = "千本桜",

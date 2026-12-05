@@ -563,15 +563,21 @@ private fun ExternalCandidateRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = listOfNotNull(
-                    candidate.artistNames.joinToString(", ").ifEmpty { null },
-                    candidate.disambiguation,
-                ).joinToString(" · "),
+                text = candidate.artistNames.joinToString(", "),
                 style = MaterialTheme.typography.bodySmall,
                 color = HachimiTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            candidate.disambiguation?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HachimiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (candidate.localWorkId != null) {
                 Text(
                     text = stringResource(Res.string.publish_origin_external_local_badge),

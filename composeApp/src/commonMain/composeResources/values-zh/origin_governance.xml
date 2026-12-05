@@ -51,7 +51,8 @@
     <string name="origin_gov_save">保存</string>
     <string name="origin_gov_saved">已保存</string>
 
-    <string name="origin_gov_link_hint">选择与这首原曲相同的外部条目，它的外部 ID、别名、年份和艺术家会并入这条词条。</string>
+    <string name="origin_gov_link_hint_unverified">选择与这首原曲相同的外部条目。这条词条尚未确认，将以外部条目为准：标题和艺术家改用它的，原标题留作别名。</string>
+    <string name="origin_gov_link_hint_verified">选择与这首原曲相同的外部条目。这条词条已确认，只补充它缺少的外部 ID、别名、年份和艺术家，标题不变。</string>
     <string name="origin_gov_link_local_self">已关联到这条词条</string>
     <string name="origin_gov_link_local_other">已属于另一条原曲</string>
     <string name="origin_gov_linked">已关联</string>

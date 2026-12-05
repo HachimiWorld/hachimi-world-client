@@ -226,22 +226,42 @@ class OriginReviewViewModel(
 
     // region External entries (works only)
 
-    /** Opens the external search with the work's title. */
+    /** Opens the external search with the work's title, and its artists where the provider uses them. */
     fun startExternalSearch() {
         val current = entry ?: return
         if (externalProviders.isEmpty()) loadProviders()
         externalCandidates = emptyList()
         externalSearched = false
-        updateExternalQuery(current.canonicalTitle.ifBlank { current.title })
+        updateExternalQuery(externalPrefill(current, externalProvider))
     }
 
     fun selectExternalProvider(provider: String) {
         if (provider == externalProvider) return
-        externalProvider = provider
+        switchExternalProvider(provider)
         // Drop the other provider's results so they cannot be picked while the new ones load.
         externalCandidates = emptyList()
         externalSearched = false
         searchExternal()
+    }
+
+    /** Sets the provider, and swaps in its prefill if the query is still the previous provider's. */
+    private fun switchExternalProvider(provider: String?) {
+        val current = entry
+        if (current != null && externalQuery == externalPrefill(current, externalProvider)) {
+            externalQuery = externalPrefill(current, provider)
+        }
+        externalProvider = provider
+    }
+
+    /**
+     * MusicBrainz matches each word against the title or the artist credit, so the artists
+     * narrow a common title down. VocaDB searches song names only, where they would match nothing.
+     */
+    private fun externalPrefill(current: OriginReviewEntry, provider: String?): String {
+        val title = current.canonicalTitle.ifBlank { current.title }
+        if (provider != PROVIDER_MUSICBRAINZ) return title
+        val artists = current.work?.artists.orEmpty().joinToString(" ") { it.canonicalName.ifBlank { it.displayName } }
+        return listOf(title, artists).filter { it.isNotBlank() }.joinToString(" ")
     }
 
     fun updateExternalQuery(value: String) {
@@ -255,7 +275,7 @@ class OriginReviewViewModel(
                 val providers = api.originModule.externalProviders().handle()?.providers ?: return@launch
                 externalProviders = providers
                 if (externalProvider == null) {
-                    externalProvider = providers.firstOrNull()
+                    switchExternalProvider(providers.firstOrNull())
                     searchExternal()
                 }
             } catch (e: CancellationException) {
@@ -412,5 +432,6 @@ class OriginReviewViewModel(
     private companion object {
         const val TAG = "origin_review"
         const val SEARCH_DEBOUNCE_MS = 400L
+        const val PROVIDER_MUSICBRAINZ = "musicbrainz"
     }
 }

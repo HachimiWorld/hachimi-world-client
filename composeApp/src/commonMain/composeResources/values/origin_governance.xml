@@ -51,7 +51,8 @@
     <string name="origin_gov_save">Save</string>
     <string name="origin_gov_saved">Saved</string>
 
-    <string name="origin_gov_link_hint">Pick the external entry for this same work. Its external IDs, aliases, year and artists are added to this entry.</string>
+    <string name="origin_gov_link_hint_unverified">Pick the external entry for this same work. This entry is unverified, so the external one decides: its title and artists replace these, and the current title is kept as an alias.</string>
+    <string name="origin_gov_link_hint_verified">Pick the external entry for this same work. This entry is verified, so only what it lacks is added: external IDs, aliases, year and artists. The title stays.</string>
     <string name="origin_gov_link_local_self">Already linked to this entry</string>
     <string name="origin_gov_link_local_other">Belongs to another work</string>
     <string name="origin_gov_linked">Linked</string>
