@@ -13,3 +13,4 @@
 ## Fixes 修复
 
 1. A saved draft is no longer overwritten by autosave before it is restored, and leaving an audio preview no longer records a play or stops the queue. 恢复草稿前不会被自动保存覆盖；退出试听后不再产生播放记录或停止队列。
+2. A freshly posted comment or post could show an unformatted time when the server clock was slightly ahead of the device; timestamps within a minute of now read “Just now”. 服务器时钟略快于设备时，刚发布的评论或内容的时间可能显示异常；一分钟内的时间现在统一显示为“刚刚”。

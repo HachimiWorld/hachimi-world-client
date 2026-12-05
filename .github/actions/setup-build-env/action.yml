@@ -1,5 +1,5 @@
 name: Setup Build Environment
-description: Creates local.properties and sets up JDK 21 + Gradle
+description: Creates local.properties and sets up JDK + Gradle
 
 inputs:
   config_api_base_url:
@@ -12,6 +12,14 @@ inputs:
     required: false
     default: 'true'
     description: 'Only read the Gradle cache. CI passes false on pushes to dev, so pull requests start from a warm cache.'
+  java_distribution:
+    required: false
+    default: 'temurin'
+    description: 'JDK distribution for actions/setup-java.'
+  java_version:
+    required: false
+    default: '25'
+    description: 'JDK version for actions/setup-java.'
 
 runs:
   using: composite
@@ -27,8 +35,8 @@ runs:
     - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        distribution: 'temurin'
-        java-version: '21'
+        distribution: ${{ inputs.java_distribution }}
+        java-version: ${{ inputs.java_version }}
 
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
