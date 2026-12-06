@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -83,9 +84,12 @@ class ReviewViewModel(
                     if (resp.ok) {
                         val data = resp.ok()
                         isContributor = true
-                        total = data.total
-                        items.clear()
-                        items.addAll(data.data)
+                        // All at once: a refresh would otherwise show the empty state for a frame
+                        Snapshot.withMutableSnapshot {
+                            total = data.total
+                            items.clear()
+                            items.addAll(data.data)
+                        }
                         totalPage = (total / pageSize).toInt() + if (total % pageSize > 0) 1 else 0
                     } else {
                         val data = resp.err()
