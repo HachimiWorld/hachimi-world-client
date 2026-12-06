@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.origin_gov_already_merged
 import hachimiworld.composeapp.generated.resources.origin_gov_failed
+import hachimiworld.composeapp.generated.resources.origin_gov_link_choose_work
 import hachimiworld.composeapp.generated.resources.origin_gov_link_conflict
 import hachimiworld.composeapp.generated.resources.origin_gov_linked
 import hachimiworld.composeapp.generated.resources.origin_gov_merged
@@ -314,9 +315,29 @@ class OriginReviewViewModel(
 
     fun link(candidate: OriginModule.ExternalCandidate, onDone: () -> Unit) = act(onDone) { current ->
         if (current.kind != OriginReviewKind.WORK) return@act
-        val updated = api.originModule.linkExternal(current.id, candidate.provider, candidate.externalId)
-            .handle()?.let(OriginReviewEntry::of) ?: return@act
-        entry = updated
+        val result = api.originModule.linkExternal(current.id, candidate.provider, candidate.externalId)
+            .handle() ?: return@act
+        val detail = when (result) {
+            is OriginModule.WorkImportResult.Imported -> result.work
+            is OriginModule.WorkImportResult.ChooseWorks -> {
+                // A recording of several works: list them in place of the results, and link the one picked.
+                externalCandidates = result.choices.map {
+                    OriginModule.ExternalCandidate(
+                        provider = it.provider,
+                        externalId = it.externalId,
+                        title = it.title,
+                        artistNames = it.artistNames,
+                        releaseYear = null,
+                        referenceUrl = null,
+                        localWorkId = it.localWorkId,
+                        disambiguation = it.disambiguation,
+                    )
+                }
+                actionError = getString(Res.string.origin_gov_link_choose_work)
+                return@act
+            }
+        }
+        entry = OriginReviewEntry.of(detail)
         global.alert(Res.string.origin_gov_linked)
         onDone()
     }

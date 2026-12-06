@@ -1,5 +1,6 @@
 package world.hachimi.app.api.module
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.WebResult
@@ -82,6 +83,36 @@ class OriginModule(
         /** The provider's note telling same-named entries apart, such as "live". @since 261204 */
         val disambiguation: String? = null,
     )
+
+    /**
+     * One of several works an external entry points at, as a medley recording does. Import it by [externalId].
+     *
+     * @since 261206
+     */
+    @Serializable
+    data class ExternalWorkChoice(
+        val provider: String,
+        val externalId: String,
+        val title: String,
+        /** Composers and lyricists. */
+        val artistNames: List<String> = emptyList(),
+        val disambiguation: String? = null,
+        /** Set when the work is already imported. */
+        val localWorkId: Long? = null,
+    )
+
+    /** Result of [importWork] and [linkExternal]. @since 261206 */
+    @Serializable
+    sealed interface WorkImportResult {
+        @Serializable
+        @SerialName("imported")
+        data class Imported(val work: WorkDetail) : WorkImportResult
+
+        /** The entry points at several works; nothing was written. Import (or link) the chosen ones. */
+        @Serializable
+        @SerialName("choose_works")
+        data class ChooseWorks(val choices: List<ExternalWorkChoice>) : WorkImportResult
+    }
 
     /** @since 261128 */
     @Serializable
@@ -263,8 +294,13 @@ class OriginModule(
     suspend fun searchExternal(provider: String, q: String, limit: Int = 10): WebResult<ExternalSearchResp> =
         client.get("/origin/external/search", ExternalSearchReq(provider, q, limit))
 
-    /** Fetch an external work into the origin database, or return the existing one. @since 261128 */
-    suspend fun importWork(provider: String, externalId: String): WebResult<WorkDetail> =
+    /**
+     * Fetch an external work into the origin database, or return the existing one. A recording linked to
+     * several works returns [WorkImportResult.ChooseWorks] instead.
+     *
+     * @since 261128
+     */
+    suspend fun importWork(provider: String, externalId: String): WebResult<WorkImportResult> =
         client.post("/origin/work/import", WorkImportReq(provider, externalId))
 
     /** Contributor only. @since 261204 */
@@ -300,12 +336,13 @@ class OriginModule(
         client.post("/origin/artist/merge", MergeReq(sourceId, targetId))
 
     /**
-     * Contributor only. Adds an external entry's IDs, names, year and artists to [workId] without changing its
-     * status. Fails with [ERROR_EXTERNAL_ID_CONFLICT] when the external entry belongs to another work.
+     * Contributor only. Adds an external entry's IDs, names, year and artists to [workId]; an unverified work
+     * becomes verified. Fails with [ERROR_EXTERNAL_ID_CONFLICT] when the external entry belongs to another work,
+     * and returns [WorkImportResult.ChooseWorks] (writing nothing) when it points at several works.
      *
      * @since 261204
      */
-    suspend fun linkExternal(workId: Long, provider: String, externalId: String): WebResult<WorkDetail> =
+    suspend fun linkExternal(workId: Long, provider: String, externalId: String): WebResult<WorkImportResult> =
         client.post("/origin/work/link_external", WorkLinkExternalReq(workId, provider, externalId))
 
     companion object {

@@ -139,6 +139,12 @@ data class PublishDraft(
      * @since 261130
      */
     val originWorkId: Long? = null,
+    /**
+     * The origins after the first one: works added from the database, or origins of an edited song.
+     *
+     * @since 261206
+     */
+    val extraOrigins: List<SongModule.CreationTypeInfo> = emptyList(),
     val deriveId: String = "",
     val deriveTitle: String = "",
     val deriveArtist: String = "",
@@ -166,6 +172,7 @@ fun PublishDraft.hasMeaningfulContent(): Boolean {
         originArtist.isNotBlank() ||
         originLink.isNotBlank() ||
         originWorkId != null ||
+        extraOrigins.isNotEmpty() ||
         deriveId.isNotBlank() ||
         deriveTitle.isNotBlank() ||
         deriveArtist.isNotBlank() ||
@@ -274,21 +281,23 @@ fun validatePublishForm(input: PublishValidationInput): Map<PublishField, Publis
 }
 
 /**
- * The origin entries to send in `origin_infos`: the edited one, followed by the type-0 origins the
- * form does not expose yet. Copying them keeps an edit from dropping the other origins of a song.
+ * The origin entries to send in `origin_infos`: the edited first one, followed by the other origins on the
+ * form. An extra entry citing the same work as one before it is dropped.
  *
  * @since 261130
  */
 fun mergeOriginInfosForRequest(
     edited: SongModule.CreationTypeInfo?,
-    existing: List<SongModule.CreationTypeInfo>,
+    extras: List<SongModule.CreationTypeInfo>,
 ): List<SongModule.CreationTypeInfo> {
     if (edited == null) return emptyList()
-    val untouched = existing
+    val seenWorks = mutableSetOf<Long>()
+    edited.originWorkId?.let(seenWorks::add)
+    val rest = extras
         .filter { it.originType == 0 }
-        .drop(1)
+        .filter { extra -> extra.originWorkId?.let(seenWorks::add) ?: true }
         .map { it.copy(originWork = null) }
-    return listOf(edited) + untouched
+    return listOf(edited) + rest
 }
 
 private fun validateHttpsUrl(raw: String): PublishFieldError? {

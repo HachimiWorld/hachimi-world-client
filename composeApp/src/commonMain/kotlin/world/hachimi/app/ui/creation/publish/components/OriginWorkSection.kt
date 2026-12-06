@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -27,17 +30,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.common_change
+import hachimiworld.composeapp.generated.resources.common_back
+import hachimiworld.composeapp.generated.resources.common_cancel
 import hachimiworld.composeapp.generated.resources.common_close
 import hachimiworld.composeapp.generated.resources.publish_derive_origin_autofilled
+import hachimiworld.composeapp.generated.resources.publish_origin_add_more
 import hachimiworld.composeapp.generated.resources.publish_origin_artist_header
 import hachimiworld.composeapp.generated.resources.publish_origin_artist_supporting
+import hachimiworld.composeapp.generated.resources.publish_origin_external_choose_hint
 import hachimiworld.composeapp.generated.resources.publish_origin_external_empty
 import hachimiworld.composeapp.generated.resources.publish_origin_external_hint
+import hachimiworld.composeapp.generated.resources.publish_origin_external_import_chosen
 import hachimiworld.composeapp.generated.resources.publish_origin_external_importing
 import hachimiworld.composeapp.generated.resources.publish_origin_external_local_badge
 import hachimiworld.composeapp.generated.resources.publish_origin_external_placeholder
@@ -47,8 +55,8 @@ import hachimiworld.composeapp.generated.resources.publish_origin_external_title
 import hachimiworld.composeapp.generated.resources.publish_origin_library_mode
 import hachimiworld.composeapp.generated.resources.publish_origin_link_header
 import hachimiworld.composeapp.generated.resources.publish_origin_link_supporting
-import hachimiworld.composeapp.generated.resources.publish_origin_linked_badge
 import hachimiworld.composeapp.generated.resources.publish_origin_manual_mode
+import hachimiworld.composeapp.generated.resources.publish_origin_remove
 import hachimiworld.composeapp.generated.resources.publish_origin_search_empty
 import hachimiworld.composeapp.generated.resources.publish_origin_search_empty_hint
 import hachimiworld.composeapp.generated.resources.publish_origin_search_hint
@@ -63,6 +71,7 @@ import world.hachimi.app.model.PublishField
 import world.hachimi.app.ui.creation.publish.PublishUiActions
 import world.hachimi.app.ui.creation.publish.PublishUiState
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.HachimiIconButton
 import world.hachimi.app.ui.design.components.Icon
@@ -72,6 +81,8 @@ import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
 import world.hachimi.app.ui.design.components.ToggleButton
+import world.hachimi.app.ui.origin.components.OriginHairline
+import world.hachimi.app.ui.origin.components.OriginWorkDisc
 import world.hachimi.app.ui.theme.PreviewTheme
 
 /**
@@ -152,10 +163,18 @@ fun OriginWorkSection(
         }
 
         when {
-            state.originWork != null -> SelectedOriginWorkCard(
-                work = state.originWork,
-                onChange = actions.onClearSelectedOriginWork,
-            )
+            state.originWork != null -> {
+                SelectedOriginsList(state = state, actions = actions)
+                if (state.originAddingMore) {
+                    OriginLibrarySearch(
+                        state = state,
+                        actions = actions,
+                        modifier = Modifier,
+                        error = null,
+                        onCancel = actions.onCancelAddingOrigin,
+                    )
+                }
+            }
 
             state.originManualMode -> {
                 FormItem(
@@ -218,108 +237,13 @@ fun OriginWorkSection(
                 }
             }
 
-            else -> {
-                TextField(
-                    modifier = originTitleModifier.fillMaxWidth(),
-                    value = state.originSearchQuery,
-                    onValueChange = actions.onOriginSearchQueryChange,
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                    },
-                    trailingIcon = {
-                        if (state.originSearchQuery.isNotEmpty()) {
-                            HachimiIconButton(onClick = { actions.onOriginSearchQueryChange("") }) {
-                                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    },
-                    placeholder = { Text(stringResource(Res.string.publish_origin_search_placeholder)) },
-                    supportingText = {
-                        Text(
-                            text = stringResource(Res.string.publish_origin_search_hint),
-                            color = HachimiTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                )
-
-                val showPanel = state.originSearching || state.originCandidates.isNotEmpty() || state.originSearchAttempted
-                AnimatedVisibility(
-                    visible = showPanel,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    val panelShape = RoundedCornerShape(12.dp)
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(0.5.dp, HachimiTheme.colorScheme.outline.copy(alpha = 0.5f), panelShape),
-                        shape = panelShape,
-                        color = HachimiTheme.colorScheme.background,
-                    ) {
-                        Column(Modifier.fillMaxWidth()) {
-                            if (state.originSearching) {
-                                LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = HachimiTheme.colorScheme.primary,
-                                )
-                            }
-                            if (state.originCandidates.isEmpty() && !state.originSearching && state.originSearchAttempted) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.publish_origin_search_empty),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = HachimiTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = stringResource(Res.string.publish_origin_search_empty_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = HachimiTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            } else {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = 260.dp)
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(vertical = 4.dp),
-                                ) {
-                                    state.originCandidates.forEachIndexed { index, work ->
-                                        if (index > 0) HairlineDivider(Modifier.padding(horizontal = 12.dp))
-                                        OriginWorkRow(
-                                            work = work,
-                                            onClick = { actions.onSelectOriginWork(work) },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = actions.onOpenOriginExternal,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(stringResource(Res.string.publish_origin_external_search))
-                    }
-                    TextButton(
-                        onClick = { actions.onOriginManualModeChange(true) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(stringResource(Res.string.publish_origin_manual_mode))
-                    }
-                }
-                InlineFieldError(titleError)
-            }
+            else -> OriginLibrarySearch(
+                state = state,
+                actions = actions,
+                modifier = originTitleModifier,
+                error = titleError,
+                onCancel = null,
+            )
         }
     }
 
@@ -328,61 +252,260 @@ fun OriginWorkSection(
     }
 }
 
+/** Searches the origin library, with the way out to an external search. [onCancel] is set when adding another work. */
 @Composable
-private fun SelectedOriginWorkCard(
-    work: OriginModule.WorkBrief,
-    onChange: () -> Unit,
+private fun OriginLibrarySearch(
+    state: PublishUiState,
+    actions: PublishUiActions,
+    modifier: Modifier,
+    error: String?,
+    onCancel: (() -> Unit)?,
 ) {
-    val shape = RoundedCornerShape(12.dp)
-    val countLabel = stringResource(Res.string.publish_origin_song_count, work.songCount)
+    TextField(
+        modifier = modifier.fillMaxWidth(),
+        value = state.originSearchQuery,
+        onValueChange = actions.onOriginSearchQueryChange,
+        singleLine = true,
+        leadingIcon = {
+            Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+        },
+        trailingIcon = {
+            if (state.originSearchQuery.isNotEmpty()) {
+                HachimiIconButton(onClick = { actions.onOriginSearchQueryChange("") }) {
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
+            }
+        },
+        placeholder = { Text(stringResource(Res.string.publish_origin_search_placeholder)) },
+        supportingText = {
+            Text(
+                text = stringResource(Res.string.publish_origin_search_hint),
+                color = HachimiTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+    )
+
+    val showPanel = state.originSearching || state.originCandidates.isNotEmpty() || state.originSearchAttempted
+    AnimatedVisibility(
+        visible = showPanel,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        val panelShape = RoundedCornerShape(12.dp)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(0.5.dp, HachimiTheme.colorScheme.outline.copy(alpha = 0.5f), panelShape),
+            shape = panelShape,
+            color = HachimiTheme.colorScheme.background,
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                if (state.originSearching) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = HachimiTheme.colorScheme.primary,
+                    )
+                }
+                if (state.originCandidates.isEmpty() && !state.originSearching && state.originSearchAttempted) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.publish_origin_search_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = HachimiTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(Res.string.publish_origin_search_empty_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = HachimiTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = 4.dp),
+                    ) {
+                        state.originCandidates.forEachIndexed { index, work ->
+                            if (index > 0) HairlineDivider(Modifier.padding(horizontal = 12.dp))
+                            OriginWorkRow(
+                                work = work,
+                                onClick = { actions.onSelectOriginWork(work) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(
+            onClick = actions.onOpenOriginExternal,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+            Text(stringResource(Res.string.publish_origin_external_search))
+        }
+        if (onCancel != null) {
+            TextButton(
+                onClick = onCancel,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(stringResource(Res.string.common_cancel))
+            }
+        } else {
+            TextButton(
+                onClick = { actions.onOriginManualModeChange(true) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(stringResource(Res.string.publish_origin_manual_mode))
+            }
+        }
+    }
+    InlineFieldError(error)
+}
+
+/** Every chosen origin in one card, one row each, with the way to add another as the last row. */
+@Composable
+private fun SelectedOriginsList(
+    state: PublishUiState,
+    actions: PublishUiActions,
+) {
+    val work = state.originWork ?: return
+    val removeLabel = stringResource(Res.string.publish_origin_remove)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        color = HachimiTheme.colorScheme.background.copy(alpha = 0.65f),
+        shape = RoundedCornerShape(16.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(Modifier.fillMaxWidth()) {
+            // Removing the first work moves the next one up; with nothing after it, it goes back to search.
+            OriginEntryRow(
+                title = work.displayTitle,
+                subtitle = workSubtitle(work.artists.map { it.displayName }, work.releaseYear),
+                trailing = { RemoveButton(removeLabel, actions.onClearSelectedOriginWork) },
+            )
+            state.extraOrigins.forEachIndexed { index, extra ->
+                OriginRowDivider()
+                val extraWork = extra.originWork
+                OriginEntryRow(
+                    title = extraWork?.displayTitle ?: extra.title ?: extra.songDisplayId.orEmpty(),
+                    subtitle = if (extraWork != null) {
+                        workSubtitle(extraWork.artists.map { it.displayName }, extraWork.releaseYear)
+                    } else {
+                        extra.artist?.takeIf { it.isNotBlank() }
+                    },
+                    trailing = { RemoveButton(removeLabel) { actions.onRemoveExtraOrigin(index) } },
+                )
+            }
+            if (!state.originAddingMore) {
+                OriginRowDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = actions.onStartAddingOrigin)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(OriginRowDiscSize), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = HachimiTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(Res.string.publish_origin_add_more),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = HachimiTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val OriginRowDiscSize = 40.dp
+
+private fun workSubtitle(artists: List<String>, year: Int?): String? =
+    listOfNotNull(artists.takeIf { it.isNotEmpty() }?.joinToString(", "), year?.toString())
+        .joinToString(" · ")
+        .ifEmpty { null }
+
+/** Starts under the title, so the discs stay one column. */
+@Composable
+private fun OriginRowDivider() {
+    OriginHairline(Modifier.padding(start = 16.dp + OriginRowDiscSize + 14.dp))
+}
+
+@Composable
+private fun RemoveButton(label: String, onClick: () -> Unit) {
+    HachimiIconButton(onClick = onClick) {
+        Icon(
+            imageVector = Icons.Default.Close,
+            contentDescription = label,
+            tint = HachimiTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/** A disc, the title and one grey line; shared by the chosen list and the choice dialog. */
+@Composable
+private fun OriginEntryRow(
+    title: String,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    trailing: @Composable () -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OriginWorkDisc(size = OriginRowDiscSize)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = HachimiTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            subtitle?.let {
                 Text(
-                    text = work.displayTitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = HachimiTheme.colorScheme.onSurface,
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HachimiTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            detail?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HachimiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (work.artists.isNotEmpty()) {
-                    Text(
-                        text = work.artists.joinToString(", ") { it.displayName },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = HachimiTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = listOfNotNull(work.releaseYear?.toString(), countLabel).joinToString(" · "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HachimiTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(Res.string.publish_origin_linked_badge),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HachimiTheme.colorScheme.secondary,
-                )
-            }
-            TextButton(
-                onClick = onChange,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                Text(stringResource(Res.string.common_change))
             }
         }
+        trailing()
     }
 }
 
@@ -433,6 +556,11 @@ private fun OriginExternalSearchDialog(
     actions: PublishUiActions,
 ) {
     val error = resolveFieldError(state.originExternalError)
+    val choices = state.originExternalChoices
+    if (choices != null) {
+        OriginExternalChoicesDialog(state = state, actions = actions, choices = choices, error = error)
+        return
+    }
     AlertDialog(
         onDismissRequest = actions.onCloseOriginExternal,
         title = { Text(stringResource(Res.string.publish_origin_external_title)) },
@@ -531,6 +659,99 @@ private fun OriginExternalSearchDialog(
                             onClick = { actions.onImportOriginExternal(candidate) },
                         )
                     }
+                }
+            }
+        },
+    )
+}
+
+/** Picks among the works an external recording points at; all start picked. */
+@Composable
+private fun OriginExternalChoicesDialog(
+    state: PublishUiState,
+    actions: PublishUiActions,
+    choices: List<OriginModule.ExternalWorkChoice>,
+    error: String?,
+) {
+    val chosenCount = choices.count { it.externalId in state.originExternalChosen }
+    AlertDialog(
+        onDismissRequest = actions.onCloseOriginExternal,
+        title = { Text(stringResource(Res.string.publish_origin_external_title)) },
+        confirmButton = {
+            AccentButton(
+                onClick = actions.onConfirmOriginExternalChoices,
+                enabled = chosenCount > 0 && !state.originExternalImporting,
+            ) {
+                Text(stringResource(Res.string.publish_origin_external_import_chosen, chosenCount))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = actions.onDismissOriginExternalChoices,
+                enabled = !state.originExternalImporting,
+            ) {
+                Text(stringResource(Res.string.common_back))
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.publish_origin_external_choose_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HachimiTheme.colorScheme.onSurfaceVariant,
+                )
+                if (state.originExternalImporting) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = HachimiTheme.colorScheme.primary,
+                    )
+                }
+                if (error != null) {
+                    InlineFieldError(error)
+                }
+                choices.forEachIndexed { index, choice ->
+                    if (index > 0) OriginRowDivider()
+                    ExternalWorkChoiceRow(
+                        choice = choice,
+                        checked = choice.externalId in state.originExternalChosen,
+                        enabled = !state.originExternalImporting,
+                        onToggle = { actions.onToggleOriginExternalChoice(choice.externalId) },
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun ExternalWorkChoiceRow(
+    choice: OriginModule.ExternalWorkChoice,
+    checked: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+) {
+    OriginEntryRow(
+        title = choice.title,
+        subtitle = choice.artistNames.takeIf { it.isNotEmpty() }?.joinToString(", "),
+        detail = choice.disambiguation,
+        modifier = Modifier
+            .clickable(enabled = enabled, onClick = onToggle)
+            .alpha(if (checked) 1f else 0.45f),
+        trailing = {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                if (checked) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = HachimiTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         },

@@ -194,7 +194,7 @@ class PublishFormLogicTest {
     }
 
     @Test
-    fun mergeOriginInfosKeepsTheOriginsTheFormDoesNotEdit() {
+    fun mergeOriginInfosAppendsExtrasAndDropsRepeatedWorks() {
         val edited = SongModule.CreationTypeInfo(
             songDisplayId = null,
             title = "Edited",
@@ -203,14 +203,15 @@ class PublishFormLogicTest {
             originType = 0,
             originWorkId = 2L,
         )
-        val existing = listOf(
-            SongModule.CreationTypeInfo(null, "First", null, null, 0, 1L),
+        val extras = listOf(
+            SongModule.CreationTypeInfo(null, "Same as first", null, null, 0, 2L),
             SongModule.CreationTypeInfo(null, "Second", null, null, 0, 3L),
+            SongModule.CreationTypeInfo(null, "Typed", null, null, 0, null),
+            SongModule.CreationTypeInfo(null, "Second again", null, null, 0, 3L),
         )
-        val merged = mergeOriginInfosForRequest(edited, existing)
-        assertEquals(2, merged.size)
-        assertEquals(2L, merged[0].originWorkId)
-        assertEquals(3L, merged[1].originWorkId)
+        val merged = mergeOriginInfosForRequest(edited, extras)
+        assertEquals(listOf(2L, 3L, null), merged.map { it.originWorkId })
+        assertEquals("Typed", merged[2].title)
     }
 
     @Test

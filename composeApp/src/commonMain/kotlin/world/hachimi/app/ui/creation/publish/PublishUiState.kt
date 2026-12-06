@@ -77,6 +77,14 @@ data class PublishUiState(
     val originExternalImporting: Boolean = false,
     /** @since 261130 */
     val originExternalError: PublishFieldError? = null,
+    /** The origins after the first one. @since 261206 */
+    val extraOrigins: List<SongModule.CreationTypeInfo> = emptyList(),
+    /** @since 261206 */
+    val originAddingMore: Boolean = false,
+    /** The works an external entry points at, while the user picks. @since 261206 */
+    val originExternalChoices: List<OriginModule.ExternalWorkChoice>? = null,
+    /** @since 261206 */
+    val originExternalChosen: Set<String> = emptySet(),
     val deriveId: String = "",
     val deriveTitle: String = "",
     val deriveArtist: String = "",
@@ -190,6 +198,18 @@ class PublishUiActions(
     val onOriginExternalQueryChange: (String) -> Unit = {},
     /** @since 261130 */
     val onImportOriginExternal: (OriginModule.ExternalCandidate) -> Unit = {},
+    /** @since 261206 */
+    val onStartAddingOrigin: () -> Unit = {},
+    /** @since 261206 */
+    val onCancelAddingOrigin: () -> Unit = {},
+    /** @since 261206 */
+    val onRemoveExtraOrigin: (Int) -> Unit = {},
+    /** @since 261206 */
+    val onToggleOriginExternalChoice: (String) -> Unit = {},
+    /** @since 261206 */
+    val onConfirmOriginExternalChoices: () -> Unit = {},
+    /** @since 261206 */
+    val onDismissOriginExternalChoices: () -> Unit = {},
     val onDeriveManualModeChange: (Boolean) -> Unit = {},
     val onDeriveSearchQueryChange: (String) -> Unit = {},
     val onSelectDeriveSong: (SongModule.SearchSongItem) -> Unit = {},
@@ -265,6 +285,12 @@ fun rememberPublishUiActions(
         onOriginExternalProviderChange = vm::updateOriginExternalProvider,
         onOriginExternalQueryChange = vm::updateOriginExternalQuery,
         onImportOriginExternal = vm::importOriginExternal,
+        onStartAddingOrigin = vm::startAddingOrigin,
+        onCancelAddingOrigin = vm::cancelAddingOrigin,
+        onRemoveExtraOrigin = vm::removeExtraOrigin,
+        onToggleOriginExternalChoice = vm::toggleOriginExternalChoice,
+        onConfirmOriginExternalChoices = vm::confirmOriginExternalChoices,
+        onDismissOriginExternalChoices = vm::dismissOriginExternalChoices,
         onDeriveManualModeChange = vm::updateDeriveManualMode,
         onDeriveSearchQueryChange = vm::updateDeriveSearchQuery,
         onSelectDeriveSong = vm::selectDeriveSong,
@@ -338,6 +364,10 @@ fun PublishViewModel.toUiState(): PublishUiState = PublishUiState(
     originExternalSearchAttempted = originExternalSearchAttempted,
     originExternalImporting = originExternalImporting,
     originExternalError = originExternalError,
+    extraOrigins = extraOrigins,
+    originAddingMore = originAddingMore,
+    originExternalChoices = originExternalChoices,
+    originExternalChosen = originExternalChosen,
     deriveId = deriveId,
     deriveTitle = deriveTitle,
     deriveArtist = deriveArtist,

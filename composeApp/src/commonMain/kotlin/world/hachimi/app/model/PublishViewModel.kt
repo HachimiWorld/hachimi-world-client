@@ -206,8 +206,23 @@ class PublishViewModel(
     /** @since 261130 */
     var originExternalError by mutableStateOf<PublishFieldError?>(null)
         private set
-    /** The origins loaded for an edit, kept so the request does not drop types the form cannot show. @since 261130 */
-    private var loadedOriginInfos: List<SongModule.CreationTypeInfo> = emptyList()
+    /**
+     * The origins after the first one: works added from the database, or origins of an edited song that the
+     * form shows as they are.
+     *
+     * @since 261206
+     */
+    var extraOrigins by mutableStateOf<List<SongModule.CreationTypeInfo>>(emptyList())
+        private set
+    /** The search is open below the selected works to add another one. @since 261206 */
+    var originAddingMore by mutableStateOf(false)
+        private set
+    /** The works an external entry points at, while the user picks; null otherwise. @since 261206 */
+    var originExternalChoices by mutableStateOf<List<OriginModule.ExternalWorkChoice>?>(null)
+        private set
+    /** The `external_id`s of the picked [originExternalChoices]. @since 261206 */
+    var originExternalChosen by mutableStateOf<Set<String>>(emptySet())
+        private set
     /** Manual origin fields set aside while the search tab is open, restored when switching back. @since 261130 */
     private var manualOriginBackup: SongModule.CreationTypeInfo? = null
     private var originSearchJob: Job? = null
@@ -410,7 +425,10 @@ class PublishViewModel(
         originExternalImporting = false
         originExternalError = null
         originExternalSearchJob?.cancel()
-        loadedOriginInfos = emptyList()
+        extraOrigins = emptyList()
+        originAddingMore = false
+        originExternalChoices = null
+        originExternalChosen = emptySet()
         manualOriginBackup = null
         showResetConfirm = false
         deriveId = ""
@@ -606,7 +624,8 @@ class PublishViewModel(
         this.lyrics = lyrics
 
         this.creationType = creationType
-        loadedOriginInfos = originInfos
+        extraOrigins = originInfos.filter { it.originType == 0 }.drop(1)
+        originAddingMore = false
         manualOriginBackup = null
         val origin1 = originInfos.find { it.originType == 0 }
         this.originId = origin1?.songDisplayId ?: ""
@@ -859,13 +878,64 @@ class PublishViewModel(
 
     /** @since 261130 */
     fun selectOriginWork(work: OriginModule.WorkBrief) {
-        applyOriginWork(work)
+        addOriginWork(work)
         originAutoFilledHint = null
         scheduleDraftSave()
     }
 
+    /** Opens the search below the selected works. @since 261206 */
+    fun startAddingOrigin() {
+        originAddingMore = true
+        originSearchQuery = ""
+        originCandidates = emptyList()
+        originSearchAttempted = false
+    }
+
+    /** @since 261206 */
+    fun cancelAddingOrigin() {
+        originAddingMore = false
+        originSearchJob?.cancel()
+        originSearching = false
+        originSearchQuery = ""
+        originCandidates = emptyList()
+        originSearchAttempted = false
+    }
+
+    /** @since 261206 */
+    fun removeExtraOrigin(index: Int) {
+        if (index !in extraOrigins.indices) return
+        extraOrigins = extraOrigins.filterIndexed { i, _ -> i != index }
+        scheduleDraftSave()
+    }
+
+    /** The first work fills the main slot; later ones are appended, skipping a work already on the form. */
+    private fun addOriginWork(work: OriginModule.WorkBrief) {
+        if (originWork == null && originWorkId == null) {
+            applyOriginWork(work)
+        } else if (work.id != originWorkId && extraOrigins.none { it.originWorkId == work.id }) {
+            extraOrigins = extraOrigins + SongModule.CreationTypeInfo(
+                songDisplayId = null,
+                title = null,
+                artist = null,
+                url = null,
+                originType = 0,
+                originWorkId = work.id,
+                originWork = work,
+            )
+        }
+        cancelAddingOrigin()
+    }
+
     /** @since 261130 */
     fun clearSelectedOriginWork() {
+        val next = extraOrigins.firstOrNull()?.originWork
+        if (next != null) {
+            extraOrigins = extraOrigins.drop(1)
+            applyOriginWork(next)
+            originAutoFilledHint = null
+            scheduleDraftSave()
+            return
+        }
         val query = originTitle
         manualOriginBackup = SongModule.CreationTypeInfo(
             songDisplayId = originId.takeIf { it.isNotBlank() },
@@ -903,6 +973,8 @@ class PublishViewModel(
     /** @since 261130 */
     fun closeOriginExternalDialog() {
         originExternalDialogVisible = false
+        originExternalChoices = null
+        originExternalChosen = emptySet()
         originExternalSearchJob?.cancel()
         originExternalSearching = false
         originExternalImporting = false
@@ -964,29 +1036,75 @@ class PublishViewModel(
 
     /** @since 261130 */
     fun importOriginExternal(candidate: OriginModule.ExternalCandidate) {
+        runOriginExternalImport {
+            if (candidate.localWorkId != null) {
+                val resp = api.originModule.workDetail(candidate.localWorkId)
+                if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                addOriginWork(resp.ok().work)
+            } else {
+                val resp = api.originModule.importWork(candidate.provider, candidate.externalId)
+                if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                when (val result = resp.ok()) {
+                    is OriginModule.WorkImportResult.Imported -> addOriginWork(result.work.work)
+                    is OriginModule.WorkImportResult.ChooseWorks -> {
+                        // Every work is picked at first: a medley usually draws on all of them.
+                        originExternalChoices = result.choices
+                        originExternalChosen = result.choices.map { it.externalId }.toSet()
+                        return@runOriginExternalImport null
+                    }
+                }
+            }
+            finishOriginExternal()
+            null
+        }
+    }
+
+    /** @since 261206 */
+    fun toggleOriginExternalChoice(externalId: String) {
+        originExternalChosen =
+            if (externalId in originExternalChosen) originExternalChosen - externalId else originExternalChosen + externalId
+    }
+
+    /** Back to the search results without importing. @since 261206 */
+    fun dismissOriginExternalChoices() {
+        originExternalChoices = null
+        originExternalChosen = emptySet()
+    }
+
+    /** Imports the picked works one by one, in the order the provider lists them. @since 261206 */
+    fun confirmOriginExternalChoices() {
+        val chosen = originExternalChoices.orEmpty().filter { it.externalId in originExternalChosen }
+        if (chosen.isEmpty()) return
+        runOriginExternalImport {
+            for (choice in chosen) {
+                val work = if (choice.localWorkId != null) {
+                    val resp = api.originModule.workDetail(choice.localWorkId)
+                    if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                    resp.ok().work
+                } else {
+                    val resp = api.originModule.importWork(choice.provider, choice.externalId)
+                    if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                    // A work ID names one work, so this is always `Imported`.
+                    (resp.ok() as? OriginModule.WorkImportResult.Imported)?.work?.work ?: continue
+                }
+                addOriginWork(work)
+                // Imported works stay on the form even if a later one fails.
+                originExternalChosen = originExternalChosen - choice.externalId
+                scheduleDraftSave()
+            }
+            finishOriginExternal()
+            null
+        }
+    }
+
+    /** Runs [block] with the importing flag set; [block] returns an error message, or null. */
+    private fun runOriginExternalImport(block: suspend () -> String?) {
         if (originExternalImporting) return
         originExternalImporting = true
         originExternalError = null
         viewModelScope.launch {
             try {
-                val resp = if (candidate.localWorkId != null) {
-                    api.originModule.workDetail(candidate.localWorkId)
-                } else {
-                    api.originModule.importWork(candidate.provider, candidate.externalId)
-                }
-                if (resp.ok) {
-                    Snapshot.withMutableSnapshot {
-                        applyOriginWork(resp.ok().work)
-                        originExternalDialogVisible = false
-                        originExternalQuery = ""
-                        originExternalCandidates = emptyList()
-                        originExternalSearchAttempted = false
-                        originAutoFilledHint = null
-                    }
-                    scheduleDraftSave()
-                } else {
-                    originExternalError = PublishFieldError.Message(resp.err().msg)
-                }
+                block()?.let { originExternalError = PublishFieldError.Message(it) }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 Logger.e("publish", "Failed to import origin work", e)
@@ -995,6 +1113,19 @@ class PublishViewModel(
                 originExternalImporting = false
             }
         }
+    }
+
+    private fun finishOriginExternal() {
+        Snapshot.withMutableSnapshot {
+            originExternalDialogVisible = false
+            originExternalChoices = null
+            originExternalChosen = emptySet()
+            originExternalQuery = ""
+            originExternalCandidates = emptyList()
+            originExternalSearchAttempted = false
+            originAutoFilledHint = null
+        }
+        scheduleDraftSave()
     }
 
     private fun loadOriginExternalProviders() {
@@ -1960,6 +2091,7 @@ class PublishViewModel(
             originArtist = originArtist,
             originLink = originLink,
             originWorkId = originWorkId,
+            extraOrigins = extraOrigins,
             deriveId = deriveId,
             deriveTitle = deriveTitle,
             deriveArtist = deriveArtist,
@@ -2024,6 +2156,8 @@ class PublishViewModel(
             originLink = draft.originLink
             originWorkId = draft.originWorkId
             originWork = null
+            extraOrigins = draft.extraOrigins
+            originAddingMore = false
             manualOriginBackup = null
             originManualMode = draft.originWorkId == null &&
                 (draft.originTitle.isNotBlank() || draft.originArtist.isNotBlank() || draft.originLink.isNotBlank())
@@ -2260,7 +2394,7 @@ class PublishViewModel(
                 originWorkId = originWorkId,
             ) else null
             val originInfos = if (creationType > 0) {
-                mergeOriginInfosForRequest(originInfo, loadedOriginInfos).takeIf { it.isNotEmpty() }
+                mergeOriginInfosForRequest(originInfo, extraOrigins).takeIf { it.isNotEmpty() }
             } else {
                 null
             }

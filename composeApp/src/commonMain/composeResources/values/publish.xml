@@ -231,6 +231,10 @@
     <string name="publish_origin_external_local_badge">Already in the library</string>
     <string name="publish_origin_external_importing">Importing…</string>
     <string name="publish_origin_external_provider">Source</string>
+    <string name="publish_origin_add_more">Add another origin</string>
+    <string name="publish_origin_remove">Remove</string>
+    <string name="publish_origin_external_choose_hint">This recording covers several works, as a medley does. Pick the ones to link.</string>
+    <string name="publish_origin_external_import_chosen">Import selected (%1$d)</string>
     <string name="publish_origin_song_count">%1$d works</string>
     <string name="publish_reset_confirm_title">Clear the form?</string>
     <string name="publish_reset_confirm_text">The current form and its local draft will be deleted, and cannot be recovered.</string>

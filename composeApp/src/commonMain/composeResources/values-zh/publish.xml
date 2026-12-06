@@ -231,6 +231,10 @@
     <string name="publish_origin_external_local_badge">已在原曲库</string>
     <string name="publish_origin_external_importing">正在导入…</string>
     <string name="publish_origin_external_provider">来源</string>
+    <string name="publish_origin_add_more">添加原作</string>
+    <string name="publish_origin_remove">移除</string>
+    <string name="publish_origin_external_choose_hint">这条录音对应多首作品，常见于串烧。请勾选要关联的作品。</string>
+    <string name="publish_origin_external_import_chosen">导入所选（%1$d）</string>
     <string name="publish_origin_song_count">%1$d 个作品</string>
     <string name="publish_reset_confirm_title">清空重填？</string>
     <string name="publish_reset_confirm_text">当前填写的内容和本地草稿会被删除，且无法恢复。</string>
