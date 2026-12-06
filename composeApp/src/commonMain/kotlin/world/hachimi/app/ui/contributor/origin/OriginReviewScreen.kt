@@ -62,7 +62,7 @@ import hachimiworld.composeapp.generated.resources.origin_gov_section_actions
 import hachimiworld.composeapp.generated.resources.origin_gov_section_info
 import hachimiworld.composeapp.generated.resources.origin_gov_source_backfill
 import hachimiworld.composeapp.generated.resources.origin_gov_source_import
-import hachimiworld.composeapp.generated.resources.origin_gov_source_legacy_fallback
+import hachimiworld.composeapp.generated.resources.origin_gov_source_free_text
 import hachimiworld.composeapp.generated.resources.origin_gov_source_manual
 import hachimiworld.composeapp.generated.resources.origin_gov_source_unknown
 import hachimiworld.composeapp.generated.resources.origin_gov_status_merged
@@ -336,7 +336,7 @@ internal fun OriginStatusLabel(status: Int, modifier: Modifier = Modifier, large
 private fun sourceLabel(createdVia: String?) = when (createdVia) {
     OriginModule.CREATED_VIA_IMPORT -> Res.string.origin_gov_source_import
     OriginModule.CREATED_VIA_MANUAL -> Res.string.origin_gov_source_manual
-    OriginModule.CREATED_VIA_LEGACY_FALLBACK -> Res.string.origin_gov_source_legacy_fallback
+    OriginModule.CREATED_VIA_FREE_TEXT -> Res.string.origin_gov_source_free_text
     OriginModule.CREATED_VIA_BACKFILL -> Res.string.origin_gov_source_backfill
     else -> Res.string.origin_gov_source_unknown
 }
@@ -478,7 +478,7 @@ private fun previewEntry(kind: OriginReviewKind, status: Int = OriginModule.STAT
     return if (kind == OriginReviewKind.WORK) {
         OriginReviewEntry(
             kind = kind, id = 1, title = work.displayTitle, canonicalTitle = work.canonicalTitle, status = status,
-            songCount = 12, createdVia = OriginModule.CREATED_VIA_LEGACY_FALLBACK, defaultLocale = null,
+            songCount = 12, createdVia = OriginModule.CREATED_VIA_FREE_TEXT, defaultLocale = null,
             releaseYear = 2011, referenceUrl = null, aliases = listOf("Senbonzakura"), work = work, artist = null,
         )
     } else {

@@ -20,7 +20,7 @@
     <string name="origin_gov_status_merged">已合并</string>
     <string name="origin_gov_source_import">从外部来源导入</string>
     <string name="origin_gov_source_manual">贡献者手动新建</string>
-    <string name="origin_gov_source_legacy_fallback">稿件过审时按所填原曲信息建立</string>
+    <string name="origin_gov_source_free_text">稿件过审时按所填原曲信息建立</string>
     <string name="origin_gov_source_backfill">由历史稿件回填建立</string>
     <string name="origin_gov_source_unknown">未记录</string>
 

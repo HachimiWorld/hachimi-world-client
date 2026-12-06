@@ -20,7 +20,7 @@
     <string name="origin_gov_status_merged">Merged</string>
     <string name="origin_gov_source_import">Imported from an external source</string>
     <string name="origin_gov_source_manual">Created by a contributor</string>
-    <string name="origin_gov_source_legacy_fallback">Created from a song's origin details when it was approved</string>
+    <string name="origin_gov_source_free_text">Created from a song's origin details when it was approved</string>
     <string name="origin_gov_source_backfill">Created by the backfill of older songs</string>
     <string name="origin_gov_source_unknown">Not recorded</string>
 

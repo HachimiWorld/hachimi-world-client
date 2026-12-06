@@ -321,7 +321,7 @@ class OriginModule(
         /** @since 261204 */
         const val CREATED_VIA_MANUAL = "manual"
         /** @since 261204 */
-        const val CREATED_VIA_LEGACY_FALLBACK = "legacy_fallback"
+        const val CREATED_VIA_FREE_TEXT = "free_text"
         /** @since 261204 */
         const val CREATED_VIA_BACKFILL = "backfill"
 
