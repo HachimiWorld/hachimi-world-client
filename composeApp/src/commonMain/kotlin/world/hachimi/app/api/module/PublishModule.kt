@@ -112,6 +112,12 @@ class PublishModule(
             // 0: original, 1: derivative work, 2: tertiary work
             val creationType: Int,
             val originInfo: CreationTypeInfo?,
+            /**
+             * Multi-origin list; when non-empty, supersedes [originInfo].
+             *
+             * @since 261128
+             */
+            val originInfos: List<CreationTypeInfo>? = null,
             val derivativeInfo: CreationTypeInfo?,
         )
 

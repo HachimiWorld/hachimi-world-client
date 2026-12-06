@@ -231,6 +231,10 @@ fun CompactPlayerScreen2(
                                 onSearchTag = { _, name ->
                                     navigator.push(Route.Root.Search(name, SearchViewModel.SearchType.SONG))
                                     global.shrinkPlayer()
+                                },
+                                onNavToOriginWork = {
+                                    navigator.push(Route.Root.OriginWork(it))
+                                    global.shrinkPlayer()
                                 }
                             )
 
@@ -464,14 +468,20 @@ private fun MoreDropdownMenu(
 }
 
 @Composable
-private fun InfoTab(uiState: PlayerUIState, onNavToUser: (Long) -> Unit, onSearchTag: (Long, String) -> Unit) {
+private fun InfoTab(
+    uiState: PlayerUIState,
+    onNavToUser: (Long) -> Unit,
+    onSearchTag: (Long, String) -> Unit,
+    onNavToOriginWork: (Long) -> Unit,
+) {
     Column(Modifier.fillMaxSize().padding(top = 16.dp).padding(horizontal = 32.dp)) {
         InfoTabContent(
             modifier = Modifier.fadingEdges(16.dp, 16.dp).weight(1f),
             contentPadding = PaddingValues(vertical = 16.dp),
             uiState = uiState,
             onNavToUser = onNavToUser,
-            onSearchTag = onSearchTag
+            onSearchTag = onSearchTag,
+            onNavToOriginWork = onNavToOriginWork,
         )
     }
 }

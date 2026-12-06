@@ -12,12 +12,15 @@ import hachimiworld.composeapp.generated.resources.search_sort_relevance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.KoinViewModel
 import world.hachimi.app.api.ApiClient
+import world.hachimi.app.api.WebResult
 import world.hachimi.app.api.err
+import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.api.module.PlaylistModule
 import world.hachimi.app.api.module.SongModule
 import world.hachimi.app.api.module.UserModule
@@ -121,6 +124,22 @@ class SearchViewModel(
         private set
     var playlistData by mutableStateOf<List<PlaylistModule.PlaylistMetadata>>(emptyList())
         private set
+    /** Artists from the origin database whose name matches the query. @since 261201 */
+    var originArtists by mutableStateOf<List<OriginModule.ArtistBrief>>(emptyList())
+        private set
+    /** Origin works whose title or alias matches the query. @since 261204 */
+    var originWorks by mutableStateOf<List<OriginModule.WorkBrief>>(emptyList())
+        private set
+    /** The origin entry the query names exactly, shown large above the rest. @since 261204 */
+    val originTopHit: OriginHit?
+        get() = pickOriginTopHit(query, originWorks, originArtists)
+    /** Matched origin entries other than [originTopHit], works first. @since 261204 */
+    val originOtherHits: List<OriginHit>
+        get() {
+            val top = originTopHit
+            return (originWorks.map { OriginHit.Work(it) } + originArtists.map { OriginHit.Artist(it) })
+                .filter { it != top }
+        }
     var searchProcessingTimeMs by mutableStateOf(0L)
         private set
 
@@ -130,6 +149,7 @@ class SearchViewModel(
         if (this.query != query) {
             this.query = query
             this.searchType = searchType
+            clearOrigins()
             search()
         }
     }
@@ -150,6 +170,7 @@ class SearchViewModel(
 
     fun updateSearchType(type: SearchType) = viewModelScope.launch {
         searchType = type
+        if (type != SearchType.SONG) clearOrigins()
         search()
     }
 
@@ -161,6 +182,7 @@ class SearchViewModel(
     private suspend fun searchSongs() {
         loading = true
         failed = false
+        clearOrigins()
         try {
             val result = mutableListOf<SearchSongItem>()
             // If the query text is display id: JM-ABCD-123, use detail to get information.
@@ -198,6 +220,19 @@ class SearchViewModel(
             }
 
             songData = result
+
+            // Typing an original's title or an artist's name should surface the entry itself, not
+            // only the songs that happen to mention it; a failed lookup must not hide the songs.
+            coroutineScope {
+                launch {
+                    originWorks = searchOrigin("works") { api.originModule.searchWorks(query, limit = 10) }
+                        ?.items.orEmpty()
+                }
+                launch {
+                    originArtists = searchOrigin("artists") { api.originModule.searchArtists(query, limit = 10) }
+                        ?.items.orEmpty()
+                }
+            }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             Logger.e("search", "Failed to search", e)
@@ -205,6 +240,46 @@ class SearchViewModel(
         } finally {
             loading = false
         }
+    }
+
+    /** Plays the songs derived from [hit], the same list its own page would play. @since 261204 */
+    fun playOrigin(hit: OriginHit) = viewModelScope.launch {
+        try {
+            val resp = when (hit) {
+                is OriginHit.Work -> api.originModule.listSongsByWork(hit.work.id, limit = OriginPlayLimit)
+                is OriginHit.Artist -> api.originModule.listSongsByArtist(hit.artist.id, limit = OriginPlayLimit)
+            }
+            if (resp.ok) {
+                val items = resp.ok().items
+                if (items.isNotEmpty()) global.player.playAll(items.map { GlobalStore.MusicQueueItem.fromPublicDetail(it) })
+            } else {
+                Logger.w("search", "Origin songs failed: ${resp.err().msg}")
+                global.alert(resp.err().msg)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.e("search", "Failed to play origin songs", e)
+            global.alert(e.message)
+        }
+    }
+
+    private fun clearOrigins() {
+        originWorks = emptyList()
+        originArtists = emptyList()
+    }
+
+    private suspend inline fun <reified T> searchOrigin(what: String, call: () -> WebResult<T>): T? = try {
+        val resp = call()
+        if (resp.ok) resp.ok() else {
+            Logger.w("search", "Origin $what search failed: ${resp.err().msg}")
+            null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Logger.e("search", "Failed to search origin $what", e)
+        null
     }
 
     private suspend fun searchUsers() {
@@ -267,3 +342,32 @@ class SearchViewModel(
         }
     }
 }
+/** An origin entry in search results. @since 261204 */
+sealed interface OriginHit {
+    data class Work(val work: OriginModule.WorkBrief) : OriginHit
+    data class Artist(val artist: OriginModule.ArtistBrief) : OriginHit
+}
+
+private const val OriginPlayLimit = 100L
+
+/**
+ * The entry the query names, if any: a work or artist whose display or canonical name equals the
+ * query once case, spaces and punctuation are ignored. Works win over artists. A partial match
+ * never qualifies, so typing two characters does not put a large card on the page.
+ */
+internal fun pickOriginTopHit(
+    query: String,
+    works: List<OriginModule.WorkBrief>,
+    artists: List<OriginModule.ArtistBrief>,
+): OriginHit? {
+    val q = normalizeOriginName(query)
+    if (q.isEmpty()) return null
+    works.firstOrNull { normalizeOriginName(it.displayTitle) == q || normalizeOriginName(it.canonicalTitle) == q }
+        ?.let { return OriginHit.Work(it) }
+    artists.firstOrNull { normalizeOriginName(it.displayName) == q || normalizeOriginName(it.canonicalName) == q }
+        ?.let { return OriginHit.Artist(it) }
+    return null
+}
+
+internal fun normalizeOriginName(name: String): String =
+    name.lowercase().filter { it.isLetterOrDigit() }
