@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.artwork_jmid_already_used
 import hachimiworld.composeapp.generated.resources.artwork_jmid_prefix_not_set
+import hachimiworld.composeapp.generated.resources.origin_gov_provider_unavailable
 import hachimiworld.composeapp.generated.resources.publish_audio_too_large
 import hachimiworld.composeapp.generated.resources.publish_draft_audio_expired
 import hachimiworld.composeapp.generated.resources.publish_draft_cover_expired
@@ -1005,6 +1006,7 @@ class PublishViewModel(
         }
 
         originExternalSearching = true
+        originExternalError = null
         originExternalSearchJob = viewModelScope.launch {
             try {
                 delay(400)
@@ -1013,9 +1015,10 @@ class PublishViewModel(
                     originExternalSearchAttempted = true
                     if (resp.ok) {
                         originExternalCandidates = resp.ok().items
+                        originExternalError = null
                     } else {
                         originExternalCandidates = emptyList()
-                        originExternalError = PublishFieldError.Message(resp.err().msg)
+                        originExternalError = originExternalErrorOf(resp.err().code, resp.err().msg)
                     }
                 }
             } catch (_: CancellationException) {
@@ -1039,11 +1042,11 @@ class PublishViewModel(
         runOriginExternalImport {
             if (candidate.localWorkId != null) {
                 val resp = api.originModule.workDetail(candidate.localWorkId)
-                if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                if (!resp.ok) return@runOriginExternalImport originExternalErrorOf(resp.err().code, resp.err().msg)
                 addOriginWork(resp.ok().work)
             } else {
                 val resp = api.originModule.importWork(candidate.provider, candidate.externalId)
-                if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                if (!resp.ok) return@runOriginExternalImport originExternalErrorOf(resp.err().code, resp.err().msg)
                 when (val result = resp.ok()) {
                     is OriginModule.WorkImportResult.Imported -> addOriginWork(result.work.work)
                     is OriginModule.WorkImportResult.ChooseWorks -> {
@@ -1079,11 +1082,11 @@ class PublishViewModel(
             for (choice in chosen) {
                 val work = if (choice.localWorkId != null) {
                     val resp = api.originModule.workDetail(choice.localWorkId)
-                    if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                    if (!resp.ok) return@runOriginExternalImport originExternalErrorOf(resp.err().code, resp.err().msg)
                     resp.ok().work
                 } else {
                     val resp = api.originModule.importWork(choice.provider, choice.externalId)
-                    if (!resp.ok) return@runOriginExternalImport resp.err().msg
+                    if (!resp.ok) return@runOriginExternalImport originExternalErrorOf(resp.err().code, resp.err().msg)
                     // A work ID names one work, so this is always `Imported`.
                     (resp.ok() as? OriginModule.WorkImportResult.Imported)?.work?.work ?: continue
                 }
@@ -1097,14 +1100,14 @@ class PublishViewModel(
         }
     }
 
-    /** Runs [block] with the importing flag set; [block] returns an error message, or null. */
-    private fun runOriginExternalImport(block: suspend () -> String?) {
+    /** Runs [block] with the importing flag set; [block] returns an error, or null. */
+    private fun runOriginExternalImport(block: suspend () -> PublishFieldError?) {
         if (originExternalImporting) return
         originExternalImporting = true
         originExternalError = null
         viewModelScope.launch {
             try {
-                block()?.let { originExternalError = PublishFieldError.Message(it) }
+                block()?.let { originExternalError = it }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 Logger.e("publish", "Failed to import origin work", e)
@@ -1114,6 +1117,14 @@ class PublishViewModel(
             }
         }
     }
+
+    /** A busy or unreachable source gets a localized message; other errors show the server's text. */
+    private fun originExternalErrorOf(code: String, msg: String): PublishFieldError =
+        if (code == OriginModule.ERROR_PROVIDER_UNAVAILABLE) {
+            PublishFieldError.Resource(Res.string.origin_gov_provider_unavailable)
+        } else {
+            PublishFieldError.Message(msg)
+        }
 
     private fun finishOriginExternal() {
         Snapshot.withMutableSnapshot {
