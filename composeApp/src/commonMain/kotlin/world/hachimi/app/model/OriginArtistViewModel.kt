@@ -3,11 +3,14 @@ package world.hachimi.app.model
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import world.hachimi.app.api.ApiClient
@@ -110,38 +113,47 @@ class OriginArtistViewModel(
         }
     }
 
+    /**
+     * Fetches the artist, its songs and its works together and shows them at once, so no section shows its
+     * empty hint while its items are still on the way. Any request failing fails the page.
+     */
     private fun load() {
         val id = artistId ?: return
         viewModelScope.launch {
             loading = true
             failed = false
             try {
-                val detailResp = api.originModule.artistDetail(id)
+                val (detailResp, songsResp, worksResp) = coroutineScope {
+                    val detail = async { api.originModule.artistDetail(id) }
+                    val songs = async { api.originModule.listSongsByArtist(id, limit = PageSize.toLong()) }
+                    val works = async { api.originModule.listWorksByArtist(id, limit = PageSize.toLong()) }
+                    Triple(detail.await(), songs.await(), works.await())
+                }
                 if (!detailResp.ok) {
                     Logger.w("origin", "Artist detail failed: ${detailResp.err().msg}")
                     failed = true
                     return@launch
                 }
-                val detail = detailResp.ok()
-                artist = detail.artist
-                names = detail.names
-
-                val songsResp = api.originModule.listSongsByArtist(id, limit = PageSize.toLong())
-                if (songsResp.ok) {
-                    val data = songsResp.ok()
-                    songs = data.items
-                    songsCursor = data.nextCursor
-                } else {
+                if (!songsResp.ok) {
                     Logger.w("origin", "Artist songs failed: ${songsResp.err().msg}")
+                    failed = true
+                    return@launch
                 }
-
-                val worksResp = api.originModule.listWorksByArtist(id, limit = PageSize.toLong())
-                if (worksResp.ok) {
-                    val data = worksResp.ok()
-                    works = data.items
-                    worksCursor = data.nextCursor
-                } else {
+                if (!worksResp.ok) {
                     Logger.w("origin", "Artist works failed: ${worksResp.err().msg}")
+                    failed = true
+                    return@launch
+                }
+                val detail = detailResp.ok()
+                val songPage = songsResp.ok()
+                val workPage = worksResp.ok()
+                Snapshot.withMutableSnapshot {
+                    artist = detail.artist
+                    names = detail.names
+                    songs = songPage.items
+                    songsCursor = songPage.nextCursor
+                    works = workPage.items
+                    worksCursor = workPage.nextCursor
                 }
             } catch (e: CancellationException) {
                 throw e

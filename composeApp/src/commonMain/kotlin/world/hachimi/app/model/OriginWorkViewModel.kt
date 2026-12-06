@@ -3,11 +3,14 @@ package world.hachimi.app.model
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import world.hachimi.app.api.ApiClient
@@ -78,29 +81,38 @@ class OriginWorkViewModel(
         }
     }
 
+    /**
+     * Fetches the work and its first page of songs together and shows them at once, so the page never
+     * shows its "no songs" hint while the songs are still on the way. Either request failing fails the page.
+     */
     private fun load() {
         val id = workId ?: return
         viewModelScope.launch {
             loading = true
             failed = false
             try {
-                val detailResp = api.originModule.workDetail(id)
+                val (detailResp, songsResp) = coroutineScope {
+                    val detail = async { api.originModule.workDetail(id) }
+                    val songs = async { api.originModule.listSongsByWork(id, limit = PageSize.toLong()) }
+                    detail.await() to songs.await()
+                }
                 if (!detailResp.ok) {
                     Logger.w("origin", "Work detail failed: ${detailResp.err().msg}")
                     failed = true
                     return@launch
                 }
-                val detail = detailResp.ok()
-                work = detail.work
-                names = detail.names
-
-                val songsResp = api.originModule.listSongsByWork(id, limit = PageSize.toLong())
-                if (songsResp.ok) {
-                    val data = songsResp.ok()
-                    songs = data.items
-                    songsCursor = data.nextCursor
-                } else {
+                if (!songsResp.ok) {
                     Logger.w("origin", "Work songs failed: ${songsResp.err().msg}")
+                    failed = true
+                    return@launch
+                }
+                val detail = detailResp.ok()
+                val songPage = songsResp.ok()
+                Snapshot.withMutableSnapshot {
+                    work = detail.work
+                    names = detail.names
+                    songs = songPage.items
+                    songsCursor = songPage.nextCursor
                 }
             } catch (e: CancellationException) {
                 throw e
