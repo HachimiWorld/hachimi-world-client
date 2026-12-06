@@ -1,3 +1,4 @@
 <resources>
     <string name="recent_play_title">最近播放</string>
+    <string name="recent_play_empty">还没有播放记录</string>
 </resources>

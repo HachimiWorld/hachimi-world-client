@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.settings
 
+import hachimiworld.composeapp.generated.resources.settings_device_empty
+import androidx.compose.animation.Crossfade
 import world.hachimi.app.ui.component.PlainListSkeleton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,21 +98,28 @@ private fun Content(vm: DeviceManagementViewModel) {
     ) {
         vm.currentDevice?.let { current ->
             item(key = "current_device") {
-                Column {
+                Column(Modifier.animateItem()) {
                     Text(stringResource(Res.string.settings_device_current_label), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
                     DeviceCard(current, vm)
                 }
             }
         }
-        item {
+        item(key = "other_label") {
             Text(
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.animateItem().padding(top = 16.dp, bottom = 8.dp),
                 text = stringResource(Res.string.settings_device_other_label), style = MaterialTheme.typography.titleSmall
             )
         }
+        if (vm.otherDevices.isEmpty()) item(key = "other_empty") {
+            Text(
+                modifier = Modifier.animateItem().padding(vertical = 8.dp),
+                text = stringResource(Res.string.settings_device_empty),
+                color = HachimiTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         items(vm.otherDevices.toList(), key = { it.id }) { device ->
-            DeviceCard(device, vm)
+            DeviceCard(device, vm, Modifier.animateItem())
         }
         listTailSpacerItem()
     }
@@ -119,9 +128,10 @@ private fun Content(vm: DeviceManagementViewModel) {
 @Composable
 private fun DeviceCard(
     device: AuthModule.DeviceItem,
-    vm: DeviceManagementViewModel
+    vm: DeviceManagementViewModel,
+    modifier: Modifier = Modifier,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(
                 modifier = Modifier.weight(1f),
@@ -173,14 +183,16 @@ private fun DeviceCard(
                 },
                 enabled = device.id !in vm.logoutLoading
             ) {
-                if (device.id in vm.logoutLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onError
-                    )
-                } else {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.settings_device_logout))
+                Crossfade(device.id in vm.logoutLoading) { loggingOut ->
+                    if (loggingOut) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onError
+                        )
+                    } else {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.settings_device_logout))
+                    }
                 }
             }
         }
@@ -210,10 +222,9 @@ private fun LogoutConfirmDialog(
                 onClick = { vm.confirmLogout() },
                 enabled = device.id !in vm.logoutLoading
             ) {
-                Text(
-                    if (device.id in vm.logoutLoading) "..."
-                    else stringResource(Res.string.settings_device_logout_confirm)
-                )
+                Crossfade(device.id in vm.logoutLoading) { loggingOut ->
+                    Text(if (loggingOut) "..." else stringResource(Res.string.settings_device_logout_confirm))
+                }
             }
         },
         dismissButton = {

@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.follow
 
+import world.hachimi.app.ui.util.loadStateTransition
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -88,33 +90,35 @@ fun FollowListScreen(
                 FollowListType.FOLLOWERS -> vm.followerItems.isEmpty()
             }
 
-            if (itemsEmpty) {
-                when (type) {
-                    FollowListType.FOLLOWING -> EmptyState(
-                        title = stringResource(Res.string.follow_empty_following),
-                        subtitle = stringResource(Res.string.follow_empty_following_subtitle),
-                        showDiscoverButton = true,
-                        onDiscoverClick = { navigator.push(Route.Root.Home.Recommend) },
-                    )
-                    FollowListType.FOLLOWERS -> EmptyState(
-                        title = stringResource(Res.string.follow_empty_followers),
-                        subtitle = stringResource(Res.string.follow_empty_followers_subtitle),
-                        showDiscoverButton = false,
-                    )
-                }
-            } else {
-                val listState = rememberLazyListState()
-                val isCompact = LocalWindowSize.current.width < WindowSize.COMPACT
-
-                LaunchedEffect(listState.canScrollForward, vm.hasMore, vm.loadingMore, vm.loading) {
-                    if (!listState.canScrollForward && vm.hasMore && !vm.loadingMore && !vm.loading) {
-                        vm.loadMore()
+            AnimatedContent(itemsEmpty, transitionSpec = { loadStateTransition() }) { empty ->
+                if (empty) {
+                    when (type) {
+                        FollowListType.FOLLOWING -> EmptyState(
+                            title = stringResource(Res.string.follow_empty_following),
+                            subtitle = stringResource(Res.string.follow_empty_following_subtitle),
+                            showDiscoverButton = true,
+                            onDiscoverClick = { navigator.push(Route.Root.Home.Recommend) },
+                        )
+                        FollowListType.FOLLOWERS -> EmptyState(
+                            title = stringResource(Res.string.follow_empty_followers),
+                            subtitle = stringResource(Res.string.follow_empty_followers_subtitle),
+                            showDiscoverButton = false,
+                        )
                     }
-                }
+                } else {
+                    val listState = rememberLazyListState()
+                    val isCompact = LocalWindowSize.current.width < WindowSize.COMPACT
 
-                when (type) {
-                    FollowListType.FOLLOWING -> FollowingList(vm, listState, isCompact)
-                    FollowListType.FOLLOWERS -> FollowersList(vm, listState, isCompact)
+                    LaunchedEffect(listState.canScrollForward, vm.hasMore, vm.loadingMore, vm.loading) {
+                        if (!listState.canScrollForward && vm.hasMore && !vm.loadingMore && !vm.loading) {
+                            vm.loadMore()
+                        }
+                    }
+
+                    when (type) {
+                        FollowListType.FOLLOWING -> FollowingList(vm, listState, isCompact)
+                        FollowListType.FOLLOWERS -> FollowersList(vm, listState, isCompact)
+                    }
                 }
             }
         }
@@ -150,10 +154,12 @@ private fun FollowingList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(items, key = { "f_${it.user.uid}" }) { item ->
-                FollowingItemCard(item, vm, isCompact)
+                Box(Modifier.animateItem()) {
+                    FollowingItemCard(item, vm, isCompact)
+                }
             }
             item(key = "load_more") {
-                LoadMoreItem(hasMore = vm.hasMore, isLoading = vm.loadingMore)
+                LoadMoreItem(Modifier.animateItem(), hasMore = vm.hasMore, isLoading = vm.loadingMore)
             }
             listTailSpacerItem()
         }
@@ -167,7 +173,7 @@ private fun FollowingList(
             val chunked = items.chunked(2)
             items(chunked, key = { chunk -> "row_${chunk.firstOrNull()?.user?.uid}" }) { row ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.animateItem().fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     row.forEach { item ->
@@ -181,7 +187,7 @@ private fun FollowingList(
                 }
             }
             item(key = "load_more") {
-                LoadMoreItem(hasMore = vm.hasMore, isLoading = vm.loadingMore)
+                LoadMoreItem(Modifier.animateItem(), hasMore = vm.hasMore, isLoading = vm.loadingMore)
             }
             listTailSpacerItem()
         }
@@ -204,10 +210,12 @@ private fun FollowersList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(items, key = { "fr_${it.user.uid}" }) { item ->
-                FollowerItemCard(item, vm, isCompact)
+                Box(Modifier.animateItem()) {
+                    FollowerItemCard(item, vm, isCompact)
+                }
             }
             item(key = "load_more") {
-                LoadMoreItem(hasMore = vm.hasMore, isLoading = vm.loadingMore)
+                LoadMoreItem(Modifier.animateItem(), hasMore = vm.hasMore, isLoading = vm.loadingMore)
             }
             listTailSpacerItem()
         }
@@ -221,7 +229,7 @@ private fun FollowersList(
             val chunked = items.chunked(2)
             items(chunked, key = { chunk -> "row_${chunk.firstOrNull()?.user?.uid}" }) { row ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.animateItem().fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     row.forEach { item ->
@@ -235,7 +243,7 @@ private fun FollowersList(
                 }
             }
             item(key = "load_more") {
-                LoadMoreItem(hasMore = vm.hasMore, isLoading = vm.loadingMore)
+                LoadMoreItem(Modifier.animateItem(), hasMore = vm.hasMore, isLoading = vm.loadingMore)
             }
             listTailSpacerItem()
         }

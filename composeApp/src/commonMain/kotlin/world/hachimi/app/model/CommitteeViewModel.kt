@@ -43,6 +43,9 @@ class CommitteeViewModel(
         private set
     var loadMoreFailed by mutableStateOf(false)
         private set
+    /** A load is running, such as after switching tabs; the shown list stays until it lands. @since 261206 */
+    var refreshing by mutableStateOf(false)
+        private set
 
     private var loadJob: Job? = null
 
@@ -64,6 +67,7 @@ class CommitteeViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (items.isEmpty()) initializeStatus = InitializeStatus.INIT
+            refreshing = true
             try {
                 val me = api.committeeModule.me()
                 if (!me.ok) error(me.err().msg)
@@ -83,6 +87,8 @@ class CommitteeViewModel(
             } catch (e: Throwable) {
                 Logger.e(TAG, "Failed to load the committee center", e)
                 initializeStatus = InitializeStatus.FAILED
+            } finally {
+                refreshing = false
             }
         }
     }
