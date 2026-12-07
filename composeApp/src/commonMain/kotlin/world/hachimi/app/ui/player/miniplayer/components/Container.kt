@@ -23,13 +23,13 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
 import world.hachimi.app.ui.LocalAnimatedVisibilityScope
 import world.hachimi.app.ui.LocalSharedTransitionScope
 import world.hachimi.app.ui.SharedTransitionKeys
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.frostedSurfaceStyle
 
 val FooterContainerConerSize = 24.dp
 
@@ -82,13 +82,7 @@ fun Container(
                 shadow = Shadow(color = Color.Black.copy(0.06f), radius = 16.dp, spread = 0.dp),
             )
             .clip(shape)
-            .hazeEffect(
-                hazeState, style = HazeStyle(
-                    backgroundColor = HachimiTheme.colorScheme.surface.copy(1f),
-                    blurRadius = 80.dp,
-                    tint = HazeTint(HachimiTheme.colorScheme.surface)
-                )
-            )
+            .hazeBlur(HazeInput.Sources(hazeState), style = frostedSurfaceStyle())
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.pointerInput(Unit) {})
             .graphicsLayer {
                 // Apply the fading effect to the content (this does not affect the haze layer),

@@ -18,9 +18,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
 import world.hachimi.app.ui.design.HachimiTheme
 
 @Composable
@@ -60,13 +59,7 @@ fun ElevatedCard(
                 .border(1.dp, HachimiTheme.colorScheme.outline, shape)
                 .dropShadow(shape = shape, shadow = CardShadow)
                 .clip(shape)
-                .hazeEffect(
-                    hazeState, style = HazeStyle(
-                        backgroundColor = HachimiTheme.colorScheme.surface.copy(1f),
-                        blurRadius = 80.dp,
-                        tint = HazeTint(HachimiTheme.colorScheme.surface)
-                    )
-                )
+                .hazeBlur(HazeInput.Sources(hazeState), style = frostedSurfaceStyle())
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.pointerInput(Unit) {}),
             content = content
         )

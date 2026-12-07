@@ -34,13 +34,13 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.frostedChipStyle
 import world.hachimi.app.ui.design.components.LocalContentColor
 import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.Text
@@ -79,13 +79,7 @@ fun PlaylistItem(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        modifier = Modifier.clip(CircleShape).hazeEffect(
-                            hazeState, style = HazeStyle(
-                                backgroundColor = HachimiTheme.colorScheme.surface,
-                                blurRadius = 12.dp,
-                                tint = HazeTint(color = HachimiTheme.colorScheme.surface)
-                            )
-                        ),
+                        modifier = Modifier.clip(CircleShape).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
                         color = Color.Transparent,
                         shape = CircleShape,
                     ) {

@@ -10,9 +10,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
 import world.hachimi.app.ui.design.HachimiTheme
 
 @Composable
@@ -21,13 +20,7 @@ fun TagBadge(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.clip(CircleShape).hazeEffect(
-            hazeState, style = HazeStyle(
-                backgroundColor = HachimiTheme.colorScheme.surface,
-                blurRadius = 12.dp,
-                tint = HazeTint(color = HachimiTheme.colorScheme.surface)
-            )
-        ),
+        modifier = modifier.clip(CircleShape).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
         color = Color.Transparent,
         shape = CircleShape,
     ) {
@@ -47,13 +40,7 @@ fun TagBadge(
     content: @Composable () -> Unit
 ) {
     Surface(
-        modifier = modifier.clip(CircleShape).hazeEffect(
-            hazeState, style = HazeStyle(
-                backgroundColor = HachimiTheme.colorScheme.surface,
-                blurRadius = 12.dp,
-                tint = HazeTint(color = HachimiTheme.colorScheme.surface)
-            )
-        ),
+        modifier = modifier.clip(CircleShape).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
         color = Color.Transparent,
         contentColor = HachimiTheme.colorScheme.onSurface,
         shape = CircleShape,
