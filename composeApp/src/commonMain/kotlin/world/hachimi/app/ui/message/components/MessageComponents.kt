@@ -22,13 +22,23 @@ import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import world.hachimi.app.api.CoilHeaders
+import world.hachimi.app.model.InitializeStatus
 import world.hachimi.app.ui.design.HachimiTheme
 
 private val CardRadius = 16.dp
 
+/** What a message or notification list shows, so the page can fade between them. @since 261206 */
+enum class MessageListShown { Loading, Failed, Empty, Items }
+
+fun messageListShown(status: InitializeStatus, empty: Boolean): MessageListShown = when (status) {
+    InitializeStatus.INIT -> MessageListShown.Loading
+    InitializeStatus.FAILED -> MessageListShown.Failed
+    InitializeStatus.LOADED -> if (empty) MessageListShown.Empty else MessageListShown.Items
+}
+
 /**
  * Puts [items] in one card, like the settings page: the first row rounds the top, the last the
- * bottom, and rows are separated by a line.
+ * bottom, and rows are separated by a line. Rows fade in, fade out and slide as the list changes.
  */
 fun <T> LazyListScope.cardItems(
     items: List<T>,
@@ -40,6 +50,7 @@ fun <T> LazyListScope.cardItems(
         val bottom = if (index == items.lastIndex) CardRadius else 0.dp
         Column(
             Modifier
+                .animateItem()
                 .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
                 .background(HachimiTheme.colorScheme.surface)
         ) {

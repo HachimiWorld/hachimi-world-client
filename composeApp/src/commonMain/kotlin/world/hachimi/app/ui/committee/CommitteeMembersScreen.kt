@@ -69,7 +69,7 @@ fun CommitteeMembersScreen(vm: CommitteeMembersViewModel = koinViewModel()) {
                 ) {
                     if (vm.canManage) {
                         item(key = "appoint") {
-                            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
+                            Card(modifier = Modifier.animateItem().fillMaxWidth().padding(bottom = 28.dp)) {
                                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     TextField(
                                         value = vm.uidInput,
@@ -98,7 +98,7 @@ fun CommitteeMembersScreen(vm: CommitteeMembersViewModel = koinViewModel()) {
                         item(key = "empty") {
                             Text(
                                 stringResource(Res.string.committee_members_empty),
-                                modifier = Modifier.padding(vertical = 24.dp),
+                                modifier = Modifier.animateItem().padding(vertical = 24.dp),
                                 color = HachimiTheme.colorScheme.onSurfaceVariant,
                             )
                         }

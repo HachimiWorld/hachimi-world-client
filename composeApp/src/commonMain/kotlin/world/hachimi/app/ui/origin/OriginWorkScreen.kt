@@ -60,9 +60,10 @@ fun OriginWorkScreen(
     }
 
     val loadState = when {
-        vm.loading && vm.work == null -> OriginWorkLoadState.Loading
-        vm.failed && vm.work == null -> OriginWorkLoadState.Failed
-        else -> OriginWorkLoadState.Loaded
+        // Nothing is shown until the first load lands, including the frame before it starts.
+        vm.work != null -> OriginWorkLoadState.Loaded
+        vm.failed -> OriginWorkLoadState.Failed
+        else -> OriginWorkLoadState.Loading
     }
 
     ScreenScaffold(

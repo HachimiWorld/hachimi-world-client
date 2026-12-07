@@ -75,6 +75,7 @@
     <string name="contributor_create_post">Create post</string>
     <string name="contributor_check_failed">Failed to check contributor status: %1$s</string>
     <string name="review_list_title">Review songs (%1$d)</string>
+    <string name="review_list_empty">No submissions yet</string>
     <string name="review_type_creation">Publish</string>
     <string name="review_type_modification">Edit</string>
     <string name="review_history_no_note">No note</string>

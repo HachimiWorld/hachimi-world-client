@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -164,10 +165,13 @@ class FollowViewModel(
                 )
                 if (resp.ok) {
                     val data = resp.ok()
-                    if (reset) followingItems.clear()
-                    followingItems.addAll(data.items)
-                    nextCursor = data.nextCursor
-                    hasMore = data.nextCursor != null
+                    // All at once: a refresh would otherwise show the empty state for a frame
+                    Snapshot.withMutableSnapshot {
+                        if (reset) followingItems.clear()
+                        followingItems.addAll(data.items)
+                        nextCursor = data.nextCursor
+                        hasMore = data.nextCursor != null
+                    }
                 } else {
                     throw RuntimeException(resp.err().msg)
                 }
@@ -178,10 +182,13 @@ class FollowViewModel(
                 )
                 if (resp.ok) {
                     val data = resp.ok()
-                    if (reset) followerItems.clear()
-                    followerItems.addAll(data.items)
-                    nextCursor = data.nextCursor
-                    hasMore = data.nextCursor != null
+                    // All at once: a refresh would otherwise show the empty state for a frame
+                    Snapshot.withMutableSnapshot {
+                        if (reset) followerItems.clear()
+                        followerItems.addAll(data.items)
+                        nextCursor = data.nextCursor
+                        hasMore = data.nextCursor != null
+                    }
                 } else {
                     throw RuntimeException(resp.err().msg)
                 }

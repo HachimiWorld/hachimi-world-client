@@ -1,6 +1,7 @@
 package world.hachimi.app.ui.moment
 
 import world.hachimi.app.ui.component.ErrorPage
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,19 +50,19 @@ import world.hachimi.app.ui.design.components.TextButton
 fun LazyListScope.momentItems(pager: MomentPager, actions: MomentActions, empty: String? = null) {
     when {
         pager.status == InitializeStatus.INIT -> items(MomentSkeletonCount, key = { "moment_skeleton_$it" }) {
-            MomentRow { MomentSkeleton(it) }
+            MomentRow(Modifier.animateItem()) { MomentSkeleton(it) }
         }
         pager.status == InitializeStatus.FAILED -> item(key = "moments_state") {
-            MomentListState(pager)
+            MomentListState(pager, Modifier.animateItem())
         }
         pager.items.isEmpty() -> item(key = "moments_empty") {
-            EmptyLine(empty)
+            EmptyLine(empty, Modifier.animateItem())
         }
         else -> {
             items(pager.items, key = { "moment_${it.id}" }) { item ->
-                MomentRow { MomentCard(item, actions) }
+                MomentRow(Modifier.animateItem()) { MomentCard(item, actions) }
             }
-            item(key = "moments_more") { MoreLine(pager) }
+            item(key = "moments_more") { MoreLine(pager, Modifier.animateItem()) }
         }
     }
 }
@@ -76,20 +77,20 @@ fun LazyGridScope.momentItems(pager: MomentPager, actions: MomentActions, empty:
     val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope) -> GridItemSpan = { GridItemSpan(it.maxLineSpan) }
     when {
         pager.status == InitializeStatus.INIT -> items(MomentSkeletonCount, key = { "moment_skeleton_$it" }, span = { full(this) }) {
-            MomentRow(Modifier.bleed(bleed)) {
+            MomentRow(Modifier.animateItem().bleed(bleed)) {
                 MomentSkeleton(it, contentPadding = PaddingValues(start = bleed, end = bleed, top = 12.dp, bottom = 4.dp))
             }
         }
         pager.status == InitializeStatus.FAILED -> item(key = "moments_state", span = full) {
-            MomentListState(pager)
+            MomentListState(pager, Modifier.animateItem())
         }
         pager.items.isEmpty() -> item(key = "moments_empty", span = full) {
-            EmptyLine(empty)
+            EmptyLine(empty, Modifier.animateItem())
         }
         else -> {
             pager.items.forEach { item ->
                 item(key = "moment_${item.id}", span = full) {
-                    MomentRow(Modifier.bleed(bleed)) {
+                    MomentRow(Modifier.animateItem().bleed(bleed)) {
                         MomentCard(
                             item, actions,
                             contentPadding = PaddingValues(start = bleed, end = bleed, top = 12.dp, bottom = 4.dp),
@@ -97,7 +98,7 @@ fun LazyGridScope.momentItems(pager: MomentPager, actions: MomentActions, empty:
                     }
                 }
             }
-            item(key = "moments_more", span = full) { MoreLine(pager) }
+            item(key = "moments_more", span = full) { MoreLine(pager, Modifier.animateItem()) }
         }
     }
 }
@@ -148,32 +149,34 @@ private fun MomentRow(modifier: Modifier = Modifier, content: @Composable () -> 
 }
 
 @Composable
-private fun MomentListState(pager: MomentPager) {
+private fun MomentListState(pager: MomentPager, modifier: Modifier = Modifier) {
     ErrorPage(
         onRetry = pager::retry,
-        modifier = Modifier.fillMaxWidth().height(320.dp),
+        modifier = modifier.fillMaxWidth().height(320.dp),
         message = stringResource(Res.string.moment_load_error),
     )
 }
 
 @Composable
-private fun EmptyLine(text: String?) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 64.dp), contentAlignment = Alignment.Center) {
+private fun EmptyLine(text: String?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(vertical = 64.dp), contentAlignment = Alignment.Center) {
         Text(text ?: stringResource(Res.string.moment_empty), color = HachimiTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun MoreLine(pager: MomentPager) {
-    if (pager.loadMoreFailed) {
-        Column(
-            Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(stringResource(Res.string.moment_load_more_failed), fontSize = 13.sp, color = HachimiTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = pager::loadMore) { Text(stringResource(Res.string.notification_retry)) }
+private fun MoreLine(pager: MomentPager, modifier: Modifier = Modifier) {
+    Crossfade(pager.loadMoreFailed, modifier.fillMaxWidth()) { failed ->
+        if (failed) {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(stringResource(Res.string.moment_load_more_failed), fontSize = 13.sp, color = HachimiTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = pager::loadMore) { Text(stringResource(Res.string.notification_retry)) }
+            }
+        } else {
+            LoadMoreItem(hasMore = pager.hasMore, isLoading = pager.loadingMore)
         }
-    } else {
-        LoadMoreItem(hasMore = pager.hasMore, isLoading = pager.loadingMore)
     }
 }

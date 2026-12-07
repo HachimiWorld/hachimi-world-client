@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -64,10 +65,13 @@ class MyPRViewModel(
             val resp = api.publishModule.reviewPage(PublishModule.PageReq(0, pageSize.toLong()))
             if (resp.ok) {
                 val data = resp.ok()
-                total = data.total
-                _items.clear()
-                _items.addAll(data.data)
-                if (initializeStatus == InitializeStatus.INIT) initializeStatus = InitializeStatus.LOADED
+                // All at once: a refresh would otherwise show the empty state for a frame
+                Snapshot.withMutableSnapshot {
+                    total = data.total
+                    _items.clear()
+                    _items.addAll(data.data)
+                    if (initializeStatus == InitializeStatus.INIT) initializeStatus = InitializeStatus.LOADED
+                }
             } else {
                 val err = resp.err()
                 global.alert(err.msg)

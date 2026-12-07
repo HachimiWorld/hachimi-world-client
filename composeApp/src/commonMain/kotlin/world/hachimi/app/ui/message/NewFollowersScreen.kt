@@ -1,5 +1,10 @@
 package world.hachimi.app.ui.message
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import world.hachimi.app.ui.message.components.MessageListShown
+import world.hachimi.app.ui.message.components.messageListShown
+import world.hachimi.app.ui.util.loadStateTransition
 import world.hachimi.app.ui.component.ErrorPage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -96,42 +101,51 @@ fun NewFollowersContent(
         onDispose { vm.dispose() }
     }
 
-    when (vm.initializeStatus) {
-        InitializeStatus.INIT -> NotificationListSkeleton(modifier)
-        InitializeStatus.FAILED -> ErrorPage(
-            onRetry = { vm.retry() },
-            modifier = modifier.fillMaxSize().listTailPadding(),
-            message = stringResource(Res.string.message_load_error),
-        )
-        InitializeStatus.LOADED -> if (vm.followerItems.isEmpty()) {
-            NotificationMessageState(
-                title = stringResource(Res.string.follow_empty_followers),
-                subtitle = stringResource(Res.string.follow_empty_followers_subtitle),
-                modifier = modifier.listTailPadding(),
-                icon = Icons.Default.PersonAdd,
+    AnimatedContent(
+        targetState = messageListShown(vm.initializeStatus, vm.followerItems.isEmpty()),
+        modifier = modifier,
+        transitionSpec = { loadStateTransition() },
+    ) { shown ->
+        when (shown) {
+            MessageListShown.Loading -> NotificationListSkeleton()
+            MessageListShown.Failed -> ErrorPage(
+                onRetry = { vm.retry() },
+                modifier = Modifier.fillMaxSize().listTailPadding(),
+                message = stringResource(Res.string.message_load_error),
             )
-        } else {
-            val listState = rememberLazyListState()
-            LaunchedEffect(listState.canScrollForward, vm.hasMore, vm.loadingMore, vm.loading) {
-                if (!listState.canScrollForward && vm.hasMore && !vm.loadingMore && !vm.loading) {
-                    vm.loadMore()
+            MessageListShown.Empty -> {
+                NotificationMessageState(
+                    title = stringResource(Res.string.follow_empty_followers),
+                    subtitle = stringResource(Res.string.follow_empty_followers_subtitle),
+                    modifier = Modifier.listTailPadding(),
+                    icon = Icons.Default.PersonAdd,
+                )
+            }
+            MessageListShown.Items -> {
+                val listState = rememberLazyListState()
+                LaunchedEffect(listState.canScrollForward, vm.hasMore, vm.loadingMore, vm.loading) {
+                    if (!listState.canScrollForward && vm.hasMore && !vm.loadingMore && !vm.loading) {
+                        vm.loadMore()
+                    }
                 }
-            }
-            val since = newSince
-            fun isNew(item: UserModule.FollowerItem): Boolean {
-                if (since == null) return false
-                val followedAt = runCatching { Instant.parse(item.followedAt) }.getOrNull() ?: return false
-                return followedAt > since
-            }
+                val since = newSince
+                fun isNew(item: UserModule.FollowerItem): Boolean {
+                    if (since == null) return false
+                    val followedAt = runCatching { Instant.parse(item.followedAt) }.getOrNull() ?: return false
+                    return followedAt > since
+                }
 
-            LazyColumn(state = listState, modifier = modifier.fillMaxSize(), contentPadding = contentPadding) {
-                cardItems(items = vm.followerItems.toList(), key = { it.user.uid }) { item ->
-                    FollowerRow(item, isNew = isNew(item), onClick = { vm.navigateToSpace(item.user.uid) })
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                    cardItems(items = vm.followerItems.toList(), key = { it.user.uid }) { item ->
+                        FollowerRow(item, isNew = isNew(item), onClick = { vm.navigateToSpace(item.user.uid) })
+                    }
+                    item(key = "tail") {
+                        Box(Modifier.animateItem().animateContentSize()) {
+                            if (vm.hasMore) LoadMoreItem(hasMore = true, isLoading = vm.loadingMore)
+                        }
+                    }
+                    listTailSpacerItem()
                 }
-                item(key = "tail") {
-                    if (vm.hasMore) LoadMoreItem(hasMore = true, isLoading = vm.loadingMore)
-                }
-                listTailSpacerItem()
             }
         }
     }

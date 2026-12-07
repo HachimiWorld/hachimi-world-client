@@ -62,9 +62,10 @@ fun OriginArtistScreen(
     }
 
     val loadState = when {
-        vm.loading && vm.artist == null -> OriginArtistLoadState.Loading
-        vm.failed && vm.artist == null -> OriginArtistLoadState.Failed
-        else -> OriginArtistLoadState.Loaded
+        // Nothing is shown until the first load lands, including the frame before it starts.
+        vm.artist != null -> OriginArtistLoadState.Loaded
+        vm.failed -> OriginArtistLoadState.Failed
+        else -> OriginArtistLoadState.Loading
     }
 
     ScreenScaffold(

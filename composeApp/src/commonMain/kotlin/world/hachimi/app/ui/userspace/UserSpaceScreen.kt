@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.userspace
 
+import world.hachimi.app.ui.util.loadStateTransition
+import androidx.compose.animation.AnimatedContent
 import world.hachimi.app.model.MomentComposer
 import androidx.compose.runtime.saveable.rememberSaveable
 import world.hachimi.app.ui.userspace.component.PublicPlaylistCardSkeleton
@@ -137,11 +139,8 @@ fun UserSpaceScreen(
 
             val screenMargin = AdaptiveScreenMargin
             // Without the profile there is no page to show, only the way to load it again
-            if (vm.profileFailed) {
-                ErrorPage(onRetry = { vm.retry() })
-                return@BoxWithConstraints
-            }
-            LazyVerticalGrid(
+            AnimatedContent(vm.profileFailed, transitionSpec = { loadStateTransition() }) { failed ->
+            if (failed) ErrorPage(onRetry = { vm.retry() }) else LazyVerticalGrid(
             state = gridState,
             modifier = Modifier.fillMaxSize(),
             columns = calculateGridColumns(constraintsMaxWidth),
@@ -151,11 +150,11 @@ fun UserSpaceScreen(
             ),
             horizontalArrangement = Arrangement.spacedBy(AdaptiveListSpacing),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Header(vm, Modifier.fillMaxWidth().statusBarsPadding())
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "tabs", span = { GridItemSpan(maxLineSpan) }) {
                 TabBar(
                     tabs = listOf(
                         stringResource(Res.string.user_space_tab_songs),
@@ -176,6 +175,7 @@ fun UserSpaceScreen(
 
             listTailSpacerItem()
         }
+            }
         }
     }
 
@@ -221,9 +221,9 @@ private fun LazyGridScope.momentsTabContents(
     onCreate: () -> Unit,
 ) {
     if (vm.myself) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(key = "moment_create", span = { GridItemSpan(maxLineSpan) }) {
             Button(
-                modifier = Modifier.wrapContentWidth(align = Alignment.Start),
+                modifier = Modifier.animateItem().wrapContentWidth(align = Alignment.Start),
                 onClick = onCreate,
             ) {
                 Icon(Icons.Default.Edit, contentDescription = null)
@@ -239,9 +239,9 @@ private fun LazyGridScope.artworkTabContents(
     vm: UserSpaceViewModel,
     global: GlobalStore
 ) {
-    item(span = { GridItemSpan(maxLineSpan) }) {
-        if (vm.songs.isNotEmpty()) Button(
-            modifier = Modifier.wrapContentWidth(align = Alignment.Start),
+    if (vm.songs.isNotEmpty()) item(key = "songs_play_all", span = { GridItemSpan(maxLineSpan) }) {
+        Button(
+            modifier = Modifier.animateItem().wrapContentWidth(align = Alignment.Start),
             onClick = { vm.playAll() }
         ) {
             Icon(
@@ -254,23 +254,23 @@ private fun LazyGridScope.artworkTabContents(
     }
 
     if (vm.loadingSongs) {
-        items(SongSkeletonCount, contentType = { "song_skeleton" }) {
-            SongCardSkeleton(Modifier.fillMaxWidth().padding(top = 16.dp))
+        items(SongSkeletonCount, key = { "song_skeleton_$it" }, contentType = { "song_skeleton" }) {
+            SongCardSkeleton(Modifier.animateItem().fillMaxWidth().padding(top = 16.dp))
         }
     } else if (vm.songsFailed) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            SectionErrorPage(onRetry = { vm.retrySongs() }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(300.dp))
+        item(key = "songs_failed", span = { GridItemSpan(maxLineSpan) }) {
+            SectionErrorPage(onRetry = { vm.retrySongs() }, modifier = Modifier.animateItem().fillMaxWidth().padding(top = 16.dp).height(300.dp))
         }
     } else if (vm.songs.isEmpty()) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Box(modifier = Modifier.height(300.dp), contentAlignment = Alignment.Center) {
+        item(key = "songs_empty", span = { GridItemSpan(maxLineSpan) }) {
+            Box(modifier = Modifier.animateItem().height(300.dp), contentAlignment = Alignment.Center) {
                 Text(text = stringResource(Res.string.user_space_empty))
             }
         }
     } else {
         itemsIndexed(
             items = vm.songs,
-            key = { _, item -> item.id }
+            key = { _, item -> "song_${item.id}" }
         ) { index, song ->
             SongCard(
                 item = song,
@@ -281,11 +281,11 @@ private fun LazyGridScope.artworkTabContents(
                         append = false
                     )
                 },
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+                modifier = Modifier.animateItem().fillMaxWidth().padding(top = 16.dp)
             )
         }
         if (vm.total > vm.pageSize) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "songs_pagination", span = { GridItemSpan(maxLineSpan) }) {
                 Pagination(
                     total = vm.total.toInt(),
                     pageSize = vm.pageSize.toInt(),
@@ -293,7 +293,7 @@ private fun LazyGridScope.artworkTabContents(
                     onPageChange = { pageIndex, pageSize ->
                         vm.updateSongPage(pageIndex.toLong(), pageSize.toLong())
                     },
-                    modifier = Modifier.padding(vertical = 16.dp)
+                    modifier = Modifier.animateItem().padding(vertical = 16.dp)
                 )
             }
         }
@@ -305,26 +305,26 @@ private fun LazyGridScope.playlistsTabContents(
     navigator: Navigator
 ) {
     if (vm.loadingPlaylists) {
-        items(PlaylistSkeletonCount, span = { GridItemSpan(maxLineSpan) }, contentType = { "playlist_skeleton" }) {
-            PublicPlaylistCardSkeleton(Modifier.fillMaxWidth().padding(top = 16.dp))
+        items(PlaylistSkeletonCount, key = { "playlist_skeleton_$it" }, span = { GridItemSpan(maxLineSpan) }, contentType = { "playlist_skeleton" }) {
+            PublicPlaylistCardSkeleton(Modifier.animateItem().fillMaxWidth().padding(top = 16.dp))
         }
     } else if (vm.playlistsFailed) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            SectionErrorPage(onRetry = { vm.retryPlaylists() }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(200.dp))
+        item(key = "playlists_failed", span = { GridItemSpan(maxLineSpan) }) {
+            SectionErrorPage(onRetry = { vm.retryPlaylists() }, modifier = Modifier.animateItem().fillMaxWidth().padding(top = 16.dp).height(200.dp))
         }
     } else if (vm.publicPlaylists.isEmpty()) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Box(modifier = Modifier.height(200.dp), contentAlignment = Alignment.Center) {
+        item(key = "playlists_empty", span = { GridItemSpan(maxLineSpan) }) {
+            Box(modifier = Modifier.animateItem().height(200.dp), contentAlignment = Alignment.Center) {
                 Text(text = stringResource(Res.string.user_space_empty))
             }
         }
     } else {
         vm.publicPlaylists.forEach { playlist ->
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "playlist_${playlist.id}", span = { GridItemSpan(maxLineSpan) }) {
                 PublicPlaylistCard(
                     playlist = playlist,
                     onClick = { navigator.push(Route.Root.PublicPlaylist(playlist.id)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+                    modifier = Modifier.animateItem().fillMaxWidth().padding(top = 16.dp)
                 )
             }
         }

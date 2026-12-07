@@ -70,33 +70,39 @@ fun PRTabContent(
                     )
                 }
 
-                if (vm.items.isEmpty()) {
-                    Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(Res.string.artwork_submissions_empty))
+                AnimatedContent(
+                    vm.items.isEmpty(),
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = { loadStateTransition() },
+                ) { empty ->
+                    if (empty) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(stringResource(Res.string.artwork_submissions_empty))
+                        }
+                    } else LazyColumn(
+                        state = scrollState,
+                    ) {
+                        items(vm.items, key = { item -> item.reviewId }) { item ->
+                            ReviewItem(
+                                modifier = Modifier.animateItem().fillMaxWidth(),
+                                id = item.reviewId,
+                                coverUrl = item.coverUrl,
+                                title = item.title,
+                                subtitle = item.subtitle,
+                                artist = item.artist,
+                                submitTime = item.submitTime,
+                                status = item.status,
+                                type = item.type,
+                                onClick = {
+                                    navigator.push(Route.Root.CreationCenter.ReviewDetail(item.reviewId))
+                                }
+                            )
+                        }
+                        item(key = "load_more") {
+                            LoadMoreItem(Modifier.animateItem(), hasMore = !vm.noMoreData, isLoading = vm.loadingMore)
+                        }
+                        listTailSpacerItem()
                     }
-                } else LazyColumn(
-                    state = scrollState,
-                ) {
-                    items(vm.items, key = { item -> item.reviewId }) { item ->
-                        ReviewItem(
-                            modifier = Modifier.fillMaxWidth(),
-                            id = item.reviewId,
-                            coverUrl = item.coverUrl,
-                            title = item.title,
-                            subtitle = item.subtitle,
-                            artist = item.artist,
-                            submitTime = item.submitTime,
-                            status = item.status,
-                            type = item.type,
-                            onClick = {
-                                navigator.push(Route.Root.CreationCenter.ReviewDetail(item.reviewId))
-                            }
-                        )
-                    }
-                    item {
-                        LoadMoreItem(hasMore = !vm.noMoreData, isLoading = vm.loadingMore)
-                    }
-                    listTailSpacerItem()
                 }
             }
         }

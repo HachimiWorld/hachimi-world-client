@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -42,6 +43,9 @@ class CommitteeViewModel(
         private set
     var loadMoreFailed by mutableStateOf(false)
         private set
+    /** A load is running, such as after switching tabs; the shown list stays until it lands. @since 261206 */
+    var refreshing by mutableStateOf(false)
+        private set
 
     private var loadJob: Job? = null
 
@@ -63,15 +67,19 @@ class CommitteeViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (items.isEmpty()) initializeStatus = InitializeStatus.INIT
+            refreshing = true
             try {
                 val me = api.committeeModule.me()
                 if (!me.ok) error(me.err().msg)
                 access = me.ok()
                 if (access?.canView == true) {
                     val (page, more) = fetch(null)
-                    items.clear()
-                    items.addAll(page)
-                    hasMore = more
+                    // All at once: a refresh would otherwise show the empty state for a frame
+                    Snapshot.withMutableSnapshot {
+                        items.clear()
+                        items.addAll(page)
+                        hasMore = more
+                    }
                 }
                 initializeStatus = InitializeStatus.LOADED
             } catch (e: CancellationException) {
@@ -79,6 +87,8 @@ class CommitteeViewModel(
             } catch (e: Throwable) {
                 Logger.e(TAG, "Failed to load the committee center", e)
                 initializeStatus = InitializeStatus.FAILED
+            } finally {
+                refreshing = false
             }
         }
     }

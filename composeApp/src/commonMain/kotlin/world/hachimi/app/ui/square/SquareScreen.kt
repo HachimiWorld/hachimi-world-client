@@ -1,5 +1,8 @@
 package world.hachimi.app.ui.square
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.Crossfade
 import world.hachimi.app.model.MomentComposer
 import world.hachimi.app.ui.component.SectionErrorPage
 import androidx.compose.foundation.background
@@ -166,7 +169,12 @@ private fun TabbedSquare(vm: SquareViewModel, listState: LazyListState, width: D
                 onTabSelected = { scope.launch { pagerState.animateScrollToPage(it) } },
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (!phone && pagerState.currentPage == SquareTab.MOMENTS.ordinal) {
+            // Fully qualified: inside the Column, the bare name picks ColumnScope.AnimatedVisibility
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !phone && pagerState.currentPage == SquareTab.MOMENTS.ordinal,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
                 Box(Modifier.padding(end = 8.dp)) {
                     RefreshButton(vm, onRefresh = { scope.launch { listState.scrollToItem(0) } })
                 }
@@ -201,14 +209,16 @@ private fun RefreshButton(vm: SquareViewModel, onRefresh: () -> Unit) {
         modifier = Modifier.size(40.dp),
         enabled = !refreshing,
     ) {
-        if (refreshing) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        } else {
-            Icon(
-                Icons.Default.Refresh,
-                stringResource(Res.string.moment_refresh_cd),
-                tint = HachimiTheme.colorScheme.onSurfaceVariant,
-            )
+        Crossfade(refreshing) { spinning ->
+            if (spinning) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    Icons.Default.Refresh,
+                    stringResource(Res.string.moment_refresh_cd),
+                    tint = HachimiTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

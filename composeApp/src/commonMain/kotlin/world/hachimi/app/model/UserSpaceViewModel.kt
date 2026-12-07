@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hachimiworld.composeapp.generated.resources.Res
@@ -257,9 +258,12 @@ class UserSpaceViewModel(
             ))
             if (resp.ok) {
                 val data = resp.ok()
-                songs.clear()
-                songs.addAll(data.songs)
-                total = data.total
+                // All at once: changing the page would otherwise show the empty state for a frame
+                Snapshot.withMutableSnapshot {
+                    songs.clear()
+                    songs.addAll(data.songs)
+                    total = data.total
+                }
             } else {
                 Logger.w(TAG, "Failed to fetch songs: ${resp.err().msg}")
                 songsFailed = true
@@ -297,8 +301,10 @@ class UserSpaceViewModel(
             val resp = api.playlistModule.listPublicByUser(PlaylistModule.ListPublicByUserReq(userId = uid!!))
             if (resp.ok) {
                 val data = resp.ok()
-                publicPlaylists.clear()
-                publicPlaylists.addAll(data.playlists)
+                Snapshot.withMutableSnapshot {
+                    publicPlaylists.clear()
+                    publicPlaylists.addAll(data.playlists)
+                }
             } else {
                 val err = resp.err()
                 Logger.e(TAG, "Failed to load public playlists: ${err.msg}")
@@ -319,8 +325,10 @@ class UserSpaceViewModel(
             val resp = api.userModule.connectionList()
             if (resp.ok) {
                 val data = resp.ok()
-                privateConnections.clear()
-                privateConnections.addAll(data.items)
+                Snapshot.withMutableSnapshot {
+                    privateConnections.clear()
+                    privateConnections.addAll(data.items)
+                }
             } else {
                 val err = resp.err()
                 global.alert(err.msg)
