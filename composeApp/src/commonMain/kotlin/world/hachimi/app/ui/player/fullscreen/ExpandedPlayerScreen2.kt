@@ -280,6 +280,10 @@ private fun TabContent(
                 onSearchTag = { _, name ->
                     navigator.push(Route.Root.Search(name, SearchViewModel.SearchType.SONG))
                     global.shrinkPlayer()
+                },
+                onNavToOriginWork = {
+                    navigator.push(Route.Root.OriginWork(it))
+                    global.shrinkPlayer()
                 }
             )
 

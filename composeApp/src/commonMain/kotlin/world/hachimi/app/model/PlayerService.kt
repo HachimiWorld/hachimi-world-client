@@ -83,12 +83,53 @@ class PlayerService(
     var shuffleMode by mutableStateOf(false)
     var repeatMode by mutableStateOf(false)
     private val queueMutex = Mutex()
+    private val previewMutex = Mutex()
     private val scope = CoroutineScope(Dispatchers.Default)
     private val profileCache = mutableMapOf<Long, UserModule.PublicUserProfile?>()
+
+    var isPreviewActive by mutableStateOf(false)
+        private set
+    var previewIsPlaying by mutableStateOf(false)
+        private set
+    var previewCurrentMillis by mutableStateOf(0L)
+        private set
+    var previewDurationMillis by mutableStateOf(0L)
+        private set
+    var previewId by mutableStateOf<String?>(null)
+        private set
+    private var savedQueueSongIdForPreview: Long? = null
+    private var savedQueueWasPlayingForPreview = false
 
     init {
         engine.addListener(object : PlayerEngine.Listener {
             override fun onEvent(event: PlayEvent) {
+                if (isPreviewActive) {
+                    when (event) {
+                        PlayEvent.End -> {
+                            previewIsPlaying = false
+                            previewCurrentMillis = previewDurationMillis
+                        }
+
+                        is PlayEvent.Error -> {
+                            previewIsPlaying = false
+                            global.alert(event.e.message)
+                        }
+
+                        PlayEvent.Pause -> {
+                            previewIsPlaying = false
+                        }
+
+                        PlayEvent.Play -> {
+                            previewIsPlaying = true
+                        }
+
+                        is PlayEvent.Seek -> {
+                            previewCurrentMillis = event.position.coerceAtLeast(0L)
+                        }
+                    }
+                    return
+                }
+
                 when (event) {
                     PlayEvent.End -> {
                         playerState.isPlaying = false
@@ -130,13 +171,21 @@ class PlayerService(
     private fun startSyncingJob() {
         scope.launch(Dispatchers.Default) {
             while (isActive) {
-                if (engine.isPlaying()) {
-                    val currentPosition = engine.currentPosition()
-                    playerState.updateCurrentMillis(currentPosition)
-                }
-                playerState.isPlaying = engine.isPlaying()
-                if (engine.supportRemotePlay && engine.isPlaying()) {
-                    playerState.downloadProgress = engine.bufferedProgress()
+                if (isPreviewActive) {
+                    val playing = engine.isPlaying()
+                    previewIsPlaying = playing
+                    if (playing) {
+                        previewCurrentMillis = engine.currentPosition().coerceAtLeast(0L)
+                    }
+                } else {
+                    if (engine.isPlaying()) {
+                        val currentPosition = engine.currentPosition()
+                        playerState.updateCurrentMillis(currentPosition)
+                    }
+                    playerState.isPlaying = engine.isPlaying()
+                    if (engine.supportRemotePlay && engine.isPlaying()) {
+                        playerState.downloadProgress = engine.bufferedProgress()
+                    }
                 }
                 delay(100)
             }
@@ -202,19 +251,22 @@ class PlayerService(
             engine.prepare(item, autoPlay = instantPlay)
         }
 
-        // Touch in the global scope
-        scope.launch {
-            try {
-                val songId = item.id.toLong()
-                // Touch playing
-                if (global.isLoggedIn) {
-                    api.playHistoryModule.touch(songId)
-                } else {
-                    api.playHistoryModule.touchAnonymous(songId)
+        // Touch in the global scope. Only a real play should enter the play history; a paused
+        // restore (app startup, leaving the publish preview) is not a listen.
+        if (instantPlay) {
+            scope.launch {
+                try {
+                    val songId = item.id.toLong()
+                    // Touch playing
+                    if (global.isLoggedIn) {
+                        api.playHistoryModule.touch(songId)
+                    } else {
+                        api.playHistoryModule.touchAnonymous(songId)
+                    }
+                } catch (e: Throwable) {
+                    if (e is CancellationException) throw e
+                    Logger.e(TAG, "Failed to touch song", e)
                 }
-            } catch (e: Throwable) {
-                if (e is CancellationException) throw e
-                Logger.e(TAG, "Failed to touch song", e)
             }
         }
     }
@@ -312,6 +364,9 @@ class PlayerService(
     }
 
     fun playSongInQueue(id: Long, instantPlay: Boolean = true) = scope.launch {
+        previewMutex.withLock {
+            clearPreviewState()
+        }
         if (playPrepareJob?.isActive == true) {
             // We don't use cancelAndJoin because we want the operation to be instant
             Logger.d(TAG, "Cancel prepare job")
@@ -481,6 +536,9 @@ class PlayerService(
     }
 
     suspend fun replaceQueue(items: List<MusicQueueItem>) {
+        previewMutex.withLock {
+            clearPreviewState()
+        }
         queueMutex.withLock {
             engine.stop()
             musicQueue = items
@@ -512,6 +570,19 @@ class PlayerService(
     }
 
     fun playOrPause() = scope.launch {
+        if (isPreviewActive) {
+            val resumeSongId = previewMutex.withLock {
+                val id = savedQueueSongIdForPreview ?: playerState.songInfo?.id
+                clearPreviewState()
+                id
+            }
+            if (resumeSongId != null) {
+                playSongInQueue(resumeSongId, instantPlay = true)
+            } else {
+                engine.stop()
+            }
+            return@launch
+        }
         // TODO: Redownload, if the song download failed
         if (!playerState.fetchingMetadata && !playerState.buffering) {
             if (engine.isPlaying()) {
@@ -523,6 +594,7 @@ class PlayerService(
     }
 
     fun setSongProgress(progress: Float) = scope.launch {
+        if (isPreviewActive) return@launch
         if (!playerState.fetchingMetadata && !playerState.buffering) {
             playerState.songInfo?.let { songInfo ->
                 val millis = (progress * (songInfo.durationSeconds * 1000L)).toLong()
@@ -533,6 +605,82 @@ class PlayerService(
                 playerState.updateCurrentMillis(millis)
             }
         }
+    }
+
+    fun startPreview(item: SongItem) = scope.launch {
+        previewMutex.withLock {
+            playPrepareJob?.cancel()
+            fetchMetadataJob?.cancel()
+            if (!isPreviewActive) {
+                savedQueueSongIdForPreview = playerState.songInfo?.id
+                savedQueueWasPlayingForPreview = playerState.isPlaying
+            }
+            playerState.isPlaying = false
+            isPreviewActive = true
+            previewIsPlaying = false
+            previewId = item.id
+            previewCurrentMillis = 0L
+            previewDurationMillis = item.durationSeconds * 1000L
+            try {
+                engine.stop()
+                engine.prepare(item, autoPlay = true)
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                Logger.e(TAG, "Failed to start audio preview", e)
+                clearPreviewState()
+                global.alert(Res.string.player_play_failed, e.message ?: "")
+            }
+        }
+    }
+
+    fun togglePreviewPlayPause() = scope.launch {
+        previewMutex.withLock {
+            if (!isPreviewActive) return@launch
+            if (engine.isPlaying()) {
+                engine.pause()
+            } else {
+                if (previewDurationMillis > 0L && previewCurrentMillis >= previewDurationMillis - 200L) {
+                    engine.seek(0L, autoStart = true)
+                    previewCurrentMillis = 0L
+                } else {
+                    engine.play()
+                }
+            }
+        }
+    }
+
+    fun seekPreview(progress: Float) = scope.launch {
+        previewMutex.withLock {
+            if (!isPreviewActive || previewDurationMillis <= 0L) return@launch
+            val targetMs = (progress.coerceIn(0f, 1f) * previewDurationMillis).toLong()
+            val shouldPlay = engine.isPlaying()
+            engine.seek(targetMs, autoStart = shouldPlay)
+            previewCurrentMillis = targetMs
+        }
+    }
+
+    fun stopPreview(restoreQueueSong: Boolean = true) = scope.launch {
+        val songToRestore = previewMutex.withLock {
+            if (!isPreviewActive) return@launch
+            val savedId = savedQueueSongIdForPreview
+            val wasPlaying = savedQueueWasPlayingForPreview
+            clearPreviewState()
+            engine.stop()
+            if (restoreQueueSong) savedId?.let { it to wasPlaying } else null
+        }
+        songToRestore?.let { (songId, wasPlaying) ->
+            playSongInQueue(songId, instantPlay = wasPlaying)
+        }
+    }
+
+    private fun clearPreviewState() {
+        isPreviewActive = false
+        previewIsPlaying = false
+        previewCurrentMillis = 0L
+        previewDurationMillis = 0L
+        previewId = null
+        savedQueueSongIdForPreview = null
+        savedQueueWasPlayingForPreview = false
     }
 
     fun updateVolume(volume: Float) = scope.launch {
@@ -874,6 +1022,9 @@ class PlayerService(
     }
 
     fun clearQueue() = scope.launch {
+        previewMutex.withLock {
+            clearPreviewState()
+        }
         queueMutex.withLock {
             musicQueue = emptyList()
             shuffledQueue = emptyList()

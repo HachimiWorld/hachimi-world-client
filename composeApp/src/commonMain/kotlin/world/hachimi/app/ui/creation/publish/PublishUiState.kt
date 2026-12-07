@@ -1,0 +1,433 @@
+package world.hachimi.app.ui.creation.publish
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import io.github.vinceglb.filekit.PlatformFile
+import world.hachimi.app.api.module.SongModule
+import world.hachimi.app.api.module.OriginModule
+import world.hachimi.app.api.module.UserModule
+import world.hachimi.app.model.LyricsAnalysis
+import world.hachimi.app.model.PublishDraft
+import world.hachimi.app.model.PublishField
+import world.hachimi.app.model.PublishFieldError
+import world.hachimi.app.model.PublishViewModel
+import world.hachimi.app.model.PublishViewModel.CrewItem
+import world.hachimi.app.model.PublishViewModel.DeriveSongPreview
+import world.hachimi.app.model.PublishViewModel.Type
+import world.hachimi.app.model.UserInfo
+import world.hachimi.app.model.analyzeLyrics
+
+@Immutable
+data class PublishUiState(
+    val type: Type = Type.CREATE,
+    val title: String = "",
+    val subtitle: String = "",
+    val jmidPrefix: String? = "ABCD",
+    val jmidNumber: String? = "001",
+    val jmidValid: Boolean? = true,
+    val jmidSupportText: String? = null,
+    val tags: List<SongModule.TagItem> = emptyList(),
+    val tagInput: String = "",
+    val tagSearching: Boolean = false,
+    val tagCandidates: List<SongModule.TagItem> = emptyList(),
+    val tagCreating: Boolean = false,
+    val description: String = "",
+    val comment: String = "",
+    val lyrics: String = "",
+    val lyricsAnalysis: LyricsAnalysis = analyzeLyrics(""),
+    val creationType: Int = 1,
+    val originTitle: String = "",
+    val originArtist: String = "",
+    val originLink: String = "",
+    val originAutoFilledHint: String? = null,
+    /**
+     * The origin work selected from the origin database.
+     *
+     * @since 261130
+     */
+    val originWorkId: Long? = null,
+    /** @since 261130 */
+    val originWork: OriginModule.WorkBrief? = null,
+    /** Search the origin database, or enter it by hand. @since 261130 */
+    val originManualMode: Boolean = false,
+    /** @since 261130 */
+    val originSearchQuery: String = "",
+    /** @since 261130 */
+    val originSearching: Boolean = false,
+    /** @since 261130 */
+    val originCandidates: List<OriginModule.WorkBrief> = emptyList(),
+    /** @since 261130 */
+    val originSearchAttempted: Boolean = false,
+    /** @since 261130 */
+    val originExternalDialogVisible: Boolean = false,
+    /** @since 261130 */
+    val originExternalProviders: List<String> = emptyList(),
+    /** @since 261130 */
+    val originExternalProvider: String? = null,
+    /** @since 261130 */
+    val originExternalQuery: String = "",
+    /** @since 261130 */
+    val originExternalSearching: Boolean = false,
+    /** @since 261130 */
+    val originExternalCandidates: List<OriginModule.ExternalCandidate> = emptyList(),
+    /** @since 261130 */
+    val originExternalSearchAttempted: Boolean = false,
+    /** @since 261130 */
+    val originExternalImporting: Boolean = false,
+    /** @since 261130 */
+    val originExternalError: PublishFieldError? = null,
+    /** The origins after the first one. @since 261206 */
+    val extraOrigins: List<SongModule.CreationTypeInfo> = emptyList(),
+    /** @since 261206 */
+    val originAddingMore: Boolean = false,
+    /** The works an external entry points at, while the user picks. @since 261206 */
+    val originExternalChoices: List<OriginModule.ExternalWorkChoice>? = null,
+    /** @since 261206 */
+    val originExternalChosen: Set<String> = emptySet(),
+    val deriveId: String = "",
+    val deriveTitle: String = "",
+    val deriveArtist: String = "",
+    val deriveLink: String = "",
+    val deriveManualMode: Boolean = false,
+    val deriveSearchQuery: String = "",
+    val deriveSearching: Boolean = false,
+    val deriveCandidates: List<SongModule.SearchSongItem> = emptyList(),
+    val deriveSearchAttempted: Boolean = false,
+    val selectedDeriveSong: DeriveSongPreview? = null,
+    val coverImage: PlatformFile? = null,
+    val coverImageUrl: String? = null,
+    val coverImageUploading: Boolean = false,
+    val coverImageUploadProgress: Float = 0f,
+    val coverUploaded: Boolean = false,
+    val coverRestoredFromDraft: Boolean = false,
+    val coverDraftExpired: Boolean = false,
+    val coverRemainingMinutes: Int? = null,
+    val audioUploading: Boolean = false,
+    val audioUploadProgress: Float = 0f,
+    val audioFileName: String = "",
+    val audioDurationSecs: Int = 0,
+    val audioUploaded: Boolean = false,
+    val audioUrl: String? = null,
+    val audioRestoredFromDraft: Boolean = false,
+    val audioDraftExpired: Boolean = false,
+    val audioRemainingMinutes: Int? = null,
+    val canPreviewAudio: Boolean = false,
+    val isAudioPreviewPlaying: Boolean = false,
+    val audioPreviewPositionMs: Long = 0L,
+    val audioPreviewDurationMs: Long = 0L,
+    val staffs: List<CrewItem> = emptyList(),
+    val externalLinks: List<SongModule.ExternalLink> = emptyList(),
+    val explicit: Boolean? = null,
+    val currentUserInfo: UserInfo? = null,
+    val fieldErrors: Map<PublishField, PublishFieldError> = emptyMap(),
+    val pendingDraft: PublishDraft? = null,
+    val lastDraftSavedAtEpochMs: Long? = null,
+    val hasAnyFormContent: Boolean = false,
+    val isOperating: Boolean = false,
+    val showSuccessDialog: Boolean = false,
+    val publishedSongId: String? = null,
+    val showInitJmidDialog: Boolean = false,
+    val initJmidInput: String = "",
+    val initJmidValid: Boolean? = null,
+    val initJmidSupportText: String? = null,
+    val staffDialog: AddStaffDialogState = AddStaffDialogState(),
+    val showAddExternalLinkDialog: Boolean = false,
+    /** Asks before clearing the form and deleting its draft. @since 261130 */
+    val showResetConfirm: Boolean = false,
+) {
+    val editing: Boolean get() = type != Type.CREATE
+}
+
+@Immutable
+data class AddStaffDialogState(
+    val visible: Boolean = false,
+    val internal: Boolean = true,
+    val role: String = "",
+    val searchQuery: String = "",
+    val searching: Boolean = false,
+    val candidates: List<UserModule.PublicUserProfile> = emptyList(),
+    val searchAttempted: Boolean = false,
+    val selectedUser: UserModule.PublicUserProfile? = null,
+    val externalName: String = "",
+    val operating: Boolean = false,
+    val error: PublishFieldError? = null,
+    val currentUser: UserInfo? = null,
+)
+
+class PublishUiActions(
+    val onPickCover: () -> Unit = {},
+    val onPickAudio: () -> Unit = {},
+    val onDownloadAudio: () -> Unit = {},
+    val onToggleAudioPreview: () -> Unit = {},
+    val onSeekAudioPreview: (Float) -> Unit = {},
+    val onShowInitJmidDialog: () -> Unit = {},
+    val onJmidNumberChange: (String) -> Unit = {},
+    val onInitJmidInputChange: (String) -> Unit = {},
+    val onConfirmInitJmid: () -> Unit = {},
+    val onCancelInitJmid: () -> Unit = {},
+    val onTitleChange: (String) -> Unit = {},
+    val onSubtitleChange: (String) -> Unit = {},
+    val onTagInputChange: (String) -> Unit = {},
+    val onAddTag: () -> Unit = {},
+    val onSelectTag: (SongModule.TagItem) -> Unit = {},
+    val onRemoveTag: (Int) -> Unit = {},
+    val onDescriptionChange: (String) -> Unit = {},
+    val onLyricsChange: (String) -> Unit = {},
+    val onImportLyrics: () -> Unit = {},
+    val onClearLyrics: () -> Unit = {},
+    val onCreationTypeChange: (Int) -> Unit = {},
+    val onOriginTitleChange: (String) -> Unit = {},
+    val onOriginArtistChange: (String) -> Unit = {},
+    val onOriginLinkChange: (String) -> Unit = {},
+    /** @since 261130 */
+    val onOriginSearchQueryChange: (String) -> Unit = {},
+    /** @since 261130 */
+    val onSelectOriginWork: (OriginModule.WorkBrief) -> Unit = {},
+    /** @since 261130 */
+    val onClearSelectedOriginWork: () -> Unit = {},
+    /** @since 261130 */
+    val onOriginManualModeChange: (Boolean) -> Unit = {},
+    /** @since 261130 */
+    val onOpenOriginExternal: () -> Unit = {},
+    /** @since 261130 */
+    val onCloseOriginExternal: () -> Unit = {},
+    /** @since 261130 */
+    val onOriginExternalProviderChange: (String) -> Unit = {},
+    /** @since 261130 */
+    val onOriginExternalQueryChange: (String) -> Unit = {},
+    /** @since 261130 */
+    val onImportOriginExternal: (OriginModule.ExternalCandidate) -> Unit = {},
+    /** @since 261206 */
+    val onStartAddingOrigin: () -> Unit = {},
+    /** @since 261206 */
+    val onCancelAddingOrigin: () -> Unit = {},
+    /** @since 261206 */
+    val onRemoveExtraOrigin: (Int) -> Unit = {},
+    /** @since 261206 */
+    val onToggleOriginExternalChoice: (String) -> Unit = {},
+    /** @since 261206 */
+    val onConfirmOriginExternalChoices: () -> Unit = {},
+    /** @since 261206 */
+    val onDismissOriginExternalChoices: () -> Unit = {},
+    val onDeriveManualModeChange: (Boolean) -> Unit = {},
+    val onDeriveSearchQueryChange: (String) -> Unit = {},
+    val onSelectDeriveSong: (SongModule.SearchSongItem) -> Unit = {},
+    val onClearSelectedDeriveSong: () -> Unit = {},
+    val onDeriveIdChange: (String) -> Unit = {},
+    val onDeriveTitleChange: (String) -> Unit = {},
+    val onDeriveArtistChange: (String) -> Unit = {},
+    val onDeriveLinkChange: (String) -> Unit = {},
+    val onOpenAddStaff: (prefillSelf: Boolean) -> Unit = {},
+    val onRemoveStaff: (Int) -> Unit = {},
+    val onStaffRoleChange: (String) -> Unit = {},
+    val onStaffTypeChange: (Boolean) -> Unit = {},
+    val onStaffSearchQueryChange: (String) -> Unit = {},
+    val onSelectStaffCandidate: (UserModule.PublicUserProfile) -> Unit = {},
+    val onClearSelectedStaffUser: () -> Unit = {},
+    val onUseCurrentUserForStaff: () -> Unit = {},
+    val onStaffExternalNameChange: (String) -> Unit = {},
+    val onConfirmAddStaff: () -> Unit = {},
+    val onCancelAddStaff: () -> Unit = {},
+    val onOpenAddLinkDialog: () -> Unit = {},
+    val onCloseAddLinkDialog: () -> Unit = {},
+    val onAddExternalLink: (String, String) -> Unit = { _, _ -> },
+    val onRemoveExternalLink: (Int) -> Unit = {},
+    val onExplicitChange: (Boolean) -> Unit = {},
+    val onCommentChange: (String) -> Unit = {},
+    val onRestoreDraft: () -> Unit = {},
+    val onDiscardDraft: () -> Unit = {},
+    val onResetForm: () -> Unit = {},
+    /** @since 261130 */
+    val onConfirmReset: () -> Unit = {},
+    /** @since 261130 */
+    val onCancelReset: () -> Unit = {},
+    val onSubmit: () -> Unit = {},
+    val onCloseSuccessDialog: () -> Unit = {},
+)
+
+@Composable
+fun rememberPublishUiActions(
+    vm: PublishViewModel,
+    onDownloadAudio: (String) -> Unit,
+): PublishUiActions = remember(vm) {
+    PublishUiActions(
+        onPickCover = vm::setCoverImage,
+        onPickAudio = vm::setAudioFile,
+        onDownloadAudio = { vm.audioUrl?.let(onDownloadAudio) },
+        onToggleAudioPreview = vm::toggleAudioPreview,
+        onSeekAudioPreview = vm::seekAudioPreview,
+        onShowInitJmidDialog = vm::showJmidDialog,
+        onJmidNumberChange = { vm.updateJmidNumber(it) },
+        onInitJmidInputChange = vm::updateInitJmidInput,
+        onConfirmInitJmid = vm::confirmInitJmid,
+        onCancelInitJmid = vm::cancelInitJmid,
+        onTitleChange = vm::updateTitle,
+        onSubtitleChange = vm::updateSubtitle,
+        onTagInputChange = vm::updateTagInput,
+        onAddTag = vm::addTag,
+        onSelectTag = vm::selectTag,
+        onRemoveTag = vm::removeTag,
+        onDescriptionChange = vm::updateDescription,
+        onLyricsChange = vm::updateLyrics,
+        onImportLyrics = vm::importLyricsFile,
+        onClearLyrics = vm::clearLyrics,
+        onCreationTypeChange = vm::updateCreationType,
+        onOriginTitleChange = vm::updateOriginTitle,
+        onOriginArtistChange = vm::updateOriginArtist,
+        onOriginLinkChange = vm::updateOriginLink,
+        onOriginSearchQueryChange = vm::updateOriginSearchQuery,
+        onSelectOriginWork = vm::selectOriginWork,
+        onClearSelectedOriginWork = vm::clearSelectedOriginWork,
+        onOriginManualModeChange = vm::updateOriginManualMode,
+        onOpenOriginExternal = vm::openOriginExternalDialog,
+        onCloseOriginExternal = vm::closeOriginExternalDialog,
+        onOriginExternalProviderChange = vm::updateOriginExternalProvider,
+        onOriginExternalQueryChange = vm::updateOriginExternalQuery,
+        onImportOriginExternal = vm::importOriginExternal,
+        onStartAddingOrigin = vm::startAddingOrigin,
+        onCancelAddingOrigin = vm::cancelAddingOrigin,
+        onRemoveExtraOrigin = vm::removeExtraOrigin,
+        onToggleOriginExternalChoice = vm::toggleOriginExternalChoice,
+        onConfirmOriginExternalChoices = vm::confirmOriginExternalChoices,
+        onDismissOriginExternalChoices = vm::dismissOriginExternalChoices,
+        onDeriveManualModeChange = vm::updateDeriveManualMode,
+        onDeriveSearchQueryChange = vm::updateDeriveSearchQuery,
+        onSelectDeriveSong = vm::selectDeriveSong,
+        onClearSelectedDeriveSong = vm::clearSelectedDeriveSong,
+        onDeriveIdChange = vm::updateDeriveId,
+        onDeriveTitleChange = vm::updateDeriveTitle,
+        onDeriveArtistChange = vm::updateDeriveArtist,
+        onDeriveLinkChange = vm::updateDeriveLink,
+        onOpenAddStaff = vm::addStaff,
+        onRemoveStaff = vm::removeStaff,
+        onStaffRoleChange = { vm.addStaffRole = it },
+        onStaffTypeChange = vm::setAddStaffType,
+        onStaffSearchQueryChange = vm::updateAddStaffSearchQuery,
+        onSelectStaffCandidate = vm::selectStaffCandidate,
+        onClearSelectedStaffUser = vm::clearSelectedStaffUser,
+        onUseCurrentUserForStaff = vm::selectCurrentUserForStaff,
+        onStaffExternalNameChange = { vm.addStaffName = it },
+        onConfirmAddStaff = vm::confirmAddStaff,
+        onCancelAddStaff = vm::cancelAddStaff,
+        onOpenAddLinkDialog = vm::showAddExternalLinkDialog,
+        onCloseAddLinkDialog = vm::closeAddExternalLinkDialog,
+        onAddExternalLink = vm::addLink,
+        onRemoveExternalLink = vm::removeLink,
+        onExplicitChange = vm::updateExplicit,
+        onCommentChange = vm::updateComment,
+        onRestoreDraft = vm::restorePendingDraft,
+        onDiscardDraft = vm::discardPendingDraft,
+        onResetForm = vm::requestResetForm,
+        onConfirmReset = vm::confirmResetForm,
+        onCancelReset = vm::cancelResetForm,
+        onSubmit = vm::publish,
+        onCloseSuccessDialog = vm::closeDialog,
+    )
+}
+
+fun PublishViewModel.toUiState(): PublishUiState = PublishUiState(
+    type = type,
+    title = title,
+    subtitle = subtitle,
+    jmidPrefix = jmidPrefix,
+    jmidNumber = jmidNumber,
+    jmidValid = jmidValid,
+    jmidSupportText = jmidSupportText,
+    tags = tags,
+    tagInput = tagInput,
+    tagSearching = tagSearching,
+    tagCandidates = tagCandidates,
+    tagCreating = tagCreating,
+    description = description,
+    comment = comment,
+    lyrics = lyrics,
+    lyricsAnalysis = lyricsAnalysis,
+    creationType = creationType,
+    originTitle = originTitle,
+    originArtist = originArtist,
+    originLink = originLink,
+    originAutoFilledHint = originAutoFilledHint,
+    originWorkId = originWorkId,
+    originWork = originWork,
+    originManualMode = originManualMode,
+    originSearchQuery = originSearchQuery,
+    originSearching = originSearching,
+    originCandidates = originCandidates,
+    originSearchAttempted = originSearchAttempted,
+    originExternalDialogVisible = originExternalDialogVisible,
+    originExternalProviders = originExternalProviders,
+    originExternalProvider = originExternalProvider,
+    originExternalQuery = originExternalQuery,
+    originExternalSearching = originExternalSearching,
+    originExternalCandidates = originExternalCandidates,
+    originExternalSearchAttempted = originExternalSearchAttempted,
+    originExternalImporting = originExternalImporting,
+    originExternalError = originExternalError,
+    extraOrigins = extraOrigins,
+    originAddingMore = originAddingMore,
+    originExternalChoices = originExternalChoices,
+    originExternalChosen = originExternalChosen,
+    deriveId = deriveId,
+    deriveTitle = deriveTitle,
+    deriveArtist = deriveArtist,
+    deriveLink = deriveLink,
+    deriveManualMode = deriveManualMode,
+    deriveSearchQuery = deriveSearchQuery,
+    deriveSearching = deriveSearching,
+    deriveCandidates = deriveCandidates,
+    deriveSearchAttempted = deriveSearchAttempted,
+    selectedDeriveSong = selectedDeriveSong,
+    coverImage = coverImage,
+    coverImageUrl = coverImageUrl,
+    coverImageUploading = coverImageUploading,
+    coverImageUploadProgress = coverImageUploadProgress,
+    coverUploaded = coverUploaded,
+    coverRestoredFromDraft = coverRestoredFromDraft,
+    coverDraftExpired = coverDraftExpired,
+    coverRemainingMinutes = getCoverRemainingMinutes(),
+    audioUploading = audioUploading,
+    audioUploadProgress = audioUploadProgress,
+    audioFileName = audioFileName,
+    audioDurationSecs = audioDurationSecs,
+    audioUploaded = audioUploaded,
+    audioUrl = audioUrl,
+    audioRestoredFromDraft = audioRestoredFromDraft,
+    audioDraftExpired = audioDraftExpired,
+    audioRemainingMinutes = getAudioRemainingMinutes(),
+    canPreviewAudio = canPreviewAudio,
+    isAudioPreviewPlaying = isAudioPreviewPlaying,
+    audioPreviewPositionMs = audioPreviewPositionMs,
+    audioPreviewDurationMs = audioPreviewDurationMs,
+    staffs = staffs,
+    externalLinks = externalLinks,
+    explicit = explicit,
+    currentUserInfo = currentUserInfo,
+    fieldErrors = fieldErrors,
+    pendingDraft = pendingDraft,
+    lastDraftSavedAtEpochMs = lastDraftSavedAtEpochMs,
+    hasAnyFormContent = hasAnyFormContent,
+    isOperating = isOperating,
+    showSuccessDialog = showSuccessDialog,
+    publishedSongId = publishedSongId,
+    showInitJmidDialog = showInitJmidDialog,
+    initJmidInput = initJmidInput,
+    initJmidValid = initJmidValid,
+    initJmidSupportText = initJmidSupportText,
+    staffDialog = AddStaffDialogState(
+        visible = showAddStaffDialog,
+        internal = addStaffInternal,
+        role = addStaffRole,
+        searchQuery = addStaffSearchQuery,
+        searching = addStaffSearching,
+        candidates = addStaffCandidates,
+        searchAttempted = addStaffSearchAttempted,
+        selectedUser = selectedStaffUser,
+        externalName = addStaffName,
+        operating = addStaffOperating,
+        error = addStaffDialogError,
+        currentUser = currentUserInfo,
+    ),
+    showAddExternalLinkDialog = showAddExternalLinkDialog,
+    showResetConfirm = showResetConfirm,
+)

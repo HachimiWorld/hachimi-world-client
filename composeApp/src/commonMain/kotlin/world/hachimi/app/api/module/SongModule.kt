@@ -118,6 +118,18 @@ class SongModule(
         val artist: String?,
         val url: String?,
         val originType: Int,
+        /**
+         * The origin work this entry is linked to, if any.
+         *
+         * @since 261128
+         */
+        val originWorkId: Long? = null,
+        /**
+         * The linked origin work, as the server sends it.
+         *
+         * @since 261128
+         */
+        val originWork: OriginModule.WorkBrief? = null,
     )
 
     @Serializable
