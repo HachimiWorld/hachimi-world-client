@@ -82,7 +82,7 @@ class ApiClient(
     private val baseUrl: String,
 ) {
     companion object {
-        const val VERSION: Int = 261130
+        const val VERSION: Int = 261206
     }
 
     @OptIn(ExperimentalSerializationApi::class)
