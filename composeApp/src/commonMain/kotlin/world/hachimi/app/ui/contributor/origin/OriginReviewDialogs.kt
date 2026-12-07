@@ -7,15 +7,19 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,13 +34,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.common_back
 import hachimiworld.composeapp.generated.resources.common_cancel
 import hachimiworld.composeapp.generated.resources.common_close
 import hachimiworld.composeapp.generated.resources.origin_gov_action_link
 import hachimiworld.composeapp.generated.resources.origin_gov_action_merge
 import hachimiworld.composeapp.generated.resources.origin_gov_action_verify
+import hachimiworld.composeapp.generated.resources.origin_gov_add_artist
+import hachimiworld.composeapp.generated.resources.origin_gov_add_artist_hint
+import hachimiworld.composeapp.generated.resources.origin_gov_artist_added
+import hachimiworld.composeapp.generated.resources.origin_gov_artist_move_up
+import hachimiworld.composeapp.generated.resources.origin_gov_artist_remove
+import hachimiworld.composeapp.generated.resources.origin_gov_edit_artists_empty
 import hachimiworld.composeapp.generated.resources.origin_gov_edit_artist_title
 import hachimiworld.composeapp.generated.resources.origin_gov_edit_work_title
+import hachimiworld.composeapp.generated.resources.origin_gov_field_artists
 import hachimiworld.composeapp.generated.resources.origin_gov_field_name
 import hachimiworld.composeapp.generated.resources.origin_gov_field_title
 import hachimiworld.composeapp.generated.resources.origin_gov_field_url
@@ -76,6 +88,7 @@ import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
 import world.hachimi.app.ui.design.components.ToggleButton
+import world.hachimi.app.ui.origin.components.OriginArtistAvatar
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.ui.util.loadStateTransition
 
@@ -114,10 +127,27 @@ internal fun VerifyDialog(
     )
 }
 
-/** Title (or name), and for works the release year and reference link. */
+/** The edit dialog's artist list and search, for works only. */
+internal class EditArtistsState(
+    val artists: List<OriginModule.ArtistBrief>,
+    val query: String,
+    val candidates: List<OriginModule.ArtistBrief>,
+    val searching: Boolean,
+    val searched: Boolean,
+    val onQueryChange: (String) -> Unit,
+    val onAdd: (OriginModule.ArtistBrief) -> Unit,
+    val onRemove: (Long) -> Unit,
+    val onMoveUp: (Long) -> Unit,
+)
+
+/**
+ * Title (or name), and for works the artists, release year and reference link. Adding an artist
+ * swaps the form for a search of the site's artists; picking one goes back to the form.
+ */
 @Composable
 internal fun EditDialog(
     entry: OriginReviewEntry,
+    artists: EditArtistsState?,
     working: Boolean,
     error: String?,
     onSave: (title: String, releaseYear: Int?, referenceUrl: String?) -> Unit,
@@ -127,54 +157,160 @@ internal fun EditDialog(
     var title by rememberSaveable(entry.id) { mutableStateOf(entry.canonicalTitle) }
     var year by rememberSaveable(entry.id) { mutableStateOf(entry.releaseYear?.toString().orEmpty()) }
     var url by rememberSaveable(entry.id) { mutableStateOf(entry.referenceUrl.orEmpty()) }
+    var addingArtist by rememberSaveable(entry.id) { mutableStateOf(false) }
     val yearValue = year.toIntOrNull()
     val valid = title.isNotBlank() && (year.isEmpty() || yearValue != null)
+    val picking = addingArtist && artists != null
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(stringResource(if (isWork) Res.string.origin_gov_edit_work_title else Res.string.origin_gov_edit_artist_title))
+            Text(
+                stringResource(
+                    when {
+                        picking -> Res.string.origin_gov_add_artist
+                        isWork -> Res.string.origin_gov_edit_work_title
+                        else -> Res.string.origin_gov_edit_artist_title
+                    }
+                )
+            )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                LabeledField(stringResource(if (isWork) Res.string.origin_gov_field_title else Res.string.origin_gov_field_name)) {
-                    TextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                if (isWork) {
-                    LabeledField(stringResource(Res.string.origin_gov_field_year)) {
-                        TextField(
-                            value = year,
-                            onValueChange = { value -> year = value.filter { it.isDigit() }.take(4) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        )
+            AnimatedContent(picking, transitionSpec = { loadStateTransition() }) { showPicker ->
+                if (showPicker && artists != null) {
+                    ArtistPicker(artists, onPicked = { artists.onAdd(it); addingArtist = false })
+                } else {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        LabeledField(stringResource(if (isWork) Res.string.origin_gov_field_title else Res.string.origin_gov_field_name)) {
+                            TextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        }
+                        if (artists != null) {
+                            LabeledField(stringResource(Res.string.origin_gov_field_artists)) {
+                                EditArtistList(artists, enabled = !working, onAdd = { addingArtist = true })
+                            }
+                        }
+                        if (isWork) {
+                            LabeledField(stringResource(Res.string.origin_gov_field_year)) {
+                                TextField(
+                                    value = year,
+                                    onValueChange = { value -> year = value.filter { it.isDigit() }.take(4) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                )
+                            }
+                            LabeledField(stringResource(Res.string.origin_gov_field_url)) {
+                                TextField(
+                                    value = url,
+                                    onValueChange = { url = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                                )
+                            }
+                        }
+                        ErrorText(error)
                     }
-                    LabeledField(stringResource(Res.string.origin_gov_field_url)) {
-                        TextField(
-                            value = url,
-                            onValueChange = { url = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        )
-                    }
                 }
-                ErrorText(error)
             }
         },
         confirmButton = {
-            AccentButton(
-                onClick = { onSave(title, if (isWork) yearValue else null, if (isWork) url else null) },
-                enabled = valid && !working,
-            ) {
-                Text(stringResource(Res.string.origin_gov_save))
+            if (picking) {
+                TextButton(onClick = { addingArtist = false }) { Text(stringResource(Res.string.common_back)) }
+            } else {
+                AccentButton(
+                    onClick = { onSave(title, if (isWork) yearValue else null, if (isWork) url else null) },
+                    enabled = valid && !working,
+                ) {
+                    Text(stringResource(Res.string.origin_gov_save))
+                }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
+        dismissButton = if (picking) null else {
+            { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } }
         },
     )
+}
+
+@Composable
+private fun EditArtistList(state: EditArtistsState, enabled: Boolean, onAdd: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (state.artists.isEmpty()) {
+            Hint(stringResource(Res.string.origin_gov_edit_artists_empty))
+        }
+        state.artists.forEachIndexed { index, artist ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OriginArtistAvatar(artist, size = 32.dp)
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = artist.displayName,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    OriginStatusLabel(artist.status)
+                }
+                if (index > 0) {
+                    HachimiIconButton(onClick = { state.onMoveUp(artist.id) }, enabled = enabled) {
+                        Icon(
+                            Icons.Default.KeyboardArrowUp,
+                            contentDescription = stringResource(Res.string.origin_gov_artist_move_up),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                HachimiIconButton(onClick = { state.onRemove(artist.id) }, enabled = enabled) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(Res.string.origin_gov_artist_remove),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+        TextButton(onClick = onAdd, enabled = enabled) {
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.origin_gov_add_artist))
+        }
+    }
+}
+
+@Composable
+private fun ArtistPicker(state: EditArtistsState, onPicked: (OriginModule.ArtistBrief) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Hint(stringResource(Res.string.origin_gov_add_artist_hint))
+        SearchField(state.query, state.onQueryChange)
+        AnimatedVisibility(state.searching) {
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = HachimiTheme.colorScheme.primary)
+        }
+        ResultList(empty = state.candidates.isEmpty() && state.searched && !state.searching) {
+            state.candidates.forEach { candidate ->
+                val added = state.artists.any { it.id == candidate.id }
+                ResultRow(
+                    title = candidate.displayName,
+                    subtitle = candidate.canonicalName.takeIf { it != candidate.displayName },
+                    trailing = pluralStringResource(Res.plurals.origin_song_count, candidate.songCount.toInt(), candidate.songCount),
+                    status = candidate.status,
+                    badge = if (added) stringResource(Res.string.origin_gov_artist_added) else null,
+                    enabled = !added,
+                    onClick = { onPicked(candidate) },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -427,6 +563,71 @@ private fun providerLabel(provider: String): String = when (provider) {
     "musicbrainz" -> "MusicBrainz"
     "vocadb" -> "VocaDB"
     else -> provider.replaceFirstChar { it.uppercaseChar() }
+}
+
+private val previewArtists = listOf(
+    OriginModule.ArtistBrief(360, "かいりきベア", "かいりきベア", null, OriginModule.STATUS_UNVERIFIED, 1),
+    OriginModule.ArtistBrief(402, "初音ミク", "初音ミク", null, OriginModule.STATUS_VERIFIED, 3),
+)
+
+private fun previewEditArtists(query: String = "", candidates: List<OriginModule.ArtistBrief> = emptyList()) = EditArtistsState(
+    artists = previewArtists,
+    query = query,
+    candidates = candidates,
+    searching = false,
+    searched = query.isNotEmpty(),
+    onQueryChange = {},
+    onAdd = {},
+    onRemove = {},
+    onMoveUp = {},
+)
+
+private val previewWorkEntry = OriginReviewEntry(
+    kind = OriginReviewKind.WORK,
+    id = 393,
+    title = "テレストテレス",
+    canonicalTitle = "テレストテレス",
+    status = OriginModule.STATUS_VERIFIED,
+    songCount = 1,
+    createdVia = "backfill",
+    defaultLocale = null,
+    releaseYear = 2018,
+    referenceUrl = "https://youtu.be/4LUljJxd3gM",
+    aliases = emptyList(),
+    work = null,
+    artist = null,
+)
+
+@Preview
+@Composable
+private fun PreviewEditWorkDialog() {
+    PreviewTheme(background = true) {
+        EditDialog(
+            entry = previewWorkEntry,
+            artists = previewEditArtists(),
+            working = false,
+            error = null,
+            onSave = { _, _, _ -> },
+            onDismiss = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewEditWorkArtistPicker() {
+    PreviewTheme(background = true, darkTheme = true) {
+        ArtistPicker(
+            state = previewEditArtists(
+                query = "ミク",
+                candidates = listOf(
+                    previewArtists[1],
+                    OriginModule.ArtistBrief(510, "初音ミク V4X", "初音ミク V4X", null, OriginModule.STATUS_UNVERIFIED, 0),
+                ),
+            ),
+            onPicked = {},
+        )
+    }
 }
 
 @Preview

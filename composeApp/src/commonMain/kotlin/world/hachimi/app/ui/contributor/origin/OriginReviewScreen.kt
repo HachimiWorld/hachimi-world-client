@@ -139,7 +139,10 @@ fun OriginReviewScreen(
                 entry = entry,
                 working = vm.working,
                 onVerify = { dialog = ReviewDialog.VERIFY },
-                onEdit = { dialog = ReviewDialog.EDIT },
+                onEdit = {
+                    vm.startEdit()
+                    dialog = ReviewDialog.EDIT
+                },
                 onLink = {
                     vm.startExternalSearch()
                     dialog = ReviewDialog.LINK
@@ -170,6 +173,17 @@ fun OriginReviewScreen(
                 )
                 ReviewDialog.EDIT -> EditDialog(
                     entry = entry,
+                    artists = if (entry.kind == OriginReviewKind.WORK) EditArtistsState(
+                        artists = vm.editArtists,
+                        query = vm.artistQuery,
+                        candidates = vm.artistCandidates,
+                        searching = vm.artistSearching,
+                        searched = vm.artistSearched,
+                        onQueryChange = vm::updateArtistQuery,
+                        onAdd = vm::addEditArtist,
+                        onRemove = vm::removeEditArtist,
+                        onMoveUp = vm::moveEditArtistUp,
+                    ) else null,
                     working = vm.working,
                     error = vm.actionError,
                     onSave = { title, year, url -> vm.save(title, year, url, close) },

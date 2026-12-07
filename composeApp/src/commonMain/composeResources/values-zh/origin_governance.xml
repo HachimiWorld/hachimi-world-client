@@ -27,7 +27,7 @@
     <string name="origin_gov_action_verify">确认</string>
     <string name="origin_gov_action_verify_desc">信息无误，标为已确认</string>
     <string name="origin_gov_action_edit">编辑</string>
-    <string name="origin_gov_action_edit_work_desc">修改标题、发行年份和参考链接</string>
+    <string name="origin_gov_action_edit_work_desc">修改标题、艺术家、发行年份和参考链接</string>
     <string name="origin_gov_action_edit_artist_desc">修改名称</string>
     <string name="origin_gov_action_link">关联外部条目</string>
     <string name="origin_gov_action_link_desc">从 MusicBrainz 或 VocaDB 补上外部 ID、别名和艺术家</string>
@@ -48,6 +48,13 @@
     <string name="origin_gov_field_name">名称</string>
     <string name="origin_gov_field_year">发行年份</string>
     <string name="origin_gov_field_url">参考链接</string>
+    <string name="origin_gov_field_artists">艺术家</string>
+    <string name="origin_gov_edit_artists_empty">暂无艺术家</string>
+    <string name="origin_gov_add_artist">添加艺术家</string>
+    <string name="origin_gov_add_artist_hint">从站内已有的艺术家中选择。排在第一位的会随原曲一同显示。</string>
+    <string name="origin_gov_artist_added">已添加</string>
+    <string name="origin_gov_artist_move_up">上移</string>
+    <string name="origin_gov_artist_remove">移除</string>
     <string name="origin_gov_save">保存</string>
     <string name="origin_gov_saved">已保存</string>
 

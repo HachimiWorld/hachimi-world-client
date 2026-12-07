@@ -27,7 +27,7 @@
     <string name="origin_gov_action_verify">Verify</string>
     <string name="origin_gov_action_verify_desc">The details are right</string>
     <string name="origin_gov_action_edit">Edit</string>
-    <string name="origin_gov_action_edit_work_desc">Change the title, release year and reference link</string>
+    <string name="origin_gov_action_edit_work_desc">Change the title, artists, release year and reference link</string>
     <string name="origin_gov_action_edit_artist_desc">Change the name</string>
     <string name="origin_gov_action_link">Link external entry</string>
     <string name="origin_gov_action_link_desc">Add external IDs, aliases and artists from MusicBrainz or VocaDB</string>
@@ -48,6 +48,13 @@
     <string name="origin_gov_field_name">Name</string>
     <string name="origin_gov_field_year">Release year</string>
     <string name="origin_gov_field_url">Reference link</string>
+    <string name="origin_gov_field_artists">Artists</string>
+    <string name="origin_gov_edit_artists_empty">No artists</string>
+    <string name="origin_gov_add_artist">Add artist</string>
+    <string name="origin_gov_add_artist_hint">Pick from the artists already on the site. The first one is shown with the work.</string>
+    <string name="origin_gov_artist_added">Already added</string>
+    <string name="origin_gov_artist_move_up">Move up</string>
+    <string name="origin_gov_artist_remove">Remove</string>
     <string name="origin_gov_save">Save</string>
     <string name="origin_gov_saved">Saved</string>
 
