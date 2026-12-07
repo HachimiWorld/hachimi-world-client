@@ -7,7 +7,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.github.terrakok.navigation3.browser.HierarchicalBrowserNavigation
 import web.dom.document
-import web.events.addEventListener
+import web.events.addEventHandler
 import web.history.PopStateEvent
 import web.history.POP_STATE
 import web.window.window
@@ -44,12 +44,12 @@ fun main() {
     val webPlayerHelper = koin.koin.get<WebPlayerHelper>()
     val navigator = Navigator(startRoute)
 
-    window.addEventListener(PopStateEvent.POP_STATE, handler = {
+    window.addEventHandler(PopStateEvent.POP_STATE) { event ->
         if (global.playerExpanded) {
-            it.preventDefault()
+            event.preventDefault()
             global.shrinkPlayer()
         }
-    })
+    }
 
     ComposeViewport {
         HierarchicalBrowserNavigation(
