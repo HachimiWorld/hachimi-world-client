@@ -199,11 +199,17 @@ fun OriginReviewScreen(
                     candidates = vm.externalCandidates,
                     searching = vm.externalSearching,
                     searched = vm.externalSearched,
+                    previewing = vm.previewing,
+                    preview = vm.preview,
+                    previewLoading = vm.previewLoading,
                     working = vm.working,
                     error = vm.actionError,
                     onProviderChange = vm::selectExternalProvider,
                     onQueryChange = vm::updateExternalQuery,
-                    onPick = { vm.link(it, close) },
+                    onOpenPreview = vm::openPreview,
+                    onClosePreview = vm::closePreview,
+                    onLink = { vm.link(it, close) },
+                    onOpenUrl = ::openExternalUrl,
                     onDismiss = close,
                 )
                 ReviewDialog.MERGE -> MergeDialog(

@@ -292,6 +292,124 @@ class OriginModule(
         val externalId: String,
     )
 
+    /** @since 261208 */
+    @Serializable
+    data class ExternalPreviewReq(
+        val provider: String,
+        val externalId: String,
+    )
+
+    /** A name an external entry gives. @since 261208 */
+    @Serializable
+    data class ExternalNamePreview(
+        val locale: String?,
+        val name: String,
+    )
+
+    /** An external ID an import would add, such as `mb_work` or `vocadb_song`. @since 261208 */
+    @Serializable
+    data class ExternalIdPreview(
+        val provider: String,
+        val externalId: String,
+    )
+
+    /**
+     * A page about an external entry. [kind] is `entry` (the entry itself), `work` or `recording`
+     * (MusicBrainz), `original` (the original of a VocaDB derivative) or `web`.
+     *
+     * @since 261208
+     */
+    @Serializable
+    data class ExternalLink(
+        val kind: String,
+        val label: String,
+        val url: String,
+    )
+
+    /**
+     * A fact about an external entry. Keys: `recording`, `cover_recording`, `language`, `iswc`, `isrc`,
+     * `country`, `area`, `gender`, `end_date`.
+     *
+     * @since 261208
+     */
+    @Serializable
+    data class ExternalFact(
+        val key: String,
+        val value: String,
+    )
+
+    /** An artist an external entry credits. @since 261208 */
+    @Serializable
+    data class ExternalCreditPreview(
+        val name: String,
+        /** The provider's roles as it names them, such as "composer" or "Producer". */
+        val roles: List<String>,
+        /** Whether linking brings this artist to the work. */
+        val imported: Boolean,
+        /** The artist's page on the provider. */
+        val url: String?,
+        val localArtistId: Long?,
+    )
+
+    /** What a provider says about an entry beyond what is imported. @since 261208 */
+    @Serializable
+    data class ExternalEntryPreview(
+        /** The entry's own page first. */
+        val links: List<ExternalLink>,
+        val disambiguation: String?,
+        /** The provider's kind of entry, such as "Song", "Original", "Cover" or "Person". */
+        val entryType: String?,
+        val lengthSeconds: Int?,
+        /** As the provider gives it, possibly partial. */
+        val date: String?,
+        val facts: List<ExternalFact>,
+        /** Everyone the entry credits, including those not imported. */
+        val credits: List<ExternalCreditPreview>,
+        /** VocaDB artists only. */
+        val pictureUrl: String?,
+    )
+
+    /** What linking or importing an external entry would bring. @since 261208 */
+    @Serializable
+    data class ExternalWorkPreview(
+        val provider: String,
+        val externalId: String,
+        val title: String,
+        val names: List<ExternalNamePreview>,
+        val releaseYear: Int?,
+        val referenceUrl: String?,
+        val externalIds: List<ExternalIdPreview>,
+        /** The work that already has one of these external IDs. */
+        val localWorkId: Long?,
+        val details: ExternalEntryPreview,
+    )
+
+    /** Result of [previewExternal]. @since 261208 */
+    @Serializable
+    sealed interface ExternalWorkPreviewResult {
+        @Serializable
+        @SerialName("preview")
+        data class Preview(val preview: ExternalWorkPreview) : ExternalWorkPreviewResult
+
+        /** The entry points at several works; preview the chosen one. */
+        @Serializable
+        @SerialName("choose_works")
+        data class ChooseWorks(val choices: List<ExternalWorkChoice>) : ExternalWorkPreviewResult
+    }
+
+    /** What linking an external artist would bring. @since 261208 */
+    @Serializable
+    data class ExternalArtistPreview(
+        val provider: String,
+        val externalId: String,
+        val name: String,
+        val names: List<ExternalNamePreview>,
+        val externalIds: List<ExternalIdPreview>,
+        /** The artist that already has one of these external IDs. */
+        val localArtistId: Long?,
+        val details: ExternalEntryPreview,
+    )
+
     /** Search the works already in the origin database. @since 261128 */
     suspend fun searchWorks(q: String, limit: Int = 20, offset: Int = 0): WebResult<WorkSearchResp> =
         client.get("/origin/work/search", SearchReq(q, limit, offset))
@@ -392,6 +510,19 @@ class OriginModule(
      */
     suspend fun linkExternalArtist(artistId: Long, provider: String, externalId: String): WebResult<ArtistDetail> =
         client.post("/origin/artist/link_external", ArtistLinkExternalReq(artistId, provider, externalId))
+
+    /**
+     * What importing or linking an external entry would bring, without writing anything. Linking it in the
+     * next few minutes reuses what this fetched.
+     *
+     * @since 261208
+     */
+    suspend fun previewExternal(provider: String, externalId: String): WebResult<ExternalWorkPreviewResult> =
+        client.get("/origin/external/preview", ExternalPreviewReq(provider, externalId))
+
+    /** [previewExternal] for an artist. @since 261208 */
+    suspend fun previewExternalArtist(provider: String, externalId: String): WebResult<ExternalArtistPreview> =
+        client.get("/origin/external/preview_artist", ExternalPreviewReq(provider, externalId))
 
     companion object {
         /** @since 261204 */

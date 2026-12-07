@@ -139,6 +139,41 @@ data class OriginExternalOption(
 }
 
 /**
+ * What linking an external entry would bring, shown before the link: a work's or an artist's preview.
+ *
+ * @since 261208
+ */
+data class OriginExternalPreview(
+    val title: String,
+    val names: List<String>,
+    val releaseYear: Int?,
+    /** The local entry that already has one of its external IDs. */
+    val localId: Long?,
+    val details: OriginModule.ExternalEntryPreview,
+) {
+    companion object {
+        fun of(preview: OriginModule.ExternalWorkPreview) = OriginExternalPreview(
+            title = preview.title,
+            names = otherNames(preview.title, preview.names),
+            releaseYear = preview.releaseYear,
+            localId = preview.localWorkId,
+            details = preview.details,
+        )
+
+        fun of(preview: OriginModule.ExternalArtistPreview) = OriginExternalPreview(
+            title = preview.name,
+            names = otherNames(preview.name, preview.names),
+            releaseYear = null,
+            localId = preview.localArtistId,
+            details = preview.details,
+        )
+
+        private fun otherNames(title: String, names: List<OriginModule.ExternalNamePreview>) =
+            names.map { it.name }.filter { it != title }.distinct()
+    }
+}
+
+/**
  * A site entry offered as a merge target.
  *
  * @since 261204
@@ -208,6 +243,15 @@ class OriginReviewViewModel(
     var artistSearched by mutableStateOf(false)
         private set
     private var artistJob: Job? = null
+
+    /** The external entry the link dialog shows the details of before linking it. */
+    var previewing by mutableStateOf<OriginExternalOption?>(null)
+        private set
+    var preview by mutableStateOf<OriginExternalPreview?>(null)
+        private set
+    var previewLoading by mutableStateOf(false)
+        private set
+    private var previewJob: Job? = null
 
     var mergeQuery by mutableStateOf("")
         private set
@@ -357,6 +401,7 @@ class OriginReviewViewModel(
     fun startExternalSearch() {
         val current = entry ?: return
         if (externalProviders.isEmpty()) loadProviders()
+        closePreview()
         externalCandidates = emptyList()
         externalSearched = false
         updateExternalQuery(externalPrefill(current, externalProvider))
@@ -444,6 +489,52 @@ class OriginReviewViewModel(
         }
     }
 
+    /** Shows what linking [option] would bring. A recording of several works lists them instead. */
+    fun openPreview(option: OriginExternalOption) {
+        val kind = entry?.kind ?: return
+        previewJob?.cancel()
+        previewing = option
+        preview = null
+        previewLoading = true
+        actionError = null
+        previewJob = viewModelScope.launch {
+            try {
+                when (kind) {
+                    OriginReviewKind.WORK -> when (
+                        val result = api.originModule.previewExternal(option.provider, option.externalId).handle()
+                    ) {
+                        null -> Unit
+                        is OriginModule.ExternalWorkPreviewResult.Preview -> preview = OriginExternalPreview.of(result.preview)
+                        is OriginModule.ExternalWorkPreviewResult.ChooseWorks -> {
+                            // A recording of several works: list them in place of the results, and preview the one picked.
+                            externalCandidates = result.choices.map(OriginExternalOption::of)
+                            previewing = null
+                            actionError = getString(Res.string.origin_gov_link_choose_work)
+                        }
+                    }
+                    OriginReviewKind.ARTIST -> api.originModule.previewExternalArtist(option.provider, option.externalId)
+                        .handle()?.let { preview = OriginExternalPreview.of(it) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Logger.e(TAG, "Failed to preview external entry", e)
+                actionError = getString(Res.string.origin_gov_failed, e.message.orEmpty())
+            } finally {
+                previewLoading = false
+            }
+        }
+    }
+
+    /** Back from the details to the results. */
+    fun closePreview() {
+        previewJob?.cancel()
+        previewing = null
+        preview = null
+        previewLoading = false
+        actionError = null
+    }
+
     fun link(option: OriginExternalOption, onDone: () -> Unit) = act(onDone) { current ->
         val updated = when (current.kind) {
             OriginReviewKind.WORK -> {
@@ -454,6 +545,8 @@ class OriginReviewViewModel(
                     is OriginModule.WorkImportResult.ChooseWorks -> {
                         // A recording of several works: list them in place of the results, and link the one picked.
                         externalCandidates = result.choices.map(OriginExternalOption::of)
+                        previewing = null
+                        preview = null
                         actionError = getString(Res.string.origin_gov_link_choose_work)
                         return@act
                     }
