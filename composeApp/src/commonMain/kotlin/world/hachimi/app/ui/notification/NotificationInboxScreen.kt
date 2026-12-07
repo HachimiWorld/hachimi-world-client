@@ -1,5 +1,10 @@
 package world.hachimi.app.ui.notification
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import world.hachimi.app.ui.message.components.MessageListShown
+import world.hachimi.app.ui.message.components.messageListShown
+import world.hachimi.app.ui.util.loadStateTransition
 import world.hachimi.app.ui.component.ErrorPage
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -133,50 +138,63 @@ private fun NotificationList(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    when (store.initializeStatus) {
-        InitializeStatus.INIT -> NotificationListSkeleton(modifier)
-        InitializeStatus.FAILED -> ErrorPage(
-            onRetry = { store.refresh() },
-            modifier = modifier.fillMaxSize().listTailPadding(),
-            message = stringResource(Res.string.notification_load_error),
-        )
-        InitializeStatus.LOADED -> if (store.items.isEmpty()) {
-            NotificationEmptyState(modifier.listTailPadding())
-        } else {
-            val listState = rememberLazyListState()
-            LaunchedEffect(listState.canScrollForward, store.hasMore, store.loadingMore, store.loadMoreFailed) {
-                if (!listState.canScrollForward && store.hasMore && !store.loadingMore && !store.loadMoreFailed) {
-                    store.loadMore()
-                }
+    AnimatedContent(
+        targetState = messageListShown(store.initializeStatus, store.items.isEmpty()),
+        modifier = modifier,
+        transitionSpec = { loadStateTransition() },
+    ) { shown ->
+        when (shown) {
+            MessageListShown.Loading -> NotificationListSkeleton()
+            MessageListShown.Failed -> ErrorPage(
+                onRetry = { store.refresh() },
+                modifier = Modifier.fillMaxSize().listTailPadding(),
+                message = stringResource(Res.string.notification_load_error),
+            )
+            MessageListShown.Empty -> {
+                NotificationEmptyState(Modifier.listTailPadding())
             }
-            LazyColumn(
-                state = listState,
-                modifier = modifier.fillMaxSize(),
-                contentPadding = contentPadding,
-            ) {
-                if (store.refreshFailed) {
-                    item(key = "refresh_failed") {
-                        RetryLine(stringResource(Res.string.notification_refresh_failed), onRetry = { store.refresh() })
+            MessageListShown.Items -> {
+                val listState = rememberLazyListState()
+                LaunchedEffect(listState.canScrollForward, store.hasMore, store.loadingMore, store.loadMoreFailed) {
+                    if (!listState.canScrollForward && store.hasMore && !store.loadingMore && !store.loadMoreFailed) {
+                        store.loadMore()
                     }
                 }
-                cardItems(items = store.items.toList(), key = { it.notificationId }) { item ->
-                    NotificationRow(
-                        item = item,
-                        selected = item.notificationId == selectedId,
-                        onClick = { onOpen(item.notificationId) },
-                    )
-                }
-                item(key = "tail") {
-                    when {
-                        store.loadMoreFailed -> RetryLine(
-                            stringResource(Res.string.notification_load_more_failed),
-                            onRetry = { store.loadMore() },
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = contentPadding,
+                ) {
+                    if (store.refreshFailed) {
+                        item(key = "refresh_failed") {
+                            RetryLine(
+                                stringResource(Res.string.notification_refresh_failed),
+                                onRetry = { store.refresh() },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+                    cardItems(items = store.items.toList(), key = { it.notificationId }) { item ->
+                        NotificationRow(
+                            item = item,
+                            selected = item.notificationId == selectedId,
+                            onClick = { onOpen(item.notificationId) },
                         )
-                        store.hasMore -> LoadMoreItem(hasMore = true, isLoading = store.loadingMore)
-                        else -> RetentionHint()
                     }
+                    item(key = "tail") {
+                        Box(Modifier.animateItem().animateContentSize()) {
+                            when {
+                                store.loadMoreFailed -> RetryLine(
+                                    stringResource(Res.string.notification_load_more_failed),
+                                    onRetry = { store.loadMore() },
+                                )
+                                store.hasMore -> LoadMoreItem(hasMore = true, isLoading = store.loadingMore)
+                                else -> RetentionHint()
+                            }
+                        }
+                    }
+                    listTailSpacerItem()
                 }
-                listTailSpacerItem()
             }
         }
     }

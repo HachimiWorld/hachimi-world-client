@@ -11,4 +11,5 @@
 
     <string name="search_matched_origin_title">Original: %1$s</string>
     <string name="search_matched_origin_artist">Original artist: %1$s</string>
+    <string name="search_origin_library">Origin library</string>
 </resources>

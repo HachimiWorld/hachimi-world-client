@@ -11,4 +11,5 @@
 
     <string name="search_matched_origin_title">原曲：%1$s</string>
     <string name="search_matched_origin_artist">原作者：%1$s</string>
+    <string name="search_origin_library">原曲库</string>
 </resources>

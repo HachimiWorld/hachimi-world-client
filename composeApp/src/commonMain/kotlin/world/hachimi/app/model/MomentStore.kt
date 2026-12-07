@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.moment_delete_failed
 import hachimiworld.composeapp.generated.resources.moment_deleted
@@ -185,12 +186,15 @@ class MomentPager(
             refreshing = true
             try {
                 val page = load(null)
-                items.clear()
-                items.addAll(page.items)
-                cursor = page.nextCursor
-                hasMore = page.nextCursor != null
-                loadMoreFailed = false
-                status = InitializeStatus.LOADED
+                // All at once: a refresh would otherwise show the list empty for a frame
+                Snapshot.withMutableSnapshot {
+                    items.clear()
+                    items.addAll(page.items)
+                    cursor = page.nextCursor
+                    hasMore = page.nextCursor != null
+                    loadMoreFailed = false
+                    status = InitializeStatus.LOADED
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -217,9 +221,11 @@ class MomentPager(
             try {
                 val page = load(after)
                 val known = items.mapTo(HashSet()) { it.id }
-                items.addAll(page.items.filter { it.id !in known })
-                cursor = page.nextCursor
-                hasMore = page.nextCursor != null
+                Snapshot.withMutableSnapshot {
+                    items.addAll(page.items.filter { it.id !in known })
+                    cursor = page.nextCursor
+                    hasMore = page.nextCursor != null
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {

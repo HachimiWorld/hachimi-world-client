@@ -53,6 +53,7 @@ import world.hachimi.app.api.module.FeedModule
 import world.hachimi.app.api.module.MessageModule
 import world.hachimi.app.api.module.MomentModule
 import world.hachimi.app.api.module.NotificationModule
+import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.api.module.PlayHistoryModule
 import world.hachimi.app.api.module.PlaylistModule
 import world.hachimi.app.api.module.PostModule
@@ -81,7 +82,7 @@ class ApiClient(
     private val baseUrl: String,
 ) {
     companion object {
-        const val VERSION: Int = 261106
+        const val VERSION: Int = 261206
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -388,6 +389,8 @@ class ApiClient(
     val commentModule by lazy { CommentModule(this) }
     val momentModule by lazy { MomentModule(this) }
     val feedModule by lazy { FeedModule(this) }
+    /** @since 261128 */
+    val originModule by lazy { OriginModule(this) }
 }
 
 /** Refresh this long before the access token expires, so it doesn't expire while a request is on its way. */

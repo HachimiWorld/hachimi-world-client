@@ -1,5 +1,10 @@
 package world.hachimi.app.ui.message
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import world.hachimi.app.ui.message.components.MessageListShown
+import world.hachimi.app.ui.message.components.messageListShown
+import world.hachimi.app.ui.util.loadStateTransition
 import world.hachimi.app.ui.component.ErrorPage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -97,45 +102,54 @@ fun ReceivedRepliesContent(
     val navigator = LocalNavigator.current
     LaunchedEffect(vm) { vm.mounted() }
 
-    when (vm.initializeStatus) {
-        InitializeStatus.INIT -> NotificationListSkeleton(modifier)
-        InitializeStatus.FAILED -> ErrorPage(
-            onRetry = { vm.retry() },
-            modifier = modifier.fillMaxSize().listTailPadding(),
-            message = stringResource(Res.string.message_load_error),
-        )
-        InitializeStatus.LOADED -> if (vm.items.isEmpty()) {
-            NotificationMessageState(
-                title = stringResource(Res.string.message_replies_empty_title),
-                subtitle = stringResource(Res.string.message_replies_empty_subtitle),
-                modifier = modifier.listTailPadding(),
-                icon = Icons.AutoMirrored.Outlined.Comment,
+    AnimatedContent(
+        targetState = messageListShown(vm.initializeStatus, vm.items.isEmpty()),
+        modifier = modifier,
+        transitionSpec = { loadStateTransition() },
+    ) { shown ->
+        when (shown) {
+            MessageListShown.Loading -> NotificationListSkeleton()
+            MessageListShown.Failed -> ErrorPage(
+                onRetry = { vm.retry() },
+                modifier = Modifier.fillMaxSize().listTailPadding(),
+                message = stringResource(Res.string.message_load_error),
             )
-        } else {
-            val listState = rememberLazyListState()
-            LaunchedEffect(listState.canScrollForward, vm.hasMore, vm.loadingMore, vm.loadMoreFailed) {
-                if (!listState.canScrollForward && vm.hasMore && !vm.loadingMore && !vm.loadMoreFailed) {
-                    vm.loadMore()
-                }
+            MessageListShown.Empty -> {
+                NotificationMessageState(
+                    title = stringResource(Res.string.message_replies_empty_title),
+                    subtitle = stringResource(Res.string.message_replies_empty_subtitle),
+                    modifier = Modifier.listTailPadding(),
+                    icon = Icons.AutoMirrored.Outlined.Comment,
+                )
             }
-            LazyColumn(state = listState, modifier = modifier.fillMaxSize(), contentPadding = contentPadding) {
-                cardItems(items = vm.items.toList(), key = { it.comment.id }) { item ->
-                    ReceivedReplyRow(
-                        item = item,
-                        isNew = vm.isNew(item),
-                        onClick = { item.target.preview.commentsRoute()?.let { navigator.push(it) } },
-                    )
-                }
-                item(key = "tail") {
-                    when {
-                        vm.loadMoreFailed -> RetryLine(
-                            stringResource(Res.string.message_load_more_failed),
-                            onRetry = { vm.loadMore() },
-                        )
-                        vm.hasMore -> LoadMoreItem(hasMore = true, isLoading = vm.loadingMore)
+            MessageListShown.Items -> {
+                val listState = rememberLazyListState()
+                LaunchedEffect(listState.canScrollForward, vm.hasMore, vm.loadingMore, vm.loadMoreFailed) {
+                    if (!listState.canScrollForward && vm.hasMore && !vm.loadingMore && !vm.loadMoreFailed) {
+                        vm.loadMore()
                     }
                 }
-                listTailSpacerItem()
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                    cardItems(items = vm.items.toList(), key = { it.comment.id }) { item ->
+                        ReceivedReplyRow(
+                            item = item,
+                            isNew = vm.isNew(item),
+                            onClick = { item.target.preview.commentsRoute()?.let { navigator.push(it) } },
+                        )
+                    }
+                    item(key = "tail") {
+                        Box(Modifier.animateItem().animateContentSize()) {
+                            when {
+                                vm.loadMoreFailed -> RetryLine(
+                                    stringResource(Res.string.message_load_more_failed),
+                                    onRetry = { vm.loadMore() },
+                                )
+                                vm.hasMore -> LoadMoreItem(hasMore = true, isLoading = vm.loadingMore)
+                            }
+                        }
+                    }
+                    listTailSpacerItem()
+                }
             }
         }
     }

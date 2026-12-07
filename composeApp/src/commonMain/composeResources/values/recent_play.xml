@@ -1,3 +1,4 @@
 <resources>
     <string name="recent_play_title">Recent plays</string>
+    <string name="recent_play_empty">No plays yet</string>
 </resources>

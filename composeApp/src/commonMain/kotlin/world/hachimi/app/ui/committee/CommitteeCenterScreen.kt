@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.committee
 
+import androidx.compose.animation.animateContentSize
 import world.hachimi.app.ui.component.PlainListSkeleton
 import world.hachimi.app.ui.component.LocalPageTitleShown
 import androidx.compose.foundation.clickable
@@ -69,7 +70,7 @@ fun CommitteeCenterScreen(vm: CommitteeViewModel = koinViewModel()) {
 
     InitStatusScaffold(
         initializeStatus = vm.initializeStatus,
-        isLoading = false,
+        isLoading = vm.refreshing,
         onRetryClick = vm::retry,
         modifier = Modifier.fillMaxSize(),
         initPage = { PlainListSkeleton(leading = null) },
@@ -119,7 +120,7 @@ fun CommitteeCenterScreen(vm: CommitteeViewModel = koinViewModel()) {
                                 if (vm.status == ReportModule.STATUS_PENDING) Res.string.committee_queue_empty
                                 else Res.string.committee_resolved_empty
                             ),
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                            modifier = Modifier.animateItem().fillMaxWidth().padding(vertical = 48.dp),
                             color = HachimiTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
@@ -129,7 +130,9 @@ fun CommitteeCenterScreen(vm: CommitteeViewModel = koinViewModel()) {
                     CaseRow(item, onClick = { navigator.push(Route.Root.ReportCase(item.targetType, item.targetId)) })
                 }
                 item(key = "tail") {
-                    if (vm.hasMore) LoadMoreItem(hasMore = true, isLoading = vm.loadingMore)
+                    Box(Modifier.animateItem().animateContentSize()) {
+                        if (vm.hasMore) LoadMoreItem(hasMore = true, isLoading = vm.loadingMore)
+                    }
                 }
                 listTailSpacerItem()
             }

@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.AotMode
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -20,7 +21,11 @@ val gitVersionName = rootProject.extra["gitVersionName"] as Provider<String>
 val gitVersionNameShort = rootProject.extra["gitVersionNameShort"] as Provider<String>
 
 kotlin {
-    jvmToolchain(21)
+    // JetBrains Runtime 25 is required for Compose Desktop AotPrebuild (Project Leyden AOT cache).
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(25))
+        vendor.set(JvmVendorSpec.JETBRAINS)
+    }
 }
 
 dependencies {
@@ -58,10 +63,68 @@ dependencies {
     implementation(libs.composeNativeTray)
 }
 
+// Transitive dependencies pull in non-JPMS JNA artifacts alongside our JPMS ones;
+// unify them to avoid duplicate classes/native libs in distributions and ProGuard errors.
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("net.java.dev.jna:jna"))
+            .using(module("net.java.dev.jna:jna-jpms:${libs.versions.jna.get()}"))
+        substitute(module("net.java.dev.jna:jna-platform"))
+            .using(module("net.java.dev.jna:jna-platform-jpms:${libs.versions.jna.get()}"))
+    }
+}
+
+// Keep the Rust native library outside composeApp-jvm.jar so JNA loads it directly from disk
+// instead of extracting it to a new temp file on every launch.
+val rustAppResourcesDir = layout.buildDirectory.dir("rustAppResources")
+
+val prepareRustAppResources = tasks.register<Sync>("prepareRustAppResources") {
+    group = "rust"
+    description = "Copies built rustLib native library into Compose Desktop appResourcesRootDir."
+    from(project(":composeApp").tasks.named("cargoBuildRustLib"))
+    into(rustAppResourcesDir.map { it.dir("common") })
+}
+
+tasks.matching { it.name == "prepareAppResources" || it.name == "prepareReleaseAppResources" }.configureEach {
+    dependsOn(prepareRustAppResources)
+}
+
+tasks.withType<JavaExec>().configureEach {
+    dependsOn(prepareRustAppResources)
+    val libDir = rustAppResourcesDir.map { it.dir("common").asFile.absolutePath }
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Djna.library.path=${libDir.get()}")
+    })
+}
+
+val desktopJbr25 = javaToolchains.launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(25))
+    vendor.set(JvmVendorSpec.JETBRAINS)
+}
+
 compose.desktop {
     application {
+        // Compose Desktop packaging defaults to the Gradle daemon JDK rather than kotlin.jvmToolchain;
+        // bind javaHome to the resolved JBR 25 toolchain so AotPrebuild works regardless of daemon JDK.
+        javaHome = desktopJbr25.get().metadata.installationPath.asFile.absolutePath
         mainClass = "world.hachimi.app.MainKt"
-        jvmArgs += listOf("-XX:+UseZGC", "-XX:+ZGenerational", "-Xms128M", "-Xmx512M")
+        // Use default G1GC rather than ZGC: on JDK 25, ZGC disables compressed oops and degrades
+        // AOT-linked classes in the Leyden AOT cache.
+        jvmArgs += listOf("-Xms128M", "-Xmx512M", "--enable-native-access=ALL-UNNAMED")
+
+        buildTypes.release {
+            proguard {
+                version.set("7.9.1")
+                isEnabled.set(true)
+                obfuscate.set(false)
+                optimize.set(false)
+                configurationFiles.from(project.file("proguard-rules.pro"))
+            }
+            aot {
+                mode = AotMode.AotPrebuild
+            }
+        }
+
         val flavor = project.findProperty("buildkonfig.flavor")
 
         // Installers compare these versions to decide whether a package upgrades the installed one,
@@ -74,6 +137,7 @@ compose.desktop {
 
         when (flavor) {
             "release" -> nativeDistributions {
+                appResourcesRootDir.set(rustAppResourcesDir)
                 targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
                 packageName = "Hachimi World"
                 vendor = "Hachimi World, NPO"
@@ -106,6 +170,7 @@ compose.desktop {
                 }
             }
             else -> nativeDistributions {
+                appResourcesRootDir.set(rustAppResourcesDir)
                 targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Deb)
                 packageName = "Hachimi World Dev"
                 packageVersion = gitVersionNameShort.get()

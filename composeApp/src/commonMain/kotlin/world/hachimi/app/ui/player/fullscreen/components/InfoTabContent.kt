@@ -39,6 +39,7 @@ import hachimiworld.composeapp.generated.resources.common_ok
 import hachimiworld.composeapp.generated.resources.info_author
 import hachimiworld.composeapp.generated.resources.info_listen_cd
 import hachimiworld.composeapp.generated.resources.info_open_in_new_tab_cd
+import hachimiworld.composeapp.generated.resources.info_open_origin_work_cd
 import hachimiworld.composeapp.generated.resources.info_origin
 import hachimiworld.composeapp.generated.resources.info_play_count
 import hachimiworld.composeapp.generated.resources.info_pv
@@ -64,7 +65,8 @@ fun InfoTabContent(
     uiState: PlayerUIState,
     contentPadding: PaddingValues = PaddingValues(),
     onNavToUser: (Long) -> Unit,
-    onSearchTag: (Long, String) -> Unit
+    onSearchTag: (Long, String) -> Unit,
+    onNavToOriginWork: (Long) -> Unit,
 ) {
     Crossfade(uiState.readySongInfo) { readySongInfo ->
         Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding)) {
@@ -109,7 +111,7 @@ fun InfoTabContent(
                     // Staffs
                     Staffs(songInfo, onNavToUser)
                     // Origin infos
-                    Origins(songInfo)
+                    Origins(songInfo, onNavToOriginWork)
                 }
 
                 readySongInfo?.tags?.let { tags ->
@@ -208,7 +210,7 @@ private fun Staffs(songInfo: SongDetailInfo, onUserClick: (Long) -> Unit) {
 }
 
 @Composable
-private fun Origins(songInfo: SongDetailInfo) {
+private fun Origins(songInfo: SongDetailInfo, onNavToOriginWork: (Long) -> Unit) {
     if (songInfo.originInfos.isEmpty()) return
     PropertyLine(
         label = stringResource(Res.string.info_origin),
@@ -224,6 +226,7 @@ private fun Origins(songInfo: SongDetailInfo) {
                         onNavToInternalSong = {
                             // TODO:
                         },
+                        onNavToOriginWork = onNavToOriginWork,
                         onOpenLinkClick = {
                             getPlatform().openUrl(it)
                         }
@@ -238,11 +241,25 @@ private fun Origins(songInfo: SongDetailInfo) {
 private fun OriginChip(
     info: SongModule.CreationTypeInfo,
     onNavToInternalSong: (jmid: String) -> Unit,
+    onNavToOriginWork: (workId: Long) -> Unit,
     onOpenLinkClick: (url: String) -> Unit
 ) {
-    if (info.songDisplayId != null) {
+    if (info.originWorkId != null) {
+        // Linked to the origin library: its page has the work's songs and its external link
+        InternalOriginChip(
+            title = info.title,
+            artist = info.artist,
+            contentDescription = stringResource(Res.string.info_open_origin_work_cd),
+            onClick = { onNavToOriginWork(info.originWorkId) },
+        )
+    } else if (info.songDisplayId != null) {
         // Internal song
-        InternalOriginChip(info.title, info.artist, { onNavToInternalSong(info.songDisplayId) })
+        InternalOriginChip(
+            title = info.title,
+            artist = info.artist,
+            contentDescription = stringResource(Res.string.info_listen_cd),
+            onClick = { onNavToInternalSong(info.songDisplayId) },
+        )
     } else if (info.url != null && isValidHttpsUrl(info.url)) {
         // External song
         ExternalOriginChip(info.title, info.artist, { onOpenLinkClick(info.url) })
@@ -253,14 +270,14 @@ private fun OriginChip(
 }
 
 @Composable
-private fun InternalOriginChip(title: String?, artist: String?, onClick: () -> Unit) {
+private fun InternalOriginChip(title: String?, artist: String?, contentDescription: String, onClick: () -> Unit) {
     Chip(onClick = onClick) {
         TitleArtist(modifier = Modifier.weight(1f, fill = false), title = title, artist = artist)
         Icon(
             modifier = Modifier.padding(start = 4.dp).requiredSize(16.dp),
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             tint = LocalContentColor.current.copy(0.6f),
-            contentDescription = stringResource(Res.string.info_listen_cd)
+            contentDescription = contentDescription
         )
     }
 }

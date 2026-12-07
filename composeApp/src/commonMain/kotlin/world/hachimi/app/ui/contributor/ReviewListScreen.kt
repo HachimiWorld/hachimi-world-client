@@ -1,5 +1,9 @@
 package world.hachimi.app.ui.contributor
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import world.hachimi.app.ui.design.HachimiTheme
+import androidx.compose.ui.text.style.TextAlign
+import hachimiworld.composeapp.generated.resources.review_list_empty
 import world.hachimi.app.ui.util.loadStateTransition
 import world.hachimi.app.ui.component.RefreshingIndicator
 import world.hachimi.app.ui.component.ErrorPage
@@ -91,9 +95,17 @@ private fun Content(vm: ReviewViewModel) {
     ) {
         Box(Modifier.weight(1f)) {
             LazyColumn() {
+                if (vm.items.isEmpty()) item(key = "empty") {
+                    Text(
+                        text = stringResource(Res.string.review_list_empty),
+                        modifier = Modifier.animateItem().fillMaxWidth().padding(vertical = 64.dp),
+                        textAlign = TextAlign.Center,
+                        color = HachimiTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 items(vm.items, key = { item -> item.reviewId }) { item ->
                     ReviewItem(
-                        modifier = Modifier.fillMaxWidthIn(),
+                        modifier = Modifier.animateItem().fillMaxWidthIn(),
                         coverUrl = item.coverUrl,
                         title = item.title,
                         subtitle = item.subtitle,

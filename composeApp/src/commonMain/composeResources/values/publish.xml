@@ -120,4 +120,123 @@
     <string name="artwork_new_jmid">New Jmid</string>
     <string name="artwork_change_jmid_unavailable_title">Can't change it now</string>
     <string name="artwork_change_jmid_unavailable_text">You don't have a Jmid prefix of your own yet, so it can't be changed for now</string>
+
+    <!-- Simplified publish workflow & UI -->
+    <string name="publish_badge_required">Required</string>
+    <string name="publish_badge_optional">Optional</string>
+    <string name="publish_section_media">Audio &amp; Cover</string>
+    <string name="publish_section_basic">Basic info</string>
+    <string name="publish_section_lyrics">Lyrics</string>
+    <string name="publish_section_creation">Creation type &amp; Origins</string>
+    <string name="publish_section_staff">Production crew</string>
+    <string name="publish_section_links">External links</string>
+    <string name="publish_section_rating">Content rating</string>
+    <string name="publish_section_modify_note">Modification note</string>
+
+    <string name="publish_notice_title">Before you submit</string>
+    <string name="publish_notice_collapse">Hide</string>
+    <string name="publish_notice_expand">Show guidelines</string>
+
+    <string name="publish_audio_label">Audio file</string>
+    <string name="publish_audio_uploading_wait">Please wait for audio upload to finish</string>
+    <string name="publish_audio_uploaded_badge">Uploaded</string>
+    <string name="publish_audio_remote_badge">Published audio</string>
+    <string name="publish_audio_preview_play">Preview</string>
+    <string name="publish_audio_preview_pause">Pause</string>
+    <string name="publish_cover_label">Cover</string>
+    <string name="publish_cover_subtitle_8mb">JPG, PNG or WebP. Square image recommended, max 8MB.</string>
+    <string name="publish_cover_choose">Choose cover</string>
+    <string name="publish_cover_change">Change</string>
+    <string name="publish_cover_uploading_wait">Please wait for cover upload to finish</string>
+    <string name="publish_jmid_label">Jmid</string>
+    <string name="publish_title_label">Title</string>
+    <string name="publish_title_placeholder">Enter plain text song title</string>
+    <string name="publish_subtitle_placeholder">e.g. Anime OP, arrangement style</string>
+    <string name="publish_tags_placeholder">Search tags or press Enter to create</string>
+    <string name="publish_description_placeholder">Introduce your work, story, or creation notes</string>
+    <string name="publish_creation_type_label">Creation type</string>
+    <string name="publish_creation_original_desc">Original music &amp; lyrics</string>
+    <string name="publish_creation_derivation_desc">Reworks an external work</string>
+    <string name="publish_creation_tertiary_desc">Reworks a Hachimi or derivative song</string>
+    <string name="publish_origin_section_title">Original work</string>
+    <string name="publish_origin_title_label">Original title</string>
+    <string name="publish_derive_section_title">Derivative work</string>
+    <string name="publish_derive_title_label">Derivative title</string>
+    <string name="publish_derive_source_site">Search on site</string>
+    <string name="publish_derive_source_manual">Manual / External</string>
+    <string name="publish_derive_search_placeholder">Search title, author, or JMID</string>
+    <string name="publish_derive_search_hint">Search an existing work by title, author, or JM-XXXX-001 to link automatically</string>
+    <string name="publish_derive_selected_badge">Linked on site</string>
+    <string name="publish_derive_change">Change</string>
+    <string name="publish_derive_manual_fallback">Not found? Switch to manual / external input</string>
+    <string name="publish_derive_origin_autofilled">Original work info prefilled from "%1$s"; feel free to edit</string>
+    <string name="publish_explicit_label">Explicit content</string>
+    <string name="publish_explicit_no_desc">Suitable for all listeners</string>
+    <string name="publish_explicit_yes_desc">Contains profanity, violence, or mature themes</string>
+
+    <string name="publish_lyrics_import">Import .lrc / .txt</string>
+    <string name="publish_lyrics_imported">Lyrics file imported</string>
+    <string name="publish_lyrics_import_too_large">Lyrics file is too large (max 2MB)</string>
+    <string name="publish_lyrics_import_failed">Failed to read lyrics file</string>
+    <string name="publish_lyrics_placeholder">Paste LRC synced lyrics or plain text here, or leave blank…</string>
+    <string name="publish_lyrics_status_empty">Empty (optional, won't block submission)</string>
+    <string name="publish_lyrics_status_lrc">Detected LRC synced lyrics (%1$d lines)</string>
+    <string name="publish_lyrics_status_plain">Detected plain text lyrics (%1$d lines)</string>
+    <string name="publish_lyrics_status_malformed">Some lines lack valid LRC timestamps; will display as plain text (%1$d lines)</string>
+
+    <string name="publish_staff_add_self">Add myself</string>
+    <string name="publish_staff_use_self">Use current account (%1$s)</string>
+    <string name="publish_staff_search_placeholder">Search username or enter UID</string>
+    <string name="publish_staff_select_user_required">Please select a user or enter a valid UID</string>
+    <string name="publish_staff_empty">No collaborators yet; you will be credited as the default artist</string>
+    <string name="publish_staff_external_badge">External</string>
+    <string name="publish_staff_role_tuning">Tuning</string>
+    <string name="publish_staff_role_lyrics">Lyrics</string>
+    <string name="publish_staff_role_arrange">Arrangement</string>
+    <string name="publish_staff_role_mixing">Mixing</string>
+    <string name="publish_staff_role_vocal">Vocal</string>
+    <string name="publish_staff_role_illust">Illustration</string>
+    <string name="publish_staff_role_pv">PV</string>
+    <string name="publish_staff_role_mastering">Mastering</string>
+
+    <string name="publish_links_empty">No external links yet. Add Bilibili, YouTube, or other links above.</string>
+
+    <string name="publish_draft_found_title">Unsaved draft found</string>
+    <string name="publish_draft_found_desc">Auto-saved %1$s. Restore your progress?</string>
+    <string name="publish_draft_restore">Restore draft</string>
+    <string name="publish_draft_discard">Discard</string>
+    <string name="publish_draft_restored">Draft restored</string>
+    <string name="publish_draft_autosaved">Draft auto-saved · %1$s</string>
+    <string name="publish_draft_reset">Reset form</string>
+    <string name="publish_draft_media_valid">Draft upload valid · ~%1$d min left</string>
+    <string name="publish_draft_audio_expired">Draft audio upload expired after 1 hour. Please re-upload.</string>
+    <string name="publish_draft_cover_expired">Draft cover upload expired after 1 hour. Please re-upload.</string>
+    <string name="publish_draft_audio_no_local_preview">Audio upload token restored; pick the file again for local preview</string>
+    <string name="publish_draft_cover_restored_label">Draft cover cached</string>
+    <string name="publish_validation_summary">Please review %1$d highlighted field(s)</string>
+
+    <!-- Origin work library -->
+    <string name="publish_origin_library_mode">Search the library</string>
+    <string name="publish_origin_manual_mode">Enter manually</string>
+    <string name="publish_origin_search_placeholder">Search by original title or artist</string>
+    <string name="publish_origin_search_hint">Pick a work from the origin library, or enter it manually</string>
+    <string name="publish_origin_search_empty">No matching original work</string>
+    <string name="publish_origin_search_empty_hint">Try external sources, or enter it manually</string>
+    <string name="publish_origin_linked_badge">Linked to the origin library</string>
+    <string name="publish_origin_external_search">Search external sources</string>
+    <string name="publish_origin_external_title">Search external originals</string>
+    <string name="publish_origin_external_hint">Search MusicBrainz or VocaDB, then import the work</string>
+    <string name="publish_origin_external_placeholder">Search by title</string>
+    <string name="publish_origin_external_empty">Nothing found. Enter it manually instead.</string>
+    <string name="publish_origin_external_local_badge">Already in the library</string>
+    <string name="publish_origin_external_importing">Importing…</string>
+    <string name="publish_origin_external_provider">Source</string>
+    <string name="publish_origin_add_more">Add another origin</string>
+    <string name="publish_origin_remove">Remove</string>
+    <string name="publish_origin_external_choose_hint">This recording covers several works, as a medley does. Pick the ones to link.</string>
+    <string name="publish_origin_external_import_chosen">Import selected (%1$d)</string>
+    <string name="publish_origin_song_count">%1$d works</string>
+    <string name="publish_reset_confirm_title">Clear the form?</string>
+    <string name="publish_reset_confirm_text">The current form and its local draft will be deleted, and cannot be recovered.</string>
+    <string name="publish_reset_confirm_action">Clear</string>
 </resources>

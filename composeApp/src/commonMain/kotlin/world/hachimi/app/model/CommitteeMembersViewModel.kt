@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hachimiworld.composeapp.generated.resources.Res
@@ -64,8 +65,11 @@ class CommitteeMembersViewModel(
     private suspend fun fetch() {
         val resp = api.committeeModule.members()
         if (!resp.ok) error(resp.err().msg)
-        members.clear()
-        members.addAll(resp.ok().members)
+        // All at once: a refresh would otherwise show the empty state for a frame
+        Snapshot.withMutableSnapshot {
+            members.clear()
+            members.addAll(resp.ok().members)
+        }
     }
 
     fun appoint() {

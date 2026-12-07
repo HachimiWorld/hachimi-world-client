@@ -15,7 +15,7 @@ import hachimiworld.composeapp.generated.resources.time_ago_hours
 import hachimiworld.composeapp.generated.resources.time_ago_hours_minutes
 import hachimiworld.composeapp.generated.resources.time_ago_minutes
 import hachimiworld.composeapp.generated.resources.time_ago_minutes_seconds
-import hachimiworld.composeapp.generated.resources.time_ago_seconds
+import hachimiworld.composeapp.generated.resources.time_just_now
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -58,40 +58,35 @@ fun formatDaysDistance(days: Int): String? {
  */
 @Composable
 fun formatDistance(distance: Duration, precise: Boolean): String {
-    if (distance.isNegative()) {
-        val secsAbs = abs(distance.inWholeSeconds).toInt()
-        val minsAbs = abs(distance.inWholeMinutes).toInt()
-        val hoursAbs = abs(distance.inWholeHours).toInt()
-        val daysAbs = abs(distance.inWholeDays).toInt()
+    // The server clock may run slightly ahead of the device, so a just-created
+    // item can carry a timestamp in the future. Treat anything ahead of now as "just now".
+    val elapsed = if (distance.isNegative()) -distance else Duration.ZERO
+    val secsAbs = elapsed.inWholeSeconds.toInt()
+    val minsAbs = elapsed.inWholeMinutes.toInt()
+    val hoursAbs = elapsed.inWholeHours.toInt()
+    val daysAbs = elapsed.inWholeDays.toInt()
 
-        if (secsAbs < 60) {
-            return pluralStringResource(Res.plurals.time_ago_seconds, secsAbs, secsAbs)
-        }
-        if (minsAbs < 60) {
-            return if (precise) {
-                stringResource(Res.string.time_ago_minutes_seconds, minsAbs, secsAbs % 60)
-            } else {
-                pluralStringResource(Res.plurals.time_ago_minutes, minsAbs, minsAbs)
-            }
-        }
-        if (hoursAbs < 24) {
-            return if (precise) {
-                stringResource(Res.string.time_ago_hours_minutes, hoursAbs, minsAbs % 60)
-            } else {
-                pluralStringResource(Res.plurals.time_ago_hours, hoursAbs, hoursAbs)
-            }
-        }
+    if (minsAbs < 1) {
+        return stringResource(Res.string.time_just_now)
+    }
+    if (minsAbs < 60) {
         return if (precise) {
-            stringResource(Res.string.time_ago_days_hours, daysAbs, hoursAbs % 24)
+            stringResource(Res.string.time_ago_minutes_seconds, minsAbs, secsAbs % 60)
         } else {
-            pluralStringResource(Res.plurals.time_ago_days, daysAbs, daysAbs)
+            pluralStringResource(Res.plurals.time_ago_minutes, minsAbs, minsAbs)
         }
+    }
+    if (hoursAbs < 24) {
+        return if (precise) {
+            stringResource(Res.string.time_ago_hours_minutes, hoursAbs, minsAbs % 60)
+        } else {
+            pluralStringResource(Res.plurals.time_ago_hours, hoursAbs, hoursAbs)
+        }
+    }
+    return if (precise) {
+        stringResource(Res.string.time_ago_days_hours, daysAbs, hoursAbs % 24)
     } else {
-        // TODO: 完善往后数
-        // n 分钟前/后
-        // n 小时前/后
-        // n 天前/后
-        return "Unsupported"
+        pluralStringResource(Res.plurals.time_ago_days, daysAbs, daysAbs)
     }
 }
 

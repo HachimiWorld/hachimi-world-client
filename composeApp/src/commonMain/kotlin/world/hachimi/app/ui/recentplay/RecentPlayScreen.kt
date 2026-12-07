@@ -1,5 +1,8 @@
 package world.hachimi.app.ui.recentplay
 
+import world.hachimi.app.ui.design.HachimiTheme
+import androidx.compose.ui.text.style.TextAlign
+import hachimiworld.composeapp.generated.resources.recent_play_empty
 import world.hachimi.app.ui.component.SongListSkeleton
 import world.hachimi.app.ui.component.LocalPageTitleShown
 import hachimiworld.composeapp.generated.resources.Res
@@ -88,9 +91,17 @@ fun RecentPlayScreen(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
+                if (vm.history.isEmpty()) item(key = "empty") {
+                    Text(
+                        text = stringResource(Res.string.recent_play_empty),
+                        modifier = Modifier.animateItem().fillMaxWidth().padding(vertical = 64.dp),
+                        textAlign = TextAlign.Center,
+                        color = HachimiTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 items(vm.history, key = { item -> item.songInfo.id }) { item ->
                     RecentPlayItem(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier.animateItem().fillMaxWidth().padding(vertical = 4.dp),
                         coverUrl = item.songInfo.coverUrl,
                         title = item.songInfo.title,
                         artist = item.songInfo.uploaderName,
@@ -98,8 +109,8 @@ fun RecentPlayScreen(
                         onPlayClick = { vm.play(item) }
                     )
                 }
-                item {
-                    LoadMoreItem(hasMore = vm.hasMore, isLoading = vm.loadingMore)
+                if (vm.history.isNotEmpty()) item(key = "load_more") {
+                    LoadMoreItem(Modifier.animateItem(), hasMore = vm.hasMore, isLoading = vm.loadingMore)
                 }
                 listTailSpacerItem()
             }
