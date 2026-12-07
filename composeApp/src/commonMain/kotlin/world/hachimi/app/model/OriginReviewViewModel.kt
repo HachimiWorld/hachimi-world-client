@@ -196,6 +196,19 @@ class OriginReviewViewModel(
         private set
     private var externalJob: Job? = null
 
+    /** A work's artists as the edit dialog has them, in order. Saved only when they differ from the work's. */
+    var editArtists by mutableStateOf<List<OriginModule.ArtistBrief>>(emptyList())
+        private set
+    var artistQuery by mutableStateOf("")
+        private set
+    var artistCandidates by mutableStateOf<List<OriginModule.ArtistBrief>>(emptyList())
+        private set
+    var artistSearching by mutableStateOf(false)
+        private set
+    var artistSearched by mutableStateOf(false)
+        private set
+    private var artistJob: Job? = null
+
     var mergeQuery by mutableStateOf("")
         private set
     var mergeCandidates by mutableStateOf<List<OriginMergeCandidate>>(emptyList())
@@ -250,18 +263,25 @@ class OriginReviewViewModel(
         onDone()
     }
 
-    /** For an artist only [title] is used. A blank [referenceUrl] clears it. */
+    /**
+     * For an artist only [title] is used. A blank [referenceUrl] clears it. A work's artists are
+     * [editArtists], sent only when they changed.
+     */
     fun save(title: String, releaseYear: Int?, referenceUrl: String?, onDone: () -> Unit) = act(onDone) { current ->
         val updated = when (current.kind) {
-            OriginReviewKind.WORK -> api.originModule.updateWork(
-                OriginModule.WorkUpdateReq(
-                    id = current.id,
-                    canonicalTitle = title.trim(),
-                    defaultLocale = current.defaultLocale,
-                    releaseYear = releaseYear,
-                    referenceUrl = referenceUrl?.trim()?.ifEmpty { null },
-                )
-            ).handle()?.let(OriginReviewEntry::of)
+            OriginReviewKind.WORK -> {
+                val artistIds = editArtists.map { it.id }
+                api.originModule.updateWork(
+                    OriginModule.WorkUpdateReq(
+                        id = current.id,
+                        canonicalTitle = title.trim(),
+                        defaultLocale = current.defaultLocale,
+                        releaseYear = releaseYear,
+                        referenceUrl = referenceUrl?.trim()?.ifEmpty { null },
+                        artistIds = artistIds.takeIf { it != current.work?.artists.orEmpty().map { a -> a.id } },
+                    )
+                ).handle()?.let(OriginReviewEntry::of)
+            }
             OriginReviewKind.ARTIST -> api.originModule.updateArtist(
                 OriginModule.ArtistUpdateReq(
                     id = current.id,
@@ -274,6 +294,62 @@ class OriginReviewViewModel(
         global.alert(Res.string.origin_gov_saved)
         onDone()
     }
+
+    // region Work artists
+
+    /** Starts the edit dialog's artist list from the work's. */
+    fun startEdit() {
+        editArtists = entry?.work?.artists.orEmpty()
+        artistJob?.cancel()
+        artistQuery = ""
+        artistCandidates = emptyList()
+        artistSearching = false
+        artistSearched = false
+    }
+
+    fun addEditArtist(artist: OriginModule.ArtistBrief) {
+        if (editArtists.none { it.id == artist.id }) editArtists = editArtists + artist
+    }
+
+    fun removeEditArtist(id: Long) {
+        editArtists = editArtists.filter { it.id != id }
+    }
+
+    /** Moves the artist one place up; the first is the one shown with the work. */
+    fun moveEditArtistUp(id: Long) {
+        val index = editArtists.indexOfFirst { it.id == id }
+        if (index <= 0) return
+        editArtists = editArtists.toMutableList().apply { add(index - 1, removeAt(index)) }
+    }
+
+    fun updateArtistQuery(value: String) {
+        artistQuery = value
+        artistJob?.cancel()
+        val query = value.trim()
+        if (query.isEmpty()) {
+            artistSearching = false
+            artistCandidates = emptyList()
+            artistSearched = false
+            return
+        }
+        artistSearching = true
+        artistJob = viewModelScope.launch {
+            try {
+                delay(SEARCH_DEBOUNCE_MS)
+                actionError = null
+                artistCandidates = api.originModule.searchArtists(query, limit = 20).handle()?.items.orEmpty()
+                artistSearched = true
+                artistSearching = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Logger.e(TAG, "Failed to search artists", e)
+                artistSearching = false
+            }
+        }
+    }
+
+    // endregion
 
     // region External entries
 
