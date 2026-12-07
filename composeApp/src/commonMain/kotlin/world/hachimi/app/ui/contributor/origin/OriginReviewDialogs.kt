@@ -41,9 +41,12 @@ import hachimiworld.composeapp.generated.resources.origin_gov_field_name
 import hachimiworld.composeapp.generated.resources.origin_gov_field_title
 import hachimiworld.composeapp.generated.resources.origin_gov_field_url
 import hachimiworld.composeapp.generated.resources.origin_gov_field_year
+import hachimiworld.composeapp.generated.resources.origin_gov_link_artist_hint_unverified
+import hachimiworld.composeapp.generated.resources.origin_gov_link_artist_hint_verified
 import hachimiworld.composeapp.generated.resources.origin_gov_link_hint_unverified
 import hachimiworld.composeapp.generated.resources.origin_gov_link_hint_verified
 import hachimiworld.composeapp.generated.resources.origin_gov_link_local_other
+import hachimiworld.composeapp.generated.resources.origin_gov_link_local_other_artist
 import hachimiworld.composeapp.generated.resources.origin_gov_link_local_self
 import hachimiworld.composeapp.generated.resources.origin_gov_merge_artist_hint
 import hachimiworld.composeapp.generated.resources.origin_gov_merge_confirm_text
@@ -59,6 +62,7 @@ import hachimiworld.composeapp.generated.resources.origin_song_count
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.api.module.OriginModule
+import world.hachimi.app.model.OriginExternalOption
 import world.hachimi.app.model.OriginMergeCandidate
 import world.hachimi.app.model.OriginReviewEntry
 import world.hachimi.app.model.OriginReviewKind
@@ -183,19 +187,20 @@ private fun LabeledField(label: String, field: @Composable () -> Unit) {
 
 @Composable
 internal fun LinkExternalDialog(
-    workId: Long,
+    kind: OriginReviewKind,
+    entryId: Long,
     verified: Boolean,
     providers: List<String>,
     provider: String?,
     query: String,
-    candidates: List<OriginModule.ExternalCandidate>,
+    candidates: List<OriginExternalOption>,
     searching: Boolean,
     searched: Boolean,
     working: Boolean,
     error: String?,
     onProviderChange: (String) -> Unit,
     onQueryChange: (String) -> Unit,
-    onPick: (OriginModule.ExternalCandidate) -> Unit,
+    onPick: (OriginExternalOption) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -208,7 +213,12 @@ internal fun LinkExternalDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Hint(
                     stringResource(
-                        if (verified) Res.string.origin_gov_link_hint_verified else Res.string.origin_gov_link_hint_unverified
+                        when (kind) {
+                            OriginReviewKind.WORK ->
+                                if (verified) Res.string.origin_gov_link_hint_verified else Res.string.origin_gov_link_hint_unverified
+                            OriginReviewKind.ARTIST ->
+                                if (verified) Res.string.origin_gov_link_artist_hint_verified else Res.string.origin_gov_link_artist_hint_unverified
+                        }
                     )
                 )
                 if (providers.isNotEmpty()) {
@@ -236,15 +246,18 @@ internal fun LinkExternalDialog(
                     candidates.forEach { candidate ->
                         ResultRow(
                             title = candidate.title,
-                            subtitle = candidate.artistNames.joinToString(", ").ifEmpty { null },
-                            note = candidate.disambiguation,
-                            trailing = candidate.releaseYear?.toString(),
-                            badge = when (candidate.localWorkId) {
+                            subtitle = candidate.subtitle,
+                            note = candidate.note,
+                            trailing = candidate.trailing,
+                            badge = when (candidate.localId) {
                                 null -> null
-                                workId -> stringResource(Res.string.origin_gov_link_local_self)
-                                else -> stringResource(Res.string.origin_gov_link_local_other)
+                                entryId -> stringResource(Res.string.origin_gov_link_local_self)
+                                else -> stringResource(
+                                    if (kind == OriginReviewKind.ARTIST) Res.string.origin_gov_link_local_other_artist
+                                    else Res.string.origin_gov_link_local_other
+                                )
                             },
-                            enabled = !working && candidate.localWorkId != workId,
+                            enabled = !working && candidate.localId != entryId,
                             onClick = { onPick(candidate) },
                         )
                     }
@@ -421,19 +434,48 @@ private fun providerLabel(provider: String): String = when (provider) {
 private fun PreviewLinkExternalDialog() {
     PreviewTheme(background = true) {
         LinkExternalDialog(
-            workId = 1,
+            kind = OriginReviewKind.WORK,
+            entryId = 1,
             verified = false,
             providers = listOf("musicbrainz", "vocadb"),
             provider = "vocadb",
             query = "千本桜",
             candidates = listOf(
-                OriginModule.ExternalCandidate("vocadb", "8394", "千本桜", listOf("黒うさP", "初音ミク"), 2011, null, null),
-                OriginModule.ExternalCandidate("vocadb", "9001", "千本桜 (Remix)", listOf("someone"), 2013, null, 7),
+                OriginExternalOption.of(OriginModule.ExternalCandidate("vocadb", "8394", "千本桜", listOf("黒うさP", "初音ミク"), 2011, null, null)),
+                OriginExternalOption.of(OriginModule.ExternalCandidate("vocadb", "9001", "千本桜 (Remix)", listOf("someone"), 2013, null, 7)),
             ),
             searching = false,
             searched = true,
             working = false,
             error = "This external entry belongs to another work. Merge the two works first.",
+            onProviderChange = {},
+            onQueryChange = {},
+            onPick = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewLinkExternalArtistDialog() {
+    PreviewTheme(background = true) {
+        LinkExternalDialog(
+            kind = OriginReviewKind.ARTIST,
+            entryId = 1,
+            verified = false,
+            providers = listOf("musicbrainz", "vocadb"),
+            provider = "musicbrainz",
+            query = "TЁЯRA",
+            candidates = listOf(
+                OriginExternalOption.of(OriginModule.ExternalArtistCandidate("musicbrainz", "a", "TЁЯRA", "NAOKI MAEDA + jun", "Group", "JP")),
+                OriginExternalOption.of(OriginModule.ExternalArtistCandidate("musicbrainz", "b", "TЁЯRA underground", null, "Group", "JP", localArtistId = 9)),
+                OriginExternalOption.of(OriginModule.ExternalArtistCandidate("musicbrainz", "c", "jun", "BEMANI", "Person", "JP", localArtistId = 1)),
+            ),
+            searching = false,
+            searched = true,
+            working = false,
+            error = null,
             onProviderChange = {},
             onQueryChange = {},
             onPick = {},

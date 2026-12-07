@@ -45,6 +45,7 @@ import hachimiworld.composeapp.generated.resources.origin_gov_action_edit
 import hachimiworld.composeapp.generated.resources.origin_gov_action_edit_artist_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_edit_work_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_link
+import hachimiworld.composeapp.generated.resources.origin_gov_action_link_artist_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_link_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_merge
 import hachimiworld.composeapp.generated.resources.origin_gov_action_merge_artist_desc
@@ -175,7 +176,8 @@ fun OriginReviewScreen(
                     onDismiss = close,
                 )
                 ReviewDialog.LINK -> LinkExternalDialog(
-                    workId = entry.id,
+                    kind = entry.kind,
+                    entryId = entry.id,
                     verified = entry.status == OriginModule.STATUS_VERIFIED,
                     providers = vm.externalProviders,
                     provider = vm.externalProvider,
@@ -355,8 +357,12 @@ private fun ActionList(
         if (entry.status == OriginModule.STATUS_UNVERIFIED) add(
             ActionSpec(Icons.Default.Check, Res.string.origin_gov_action_verify, Res.string.origin_gov_action_verify_desc, true, onVerify)
         )
-        if (isWork) add(
-            ActionSpec(Icons.Default.Link, Res.string.origin_gov_action_link, Res.string.origin_gov_action_link_desc, false, onLink)
+        add(
+            ActionSpec(
+                Icons.Default.Link, Res.string.origin_gov_action_link,
+                if (isWork) Res.string.origin_gov_action_link_desc else Res.string.origin_gov_action_link_artist_desc,
+                false, onLink,
+            )
         )
         add(
             ActionSpec(

@@ -85,6 +85,32 @@ class OriginModule(
     )
 
     /**
+     * An artist found on an external provider. [localArtistId] is set when an artist here already has it.
+     *
+     * @since 261207
+     */
+    @Serializable
+    data class ExternalArtistCandidate(
+        val provider: String,
+        /** Sent back to [linkExternalArtist]. */
+        val externalId: String,
+        val name: String,
+        /** The provider's note telling namesakes apart, such as "BEMANI", or VocaDB's other names. */
+        val disambiguation: String? = null,
+        /** The provider's own kind of artist, such as "Person", "Group" or "Producer". */
+        val artistType: String? = null,
+        /** ISO 3166-1 code, such as "JP". MusicBrainz only. */
+        val country: String? = null,
+        val localArtistId: Long? = null,
+    )
+
+    /** @since 261207 */
+    @Serializable
+    data class ExternalArtistSearchResp(
+        val items: List<ExternalArtistCandidate>,
+    )
+
+    /**
      * One of several works an external entry points at, as a medley recording does. Import it by [externalId].
      *
      * @since 261206
@@ -258,6 +284,14 @@ class OriginModule(
         val externalId: String,
     )
 
+    /** @since 261207 */
+    @Serializable
+    data class ArtistLinkExternalReq(
+        val artistId: Long,
+        val provider: String,
+        val externalId: String,
+    )
+
     /** Search the works already in the origin database. @since 261128 */
     suspend fun searchWorks(q: String, limit: Int = 20, offset: Int = 0): WebResult<WorkSearchResp> =
         client.get("/origin/work/search", SearchReq(q, limit, offset))
@@ -344,6 +378,20 @@ class OriginModule(
      */
     suspend fun linkExternal(workId: Long, provider: String, externalId: String): WebResult<WorkImportResult> =
         client.post("/origin/work/link_external", WorkLinkExternalReq(workId, provider, externalId))
+
+    /** Search artists on an external provider. @since 261207 */
+    suspend fun searchExternalArtists(provider: String, q: String, limit: Int = 10): WebResult<ExternalArtistSearchResp> =
+        client.get("/origin/external/search_artists", ExternalSearchReq(provider, q, limit))
+
+    /**
+     * Contributor only. Adds an external artist's IDs and names to [artistId]; an unverified artist takes the
+     * external name and becomes verified. Fails with [ERROR_EXTERNAL_ID_CONFLICT] when the external artist
+     * belongs to another artist.
+     *
+     * @since 261207
+     */
+    suspend fun linkExternalArtist(artistId: Long, provider: String, externalId: String): WebResult<ArtistDetail> =
+        client.post("/origin/artist/link_external", ArtistLinkExternalReq(artistId, provider, externalId))
 
     companion object {
         /** @since 261204 */

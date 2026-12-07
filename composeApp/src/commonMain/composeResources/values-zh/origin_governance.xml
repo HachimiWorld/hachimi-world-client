@@ -58,6 +58,11 @@
     <string name="origin_gov_linked">已关联</string>
     <string name="origin_gov_link_conflict">这个外部条目已属于另一条原曲，请先将两条原曲合并</string>
     <string name="origin_gov_link_choose_work">这条录音对应多首作品，请从中选择与本条原曲对应的一首</string>
+    <string name="origin_gov_action_link_artist_desc">从 MusicBrainz 或 VocaDB 补上外部 ID、别名和头像</string>
+    <string name="origin_gov_link_artist_hint_unverified">选择与这位艺术家相同的外部条目。这条词条尚未确认，将以外部条目为准：名字改用它的，原名字留作别名。</string>
+    <string name="origin_gov_link_artist_hint_verified">选择与这位艺术家相同的外部条目。这条词条已确认，只补充外部 ID、别名和缺少的头像，名字不变。</string>
+    <string name="origin_gov_link_local_other_artist">已属于另一位艺术家</string>
+    <string name="origin_gov_link_conflict_artist">这个外部条目已属于另一位艺术家，请先将两位艺术家合并</string>
 
     <string name="origin_gov_merge_work_hint">搜索站内已有的同一首原曲，把这条词条并入它。</string>
     <string name="origin_gov_merge_artist_hint">搜索站内已有的同一位艺术家，把这条词条并入它。</string>
