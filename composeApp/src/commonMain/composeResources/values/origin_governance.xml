@@ -58,6 +58,11 @@
     <string name="origin_gov_linked">Linked</string>
     <string name="origin_gov_link_conflict">This external entry belongs to another work. Merge the two works first.</string>
     <string name="origin_gov_link_choose_work">This recording covers several works. Pick the one this entry is.</string>
+    <string name="origin_gov_action_link_artist_desc">Add external IDs, aliases and an avatar from MusicBrainz or VocaDB</string>
+    <string name="origin_gov_link_artist_hint_unverified">Pick the external entry for this same artist. This entry is unverified, so the external one decides its name, and the current name is kept as an alias.</string>
+    <string name="origin_gov_link_artist_hint_verified">Pick the external entry for this same artist. This entry is verified, so only external IDs, aliases and a missing avatar are added. The name stays.</string>
+    <string name="origin_gov_link_local_other_artist">Belongs to another artist</string>
+    <string name="origin_gov_link_conflict_artist">This external entry belongs to another artist. Merge the two artists first.</string>
 
     <string name="origin_gov_merge_work_hint">Search for the same work already on the site and merge this entry into it.</string>
     <string name="origin_gov_merge_artist_hint">Search for the same artist already on the site and merge this entry into it.</string>
