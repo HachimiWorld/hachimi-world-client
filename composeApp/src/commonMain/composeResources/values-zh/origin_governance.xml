@@ -82,4 +82,30 @@
     <string name="origin_gov_search_placeholder">输入名称搜索</string>
     <string name="origin_gov_search_empty">没有找到</string>
     <string name="origin_gov_failed">操作失败：%1$s</string>
+
+    <string name="origin_gov_preview_title">核对外部条目</string>
+    <string name="origin_gov_link_confirm">关联</string>
+    <string name="origin_gov_preview_effect_work_unverified">关联后，标题改为「%1$s」，艺术家改为 %2$s，原标题留作别名。</string>
+    <string name="origin_gov_preview_effect_work_unverified_no_artists">关联后，标题改为「%1$s」，原标题留作别名。这个条目没有可带入的艺术家，现有艺术家保持不变。</string>
+    <string name="origin_gov_preview_effect_work_verified">这条原曲已确认。关联后标题不变，只补充缺少的外部 ID、别名、年份和艺术家。</string>
+    <string name="origin_gov_preview_effect_artist_unverified">关联后，名称改为「%1$s」，原名称留作别名。</string>
+    <string name="origin_gov_preview_effect_artist_verified">这位艺术家已确认。关联后名称不变，只补充外部 ID 和别名。</string>
+    <string name="origin_gov_preview_section_credits">署名</string>
+    <string name="origin_gov_preview_section_facts">信息</string>
+    <string name="origin_gov_preview_section_links">链接</string>
+    <string name="origin_gov_preview_imported">带入</string>
+    <string name="origin_gov_preview_not_imported">不带入</string>
+    <string name="origin_gov_preview_on_site">站内已有</string>
+    <string name="origin_gov_preview_no_credits">未列出艺术家</string>
+    <string name="origin_gov_preview_cover_recording">这条录音是翻唱，其演唱者不会带入。</string>
+    <string name="origin_gov_fact_recording">录音</string>
+    <string name="origin_gov_fact_language">语言</string>
+    <string name="origin_gov_fact_country">国家或地区</string>
+    <string name="origin_gov_fact_area">地区</string>
+    <string name="origin_gov_fact_gender">性别</string>
+    <string name="origin_gov_fact_end_date">结束于</string>
+    <string name="origin_gov_link_kind_entry">条目</string>
+    <string name="origin_gov_link_kind_work">作品</string>
+    <string name="origin_gov_link_kind_recording">录音</string>
+    <string name="origin_gov_link_kind_original">原版条目</string>
 </resources>

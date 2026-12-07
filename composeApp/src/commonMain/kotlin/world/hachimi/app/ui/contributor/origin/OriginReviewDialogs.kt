@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.origin_gov_preview_title
+import hachimiworld.composeapp.generated.resources.origin_gov_link_confirm
 import hachimiworld.composeapp.generated.resources.common_back
 import hachimiworld.composeapp.generated.resources.common_cancel
 import hachimiworld.composeapp.generated.resources.common_close
@@ -75,6 +77,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.model.OriginExternalOption
+import world.hachimi.app.model.OriginExternalPreview
 import world.hachimi.app.model.OriginMergeCandidate
 import world.hachimi.app.model.OriginReviewEntry
 import world.hachimi.app.model.OriginReviewKind
@@ -321,6 +324,10 @@ private fun LabeledField(label: String, field: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Search an external provider, then check the picked entry's details before linking it: picking a result
+ * shows what the provider says about it and what the link will change, with its pages to open.
+ */
 @Composable
 internal fun LinkExternalDialog(
     kind: OriginReviewKind,
@@ -332,75 +339,145 @@ internal fun LinkExternalDialog(
     candidates: List<OriginExternalOption>,
     searching: Boolean,
     searched: Boolean,
+    previewing: OriginExternalOption?,
+    preview: OriginExternalPreview?,
+    previewLoading: Boolean,
     working: Boolean,
     error: String?,
     onProviderChange: (String) -> Unit,
     onQueryChange: (String) -> Unit,
-    onPick: (OriginExternalOption) -> Unit,
+    onOpenPreview: (OriginExternalOption) -> Unit,
+    onClosePreview: () -> Unit,
+    onLink: (OriginExternalOption) -> Unit,
+    onOpenUrl: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.origin_gov_action_link)) },
+        title = {
+            Text(stringResource(if (previewing != null) Res.string.origin_gov_preview_title else Res.string.origin_gov_action_link))
+        },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
+            if (previewing != null) {
+                AccentButton(
+                    onClick = { onLink(previewing) },
+                    enabled = preview != null && preview.localId == null && !working && !previewLoading,
+                ) {
+                    Text(stringResource(Res.string.origin_gov_link_confirm))
+                }
+            } else {
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
+            }
+        },
+        dismissButton = if (previewing == null) null else {
+            { TextButton(onClick = onClosePreview, enabled = !working) { Text(stringResource(Res.string.common_back)) } }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Hint(
-                    stringResource(
-                        when (kind) {
-                            OriginReviewKind.WORK ->
-                                if (verified) Res.string.origin_gov_link_hint_verified else Res.string.origin_gov_link_hint_unverified
-                            OriginReviewKind.ARTIST ->
-                                if (verified) Res.string.origin_gov_link_artist_hint_verified else Res.string.origin_gov_link_artist_hint_unverified
-                        }
-                    )
-                )
-                if (providers.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        providers.forEach {
-                            ToggleButton(selected = it == provider, onClick = { onProviderChange(it) }) {
-                                Text(
-                                    text = providerLabel(it),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                        }
-                    }
-                }
-                SearchField(query, onQueryChange)
-                AnimatedVisibility(searching || working) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = HachimiTheme.colorScheme.primary)
-                }
-                ErrorText(error)
-                ResultList(empty = candidates.isEmpty() && searched && !searching) {
-                    candidates.forEach { candidate ->
-                        ResultRow(
-                            title = candidate.title,
-                            subtitle = candidate.subtitle,
-                            note = candidate.note,
-                            trailing = candidate.trailing,
-                            badge = when (candidate.localId) {
-                                null -> null
-                                entryId -> stringResource(Res.string.origin_gov_link_local_self)
-                                else -> stringResource(
-                                    if (kind == OriginReviewKind.ARTIST) Res.string.origin_gov_link_local_other_artist
-                                    else Res.string.origin_gov_link_local_other
-                                )
-                            },
-                            enabled = !working && candidate.localId != entryId,
-                            onClick = { onPick(candidate) },
+            AnimatedContent(previewing, transitionSpec = { loadStateTransition() }) { picked ->
+                if (picked != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ExternalPreviewContent(
+                            kind = kind,
+                            entryId = entryId,
+                            verified = verified,
+                            option = picked,
+                            preview = preview,
+                            loading = previewLoading || working,
+                            error = error,
+                            onOpenUrl = onOpenUrl,
                         )
                     }
+                } else {
+                    LinkSearchContent(
+                        kind = kind,
+                        entryId = entryId,
+                        verified = verified,
+                        providers = providers,
+                        provider = provider,
+                        query = query,
+                        candidates = candidates,
+                        searching = searching,
+                        searched = searched,
+                        error = error,
+                        onProviderChange = onProviderChange,
+                        onQueryChange = onQueryChange,
+                        onPick = onOpenPreview,
+                    )
                 }
             }
         },
     )
+}
+
+@Composable
+private fun LinkSearchContent(
+    kind: OriginReviewKind,
+    entryId: Long,
+    verified: Boolean,
+    providers: List<String>,
+    provider: String?,
+    query: String,
+    candidates: List<OriginExternalOption>,
+    searching: Boolean,
+    searched: Boolean,
+    error: String?,
+    onProviderChange: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onPick: (OriginExternalOption) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Hint(
+            stringResource(
+                when (kind) {
+                    OriginReviewKind.WORK ->
+                        if (verified) Res.string.origin_gov_link_hint_verified else Res.string.origin_gov_link_hint_unverified
+                    OriginReviewKind.ARTIST ->
+                        if (verified) Res.string.origin_gov_link_artist_hint_verified else Res.string.origin_gov_link_artist_hint_unverified
+                }
+            )
+        )
+        if (providers.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                providers.forEach {
+                    ToggleButton(selected = it == provider, onClick = { onProviderChange(it) }) {
+                        Text(
+                            text = providerLabel(it),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
+        SearchField(query, onQueryChange)
+        AnimatedVisibility(searching) {
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = HachimiTheme.colorScheme.primary)
+        }
+        ErrorText(error)
+        ResultList(empty = candidates.isEmpty() && searched && !searching) {
+            candidates.forEach { candidate ->
+                ResultRow(
+                    title = candidate.title,
+                    subtitle = candidate.subtitle,
+                    note = candidate.note,
+                    trailing = candidate.trailing,
+                    badge = when (candidate.localId) {
+                        null -> null
+                        entryId -> stringResource(Res.string.origin_gov_link_local_self)
+                        else -> stringResource(
+                            if (kind == OriginReviewKind.ARTIST) Res.string.origin_gov_link_local_other_artist
+                            else Res.string.origin_gov_link_local_other
+                        )
+                    },
+                    enabled = candidate.localId != entryId,
+                    onClick = { onPick(candidate) },
+                )
+            }
+        }
+    }
 }
 
 /** Search for a target, then confirm in the same dialog. */
@@ -647,11 +724,17 @@ private fun PreviewLinkExternalDialog() {
             ),
             searching = false,
             searched = true,
+            previewing = null,
+            preview = null,
+            previewLoading = false,
             working = false,
             error = "This external entry belongs to another work. Merge the two works first.",
             onProviderChange = {},
             onQueryChange = {},
-            onPick = {},
+            onOpenPreview = {},
+            onClosePreview = {},
+            onLink = {},
+            onOpenUrl = {},
             onDismiss = {},
         )
     }
@@ -675,11 +758,17 @@ private fun PreviewLinkExternalArtistDialog() {
             ),
             searching = false,
             searched = true,
+            previewing = null,
+            preview = null,
+            previewLoading = false,
             working = false,
             error = null,
             onProviderChange = {},
             onQueryChange = {},
-            onPick = {},
+            onOpenPreview = {},
+            onClosePreview = {},
+            onLink = {},
+            onOpenUrl = {},
             onDismiss = {},
         )
     }

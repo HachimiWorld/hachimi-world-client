@@ -82,4 +82,30 @@
     <string name="origin_gov_search_placeholder">Search by name</string>
     <string name="origin_gov_search_empty">Nothing found</string>
     <string name="origin_gov_failed">Failed: %1$s</string>
+
+    <string name="origin_gov_preview_title">Check the entry</string>
+    <string name="origin_gov_link_confirm">Link</string>
+    <string name="origin_gov_preview_effect_work_unverified">Once linked, the title becomes “%1$s” and the artists become %2$s. The current title stays as an alias.</string>
+    <string name="origin_gov_preview_effect_work_unverified_no_artists">Once linked, the title becomes “%1$s” and the current title stays as an alias. This entry brings no artists, so the current ones stay.</string>
+    <string name="origin_gov_preview_effect_work_verified">This work is verified. Its title stays; only missing external IDs, aliases, year and artists are added.</string>
+    <string name="origin_gov_preview_effect_artist_unverified">Once linked, the name becomes “%1$s” and the current name stays as an alias.</string>
+    <string name="origin_gov_preview_effect_artist_verified">This artist is verified. The name stays; only external IDs and aliases are added.</string>
+    <string name="origin_gov_preview_section_credits">Credits</string>
+    <string name="origin_gov_preview_section_facts">Details</string>
+    <string name="origin_gov_preview_section_links">Links</string>
+    <string name="origin_gov_preview_imported">Added</string>
+    <string name="origin_gov_preview_not_imported">Not added</string>
+    <string name="origin_gov_preview_on_site">On the site</string>
+    <string name="origin_gov_preview_no_credits">No artists listed</string>
+    <string name="origin_gov_preview_cover_recording">This recording is a cover, so its performers aren’t added.</string>
+    <string name="origin_gov_fact_recording">Recording</string>
+    <string name="origin_gov_fact_language">Language</string>
+    <string name="origin_gov_fact_country">Country</string>
+    <string name="origin_gov_fact_area">Area</string>
+    <string name="origin_gov_fact_gender">Gender</string>
+    <string name="origin_gov_fact_end_date">Ended</string>
+    <string name="origin_gov_link_kind_entry">entry</string>
+    <string name="origin_gov_link_kind_work">work</string>
+    <string name="origin_gov_link_kind_recording">recording</string>
+    <string name="origin_gov_link_kind_original">original</string>
 </resources>
