@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">@string/app_name_base</string>
     <string name="app_name_base">基米天堂</string>
+    <string name="app_name_beta">基米天堂 Beta</string>
     <string name="app_name_dev">基米天堂 Dev</string>
     <string name="media_like">点赞</string>
     <string name="media_unlike">取消点赞</string>
