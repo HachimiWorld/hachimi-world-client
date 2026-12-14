@@ -1,5 +1,5 @@
 name: Publish Artifact
-description: Renames, uploads artifact, uploads to S3, and sends publish webhook
+description: Renames, uploads artifact, uploads to S3/R2, and optionally sends publish webhook
 
 inputs:
   source_dir:
@@ -11,6 +11,10 @@ inputs:
   file_extension:
     required: true
     description: 'File extension for the renamed artifact, e.g. .dmg'
+  file_prefix:
+    required: false
+    default: ''
+    description: 'Optional filename prefix after hachimi-world-, e.g. beta- or preview-feat-radio-'
   file_suffix:
     required: false
     default: ''
@@ -20,7 +24,7 @@ inputs:
     description: 'S3 destination path, e.g. distribution/ios/'
   variant:
     required: true
-    description: 'Release variant, e.g. release-ios'
+    description: 'Release variant, e.g. release-ios or beta-ios'
   artifact_name:
     required: true
     description: 'Name for the uploaded GitHub Actions artifact'
@@ -30,9 +34,14 @@ inputs:
   version_code:
     required: true
     description: 'Version code from get-version-info'
+  publish_version:
+    required: false
+    default: 'true'
+    description: 'Whether to notify the backend /version/publish endpoint (false for preview builds)'
   changelog:
-    required: true
-    description: 'Release notes of this version, from changelogs/<version>.md'
+    required: false
+    default: ''
+    description: 'Release notes of this version, required when publish_version is true'
   s3_endpoint:
     required: true
   s3_key_id:
@@ -44,19 +53,34 @@ inputs:
   s3_domain:
     required: true
   publish_version_token:
-    required: true
+    required: false
+    default: ''
   publish_version_url:
-    required: true
+    required: false
+    default: ''
+
+outputs:
+  file_name:
+    description: 'Final renamed artifact filename'
+    value: ${{ steps.rename.outputs.file_name }}
+  download_url:
+    description: 'Public HTTPS download URL on S3/R2'
+    value: ${{ steps.upload_s3.outputs.download_url }}
+  sha256:
+    description: 'Lowercase hex SHA-256 of the package'
+    value: ${{ steps.metadata.outputs.sha256 }}
 
 runs:
   using: composite
   steps:
     - name: Rename output
+      id: rename
       shell: bash
       working-directory: ${{ inputs.source_dir }}
       run: |
-        FILE_NAME="hachimi-world-${{ inputs.version_name }}-${{ inputs.version_code }}${{ inputs.file_suffix }}${{ inputs.file_extension }}"
+        FILE_NAME="hachimi-world-${{ inputs.file_prefix }}${{ inputs.version_name }}-${{ inputs.version_code }}${{ inputs.file_suffix }}${{ inputs.file_extension }}"
         echo "FILE_NAME=$FILE_NAME" >> "$GITHUB_ENV"
+        echo "file_name=$FILE_NAME" >> "$GITHUB_OUTPUT"
         if [ ! -f "$FILE_NAME" ]; then
           mv ${{ inputs.file_pattern }} "$FILE_NAME"
         fi
@@ -68,9 +92,27 @@ runs:
         path: ${{ inputs.source_dir }}/${{ env.FILE_NAME }}
         compression-level: 0
 
+    - name: Compute package metadata
+      id: metadata
+      shell: bash
+      run: |
+        # Package metadata for in-app updates (resume + integrity check).
+        # macOS runners may lack sha256sum, so fall back to shasum.
+        PACKAGE_FILE="${{ inputs.source_dir }}/${FILE_NAME}"
+        PACKAGE_SIZE=$(wc -c < "$PACKAGE_FILE" | tr -d ' ')
+        if command -v sha256sum > /dev/null; then
+          PACKAGE_SHA256=$(sha256sum "$PACKAGE_FILE" | cut -d ' ' -f 1)
+        else
+          PACKAGE_SHA256=$(shasum -a 256 "$PACKAGE_FILE" | cut -d ' ' -f 1)
+        fi
+        echo "Package size: $PACKAGE_SIZE, sha256: $PACKAGE_SHA256"
+        echo "size=$PACKAGE_SIZE" >> "$GITHUB_OUTPUT"
+        echo "sha256=$PACKAGE_SHA256" >> "$GITHUB_OUTPUT"
+
     # The bucket is on Cloudflare R2. The AWS CLI is preinstalled on every GitHub-hosted runner.
     # R2 has no object ACLs: the files are public through the bucket's own settings.
     - name: Upload to S3
+      id: upload_s3
       shell: bash
       env:
         AWS_ACCESS_KEY_ID: ${{ inputs.s3_key_id }}
@@ -82,32 +124,28 @@ runs:
         S3_ENDPOINT: ${{ inputs.s3_endpoint }}
         S3_BUCKET: ${{ inputs.s3_bucket }}
         S3_DESTINATION: ${{ inputs.s3_destination }}
+        S3_DOMAIN: ${{ inputs.s3_domain }}
       run: |
         # The old action accepted an endpoint without a scheme; the CLI does not
         if [[ "$S3_ENDPOINT" != *://* ]]; then S3_ENDPOINT="https://$S3_ENDPOINT"; fi
         aws s3 cp "${{ inputs.source_dir }}/${FILE_NAME}" "s3://${S3_BUCKET}/${S3_DESTINATION}${FILE_NAME}" \
           --endpoint-url "$S3_ENDPOINT" \
           --no-progress
+        DOWNLOAD_URL="https://${S3_DOMAIN}/${S3_DESTINATION}${FILE_NAME}"
+        echo "Download URL: $DOWNLOAD_URL"
+        echo "download_url=$DOWNLOAD_URL" >> "$GITHUB_OUTPUT"
 
     - name: Send publish request
+      if: ${{ inputs.publish_version == 'true' }}
       shell: bash
       env:
         CHANGELOG: ${{ inputs.changelog }}
+        DOWNLOAD_URL: ${{ steps.upload_s3.outputs.download_url }}
+        PACKAGE_SIZE: ${{ steps.metadata.outputs.size }}
+        PACKAGE_SHA256: ${{ steps.metadata.outputs.sha256 }}
       run: |
-        # UTF-8 CL
+        # UTF-8 LF
         printf '%s' "$CHANGELOG" | tr -d '\r' > changelog.txt
-        DOWNLOAD_URL="https://${{ inputs.s3_domain }}/${{ inputs.s3_destination }}${FILE_NAME}"
-
-        # Package metadata for in-app updates (resume + integrity check).
-        # macOS runners may lack sha256sum, so fall back to shasum.
-        PACKAGE_FILE="${{ inputs.source_dir }}/${FILE_NAME}"
-        PACKAGE_SIZE=$(wc -c < "$PACKAGE_FILE" | tr -d ' ')
-        if command -v sha256sum > /dev/null; then
-          PACKAGE_SHA256=$(sha256sum "$PACKAGE_FILE" | cut -d ' ' -f 1)
-        else
-          PACKAGE_SHA256=$(shasum -a 256 "$PACKAGE_FILE" | cut -d ' ' -f 1)
-        fi
-        echo "Package size: $PACKAGE_SIZE, sha256: $PACKAGE_SHA256"
 
         # Maybe UTF-8 CRLF now
         JSON_DATA=$(jq -n -r \
@@ -119,13 +157,13 @@ runs:
           --arg sha256 "$PACKAGE_SHA256" \
           --rawfile changelog changelog.txt \
           '{ version_name: $name, version_number: $code, url: $url, changelog: $changelog, variant: $variant, size: $size, sha256: $sha256, release_time: (now | todateiso8601) }')
-        
-        # Write as UTF-8 CL to request_body.bin
+
+        # Write as UTF-8 LF to request_body.bin
         printf '%s' "$JSON_DATA" | tr -d '\r' > request_body.bin
-        echo "Sending publish request"
+        echo "Sending publish request for variant ${{ inputs.variant }}"
 
         # On windows runner, the request body might be converted to GBK or ASCII or whatever.
-        # Use --data-binary @request_body.bin to avoid charset conversation
+        # Use --data-binary @request_body.bin to avoid charset conversion
         curl --fail -X POST \
           -H "Content-Type: application/json" \
           -H "Authorization: Bearer ${{ inputs.publish_version_token }}" \

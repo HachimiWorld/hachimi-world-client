@@ -12,20 +12,26 @@ plugins {
     alias(libs.plugins.baselineprofile) apply false
 }
 
-val gitVersionCode = providers.exec {
-    commandLine("git", "rev-list", "--count", "--first-parent", "HEAD")
-}.standardOutput.asText.map {
-    it.trim().toInt()
-}
+val gitVersionCode: Provider<Int> = providers.gradleProperty("app.versionCode")
+    .map { it.trim() }
+    .filter { it.isNotEmpty() }
+    .map { it.toInt() }
+    .orElse(
+        providers.exec {
+            commandLine("git", "rev-list", "--count", "--first-parent", "HEAD")
+        }.standardOutput.asText.map {
+            it.trim().toInt()
+        }
+    )
 
 // git describe --tags --match "v[0-9]*"
-val gitVersionName = providers.exec {
+val gitVersionName: Provider<String> = providers.exec {
     commandLine("git", "describe", "--tags", "--match", "v[0-9]*")
 }.standardOutput.asText.map {
     it.trim().trimStart('v') // Remove prefix 'vx.x.x'
 }
 
-val gitVersionNameShort = gitVersionName.map { it.substringBefore("-") }
+val gitVersionNameShort: Provider<String> = gitVersionName.map { it.substringBefore("-") }
 
 extra["gitVersionCode"] = gitVersionCode
 extra["gitVersionName"] = gitVersionName

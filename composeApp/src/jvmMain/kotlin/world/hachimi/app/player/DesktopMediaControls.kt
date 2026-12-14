@@ -67,7 +67,11 @@ class DesktopMediaControls(
     fun initialize() {
         if (controls != null) return
         controls = try {
-            MediaControls(displayName = BuildKonfig.APP_NAME, dbusName = "hachimi_world", listener = Listener())
+            val dbusName = when (BuildKonfig.BUILD_TYPE) {
+                "release" -> "hachimi_world"
+                else -> "hachimi_world_${BuildKonfig.BUILD_TYPE}"
+            }
+            MediaControls(displayName = BuildKonfig.APP_NAME, dbusName = dbusName, listener = Listener())
         } catch (e: Throwable) {
             Logger.e(TAG, "Failed to initialize system media controls", e)
             return
