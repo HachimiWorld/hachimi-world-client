@@ -1,5 +1,11 @@
 name: Get Version Info
-description: Runs printVersions and exports VERSION_NAME and VERSION_CODE
+description: Runs printVersions and exports VERSION_NAME, VERSION_CODE, and VERSION_NAME_SHORT
+
+inputs:
+  version_code_override:
+    required: false
+    default: ''
+    description: 'Optional integer override for app.versionCode (used by preview builds)'
 
 outputs:
   VERSION_NAME:
@@ -8,6 +14,9 @@ outputs:
   VERSION_CODE:
     description: 'Numeric version code'
     value: ${{ steps.versions.outputs.VERSION_CODE }}
+  VERSION_NAME_SHORT:
+    description: 'Short semver without suffix (e.g. 1.9.1)'
+    value: ${{ steps.versions.outputs.VERSION_NAME_SHORT }}
 
 runs:
   using: composite
@@ -15,9 +24,17 @@ runs:
     - name: Get versions
       id: versions
       shell: bash
+      env:
+        VERSION_CODE_OVERRIDE: ${{ inputs.version_code_override }}
       run: |
-        VERSIONS=$(./gradlew printVersions --quiet)
+        ARGS=()
+        if [ -n "$VERSION_CODE_OVERRIDE" ]; then
+          ARGS+=("-Papp.versionCode=${VERSION_CODE_OVERRIDE}")
+        fi
+        VERSIONS=$(./gradlew printVersions --quiet "${ARGS[@]}")
         VERSION_NAME=$(echo "$VERSIONS" | awk '{print $1}')
         VERSION_CODE=$(echo "$VERSIONS" | awk '{print $2}')
+        VERSION_NAME_SHORT=$(echo "$VERSIONS" | awk '{print $3}')
         echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_OUTPUT"
         echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+        echo "VERSION_NAME_SHORT=$VERSION_NAME_SHORT" >> "$GITHUB_OUTPUT"

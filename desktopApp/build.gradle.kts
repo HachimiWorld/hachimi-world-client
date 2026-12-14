@@ -169,10 +169,44 @@ compose.desktop {
                     iconFile.set(rootProject.file("icons/icon.png"))
                 }
             }
+            "beta" -> nativeDistributions {
+                appResourcesRootDir.set(rustAppResourcesDir)
+                targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+                packageName = "Hachimi World Beta"
+                vendor = "Hachimi World, NPO"
+                copyright = "© 2025 Hachimi World Open Source Project"
+                packageVersion = gitVersionNameShort.get()
+
+                modules("jdk.unsupported", "java.naming")
+
+                windows {
+                    upgradeUuid = "D4B7E912-6F3A-4C81-9E52-3A7B1C8D4F09"
+                    packageVersion = windowsInstallerVersion
+                    perUserInstall = true
+                    dirChooser = false
+                    shortcut = true
+                    menu = true
+                    iconFile.set(rootProject.file("icons/icon.ico"))
+                }
+                macOS {
+                    appCategory = "public.app-category.entertainment"
+                    packageName = "基米天堂 Beta"
+                    dockName = "基米天堂 Beta"
+                    bundleID = "world.hachimi.app.beta"
+                    packageBuildVersion = macBuildVersion
+                    iconFile.set(rootProject.file("icons/icon.icns"))
+                }
+                linux {
+                    packageName = "hachimi-world-beta" // Linux does not support Chinese characters
+                    iconFile.set(rootProject.file("icons/icon.png"))
+                }
+            }
             else -> nativeDistributions {
                 appResourcesRootDir.set(rustAppResourcesDir)
-                targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Deb)
+                targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
                 packageName = "Hachimi World Dev"
+                vendor = "Hachimi World, NPO"
+                copyright = "© 2025 Hachimi World Open Source Project"
                 packageVersion = gitVersionNameShort.get()
                 modules("jdk.unsupported", "java.naming")
 
@@ -187,6 +221,7 @@ compose.desktop {
                 }
                 macOS {
                     packageName = "基米天堂 Dev"
+                    dockName = "基米天堂 Dev"
                     bundleID = "world.hachimi.app.dev"
                     packageBuildVersion = macBuildVersion
                     appCategory = "public.app-category.entertainment"
