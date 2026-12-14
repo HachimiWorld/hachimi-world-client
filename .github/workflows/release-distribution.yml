@@ -1,93 +1,369 @@
 name: Release Distributions
-# Push a vx.y.z tag to release that commit
+# Triggered manually via workflow_dispatch (GitHub UI or `gh workflow run`).
+# Pick any branch or tag under "Use workflow from", choose channel (preview / beta / release),
+# API env (auto / prod / dev), and toggle all_native or individual platforms (including Web).
 on:
-  push:
-    tags: [ 'v[0-9]*' ]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release channel (preview: R2 link only; beta: beta-* updater + side-by-side app; release: production tag)'
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - beta
+          - release
+      api_env:
+        description: 'Backend API environment (auto: prod for release/beta, dev for preview)'
+        required: true
+        type: choice
+        default: auto
+        options:
+          - auto
+          - prod
+          - dev
+      all_native:
+        description: 'Build all 5 native platforms (Android, iOS, macOS, Windows, Linux)'
+        required: false
+        type: boolean
+        default: false
+      android:
+        description: 'Build Android (APK)'
+        required: false
+        type: boolean
+        default: false
+      ios:
+        description: 'Build iOS (unsigned IPA)'
+        required: false
+        type: boolean
+        default: false
+      macos:
+        description: 'Build macOS (DMG)'
+        required: false
+        type: boolean
+        default: false
+      windows:
+        description: 'Build Windows (MSI)'
+        required: false
+        type: boolean
+        default: false
+      linux:
+        description: 'Build Linux (DEB)'
+        required: false
+        type: boolean
+        default: false
+      web:
+        description: 'Deploy Web (Cloudflare Pages)'
+        required: false
+        type: boolean
+        default: false
+      changelog:
+        description: 'Optional release notes override (used for beta without changelogs/<ver>.md, or preview summary)'
+        required: false
+        type: string
+        default: ''
+
 concurrency:
-  group: release-distributions
+  # Each manual dispatch gets its own group so concurrent single-platform or branch builds never cancel each other.
+  group: release-distributions-${{ inputs.channel }}-${{ github.ref_name }}-${{ github.run_id }}
   cancel-in-progress: true
+
 jobs:
-  # Check the tag and read this version's notes from changelogs/<version>.md
-  # before anything is built, so a bad release fails fast.
-  changelog:
+  # Resolve channel, platform toggles, versioning, and release notes before any heavy build starts.
+  prepare:
     runs-on: ubuntu-latest
     outputs:
-      changelog: ${{ steps.read.outputs.changelog }}
+      channel: ${{ steps.resolve.outputs.channel }}
+      flavor: ${{ steps.resolve.outputs.flavor }}
+      api_env: ${{ steps.resolve.outputs.api_env }}
+      publish_version: ${{ steps.resolve.outputs.publish_version }}
+      create_github_release: ${{ steps.resolve.outputs.create_github_release }}
+      is_prerelease: ${{ steps.resolve.outputs.is_prerelease }}
+      version_code_override: ${{ steps.resolve.outputs.version_code_override }}
+      file_prefix: ${{ steps.resolve.outputs.file_prefix }}
+      s3_prefix: ${{ steps.resolve.outputs.s3_prefix }}
+      android_build_type: ${{ steps.resolve.outputs.android_build_type }}
+      android_apk_dir: ${{ steps.resolve.outputs.android_apk_dir }}
+      ios_bundle_id: ${{ steps.resolve.outputs.ios_bundle_id }}
+      ios_display_name: ${{ steps.resolve.outputs.ios_display_name }}
+      web_branch: ${{ steps.resolve.outputs.web_branch }}
+      run_android: ${{ steps.resolve.outputs.run_android }}
+      run_ios: ${{ steps.resolve.outputs.run_ios }}
+      run_macos: ${{ steps.resolve.outputs.run_macos }}
+      run_windows: ${{ steps.resolve.outputs.run_windows }}
+      run_linux: ${{ steps.resolve.outputs.run_linux }}
+      run_web: ${{ steps.resolve.outputs.run_web }}
+      changelog: ${{ steps.resolve.outputs.changelog }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # The version code is the first-parent commit count, which is larger on dev
-      # than on main. A tag on main would publish a smaller code than the last
-      # release, and apps would not offer the update.
-      - name: Check the tag is on dev
+
+      - name: Resolve release plan
+        id: resolve
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_API_ENV: ${{ inputs.api_env }}
+          INPUT_ALL_NATIVE: ${{ inputs.all_native }}
+          INPUT_ANDROID: ${{ inputs.android }}
+          INPUT_IOS: ${{ inputs.ios }}
+          INPUT_MACOS: ${{ inputs.macos }}
+          INPUT_WINDOWS: ${{ inputs.windows }}
+          INPUT_LINUX: ${{ inputs.linux }}
+          INPUT_WEB: ${{ inputs.web }}
+          INPUT_CHANGELOG: ${{ inputs.changelog }}
         run: |
-          if ! git merge-base --is-ancestor HEAD origin/dev; then
-            echo "::error::$GITHUB_REF_NAME is not on dev. Tag a commit on dev."
+          set -euo pipefail
+
+          CHANNEL="$INPUT_CHANNEL"
+          if [ "$INPUT_API_ENV" = "auto" ]; then
+            if [ "$CHANNEL" = "preview" ]; then
+              API_ENV="dev"
+            else
+              API_ENV="prod"
+            fi
+          else
+            API_ENV="$INPUT_API_ENV"
+          fi
+
+          if [ "${INPUT_ALL_NATIVE:-false}" = "true" ]; then
+            RUN_ANDROID="true"
+            RUN_IOS="true"
+            RUN_MACOS="true"
+            RUN_WINDOWS="true"
+            RUN_LINUX="true"
+          else
+            RUN_ANDROID="${INPUT_ANDROID:-false}"
+            RUN_IOS="${INPUT_IOS:-false}"
+            RUN_MACOS="${INPUT_MACOS:-false}"
+            RUN_WINDOWS="${INPUT_WINDOWS:-false}"
+            RUN_LINUX="${INPUT_LINUX:-false}"
+          fi
+          RUN_WEB="${INPUT_WEB:-false}"
+
+          if [ "$RUN_ANDROID" != "true" ] && [ "$RUN_IOS" != "true" ] && \
+             [ "$RUN_MACOS" != "true" ] && [ "$RUN_WINDOWS" != "true" ] && \
+             [ "$RUN_LINUX" != "true" ] && [ "$RUN_WEB" != "true" ]; then
+            echo "::error::Select at least one platform to build."
             exit 1
           fi
-      - name: Read changelog
-        id: read
-        run: |
-          FILE="changelogs/${GITHUB_REF_NAME#v}.md"
-          if [ ! -s "$FILE" ]; then
-            echo "::error::$FILE is missing or empty. Add the release notes of $GITHUB_REF_NAME there."
-            exit 1
+
+          HAS_NATIVE="false"
+          if [ "$RUN_ANDROID" = "true" ] || [ "$RUN_IOS" = "true" ] || \
+             [ "$RUN_MACOS" = "true" ] || [ "$RUN_WINDOWS" = "true" ] || \
+             [ "$RUN_LINUX" = "true" ]; then
+            HAS_NATIVE="true"
           fi
-          echo "Changelog of $GITHUB_REF_NAME, from $FILE:"
-          cat "$FILE"
+
+          BRANCH_SLUG=$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-40 | sed -E 's/-+$//')
+          if [ -z "$BRANCH_SLUG" ]; then
+            BRANCH_SLUG="ref"
+          fi
+
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          COMMIT_SUBJECT=$(git log -1 --pretty=%s)
+
+          case "$CHANNEL" in
+            release)
+              if [ "$REF_TYPE" != "tag" ] || [[ "$REF_NAME" != v[0-9]* ]]; then
+                echo "::error::The release channel requires a v* tag. Pick a v* tag under 'Use workflow from', or use beta/preview for branch builds."
+                exit 1
+              fi
+              # The version code is the first-parent commit count, which is larger on dev
+              # than on main. A tag on main would publish a smaller code than the last
+              # release, and apps would not offer the update.
+              if ! git merge-base --is-ancestor HEAD origin/dev; then
+                echo "::error::$REF_NAME is not on dev. Tag a commit on dev."
+                exit 1
+              fi
+              FLAVOR="release"
+              PUBLISH_VERSION="true"
+              CREATE_GITHUB_RELEASE="$HAS_NATIVE"
+              IS_PRERELEASE="false"
+              if [[ "$REF_NAME" == *-* ]]; then IS_PRERELEASE="true"; fi
+              VERSION_CODE_OVERRIDE=""
+              FILE_PREFIX=""
+              S3_PREFIX="distribution/"
+              ANDROID_BUILD_TYPE="Release"
+              ANDROID_APK_DIR="release"
+              IOS_BUNDLE_ID="world.hachimi.app"
+              IOS_DISPLAY_NAME="基米天堂"
+              WEB_BRANCH="main"
+
+              if [ -n "$INPUT_CHANGELOG" ]; then
+                CHANGELOG="$INPUT_CHANGELOG"
+              else
+                FILE="changelogs/${REF_NAME#v}.md"
+                if [ ! -s "$FILE" ]; then
+                  echo "::error::$FILE is missing or empty. Add the release notes of $REF_NAME there."
+                  exit 1
+                fi
+                CHANGELOG=$(cat "$FILE")
+              fi
+              ;;
+
+            beta)
+              if ! git merge-base --is-ancestor HEAD origin/dev; then
+                echo "::warning::$REF_NAME is not an ancestor of origin/dev; its versionCode may be lower than previous beta builds."
+              fi
+              FLAVOR="beta"
+              PUBLISH_VERSION="true"
+              if [ "$REF_TYPE" = "tag" ] && [[ "$REF_NAME" == v[0-9]* ]] && [ "$HAS_NATIVE" = "true" ]; then
+                CREATE_GITHUB_RELEASE="true"
+              else
+                CREATE_GITHUB_RELEASE="false"
+              fi
+              IS_PRERELEASE="true"
+              VERSION_CODE_OVERRIDE=""
+              FILE_PREFIX="beta-"
+              S3_PREFIX="distribution/beta/"
+              ANDROID_BUILD_TYPE="Beta"
+              ANDROID_APK_DIR="beta"
+              IOS_BUNDLE_ID="world.hachimi.app.beta"
+              IOS_DISPLAY_NAME="基米天堂 Beta"
+              WEB_BRANCH="beta"
+
+              if [ -n "$INPUT_CHANGELOG" ]; then
+                CHANGELOG="$INPUT_CHANGELOG"
+              elif [ "$REF_TYPE" = "tag" ] && [ -s "changelogs/${REF_NAME#v}.md" ]; then
+                CHANGELOG=$(cat "changelogs/${REF_NAME#v}.md")
+              elif [ -s "changelogs/unreleased.md" ]; then
+                CHANGELOG=$(cat "changelogs/unreleased.md")
+              else
+                CHANGELOG="Beta build from ${REF_NAME} (${SHORT_SHA}): ${COMMIT_SUBJECT}"
+              fi
+              ;;
+
+            preview)
+              FLAVOR="dev"
+              PUBLISH_VERSION="false"
+              CREATE_GITHUB_RELEASE="false"
+              IS_PRERELEASE="true"
+              # Strictly monotonic across branches/runs while staying below MSI's 65535 build-number ceiling.
+              VERSION_CODE_OVERRIDE="$((10000 + RUN_NUMBER))"
+              FILE_PREFIX="preview-${BRANCH_SLUG}-"
+              S3_PREFIX="distribution/preview/${BRANCH_SLUG}/run-${RUN_ID}/"
+              ANDROID_BUILD_TYPE="Preview"
+              ANDROID_APK_DIR="preview"
+              IOS_BUNDLE_ID="world.hachimi.app.dev"
+              IOS_DISPLAY_NAME="基米天堂 Dev"
+              WEB_BRANCH="$BRANCH_SLUG"
+
+              if [ -n "$INPUT_CHANGELOG" ]; then
+                CHANGELOG="$INPUT_CHANGELOG"
+              else
+                CHANGELOG="Preview build from ${REF_NAME} (${SHORT_SHA}): ${COMMIT_SUBJECT}"
+              fi
+              ;;
+
+            *)
+              echo "::error::Unknown channel: $CHANNEL"
+              exit 1
+              ;;
+          esac
+
+          echo "Release plan: channel=${CHANNEL} flavor=${FLAVOR} api_env=${API_ENV} ref=${REF_NAME} (${REF_TYPE}) publish_version=${PUBLISH_VERSION} github_release=${CREATE_GITHUB_RELEASE}"
+          echo "Targets: android=${RUN_ANDROID} ios=${RUN_IOS} macos=${RUN_MACOS} windows=${RUN_WINDOWS} linux=${RUN_LINUX} web=${RUN_WEB}"
+          echo "Changelog:"
+          printf '%s\n' "$CHANGELOG"
+
           {
+            echo "channel=$CHANNEL"
+            echo "flavor=$FLAVOR"
+            echo "api_env=$API_ENV"
+            echo "publish_version=$PUBLISH_VERSION"
+            echo "create_github_release=$CREATE_GITHUB_RELEASE"
+            echo "is_prerelease=$IS_PRERELEASE"
+            echo "version_code_override=$VERSION_CODE_OVERRIDE"
+            echo "file_prefix=$FILE_PREFIX"
+            echo "s3_prefix=$S3_PREFIX"
+            echo "android_build_type=$ANDROID_BUILD_TYPE"
+            echo "android_apk_dir=$ANDROID_APK_DIR"
+            echo "ios_bundle_id=$IOS_BUNDLE_ID"
+            echo "ios_display_name=$IOS_DISPLAY_NAME"
+            echo "web_branch=$WEB_BRANCH"
+            echo "run_android=$RUN_ANDROID"
+            echo "run_ios=$RUN_IOS"
+            echo "run_macos=$RUN_MACOS"
+            echo "run_windows=$RUN_WINDOWS"
+            echo "run_linux=$RUN_LINUX"
+            echo "run_web=$RUN_WEB"
             echo "changelog<<CHANGELOG_EOF"
-            # $(...) drops trailing newlines, so the delimiter always starts its own line
-            printf '%s\n' "$(cat "$FILE")"
+            printf '%s\n' "$CHANGELOG"
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
   build-ios:
-    needs: changelog
+    needs: prepare
+    if: ${{ needs.prepare.outputs.run_ios == 'true' }}
     runs-on: macos-26
+    outputs:
+      download_url: ${{ steps.publish.outputs.download_url }}
+      file_name: ${{ steps.publish.outputs.file_name }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Set build flavor to release
-        run: printf "\n%s" "buildkonfig.flavor=release" >> gradle.properties
+      - name: Configure Gradle properties for Xcode build
+        env:
+          BUILD_FLAVOR: ${{ needs.prepare.outputs.flavor }}
+          VERSION_CODE_OVERRIDE: ${{ needs.prepare.outputs.version_code_override }}
+        run: |
+          printf '\nbuildkonfig.flavor=%s\n' "$BUILD_FLAVOR" >> gradle.properties
+          if [ -n "$VERSION_CODE_OVERRIDE" ]; then
+            printf 'app.versionCode=%s\n' "$VERSION_CODE_OVERRIDE" >> gradle.properties
+          fi
       - uses: ./.github/actions/cache-konan
       - uses: ./.github/actions/setup-build-env
         with:
-          config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
-          config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
-      - name: Build with xcodebuild
-        working-directory: iosApp/
-        run: xcodebuild archive PRODUCT_NAME=HachimiWorld CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+          config_api_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_API_BASE_URL || secrets.CONFIG_API_BASE_URL) || secrets.CONFIG_API_BASE_URL }}
+          config_assets_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_ASSETS_BASE_URL || secrets.CONFIG_ASSETS_BASE_URL) || secrets.CONFIG_ASSETS_BASE_URL }}
       - uses: ./.github/actions/get-version-info
         id: versions
-      - name: Set version env
+        with:
+          version_code_override: ${{ needs.prepare.outputs.version_code_override }}
+      - name: Build with xcodebuild
+        working-directory: iosApp/
+        env:
+          IOS_BUNDLE_ID: ${{ needs.prepare.outputs.ios_bundle_id }}
+          IOS_DISPLAY_NAME: ${{ needs.prepare.outputs.ios_display_name }}
+          VERSION_NAME_SHORT: ${{ steps.versions.outputs.VERSION_NAME_SHORT }}
+          VERSION_CODE: ${{ steps.versions.outputs.VERSION_CODE }}
         run: |
-          echo "VERSION_NAME=${{ steps.versions.outputs.VERSION_NAME }}" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=${{ steps.versions.outputs.VERSION_CODE }}" >> "$GITHUB_ENV"
-
+          xcodebuild archive \
+            PRODUCT_NAME=HachimiWorld \
+            "PRODUCT_BUNDLE_IDENTIFIER=${IOS_BUNDLE_ID}" \
+            "INFOPLIST_KEY_CFBundleDisplayName=${IOS_DISPLAY_NAME}" \
+            "MARKETING_VERSION=${VERSION_NAME_SHORT}" \
+            "CURRENT_PROJECT_VERSION=${VERSION_CODE}" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
       - name: Package IPA
         working-directory: iosApp/build
         run: |
-          FILE_NAME="hachimi-world-${VERSION_NAME}-${VERSION_CODE}-unsigned.ipa"
-          echo "FILE_NAME=$FILE_NAME" >> "$GITHUB_ENV"
-          mkdir -p Payload
+          mkdir -p Payload ipa
           cp -r Release-iphoneos/HachimiWorld.app/ Payload/HachimiWorld.app
-          mkdir -p ipa
-          zip -r "ipa/${FILE_NAME}" Payload
+          zip -r "ipa/HachimiWorld.ipa" Payload
       - uses: ./.github/actions/publish-artifact
+        id: publish
         with:
           source_dir: iosApp/build/ipa
           file_pattern: '*.ipa'
           file_extension: '.ipa'
+          file_prefix: ${{ needs.prepare.outputs.file_prefix }}
           file_suffix: '-unsigned'
-          s3_destination: distribution/ios/
-          variant: release-ios
+          s3_destination: ${{ needs.prepare.outputs.s3_prefix }}ios/
+          variant: ${{ needs.prepare.outputs.flavor }}-ios
           artifact_name: ios
           version_name: ${{ steps.versions.outputs.VERSION_NAME }}
           version_code: ${{ steps.versions.outputs.VERSION_CODE }}
-          changelog: ${{ needs.changelog.outputs.changelog }}
+          publish_version: ${{ needs.prepare.outputs.publish_version }}
+          changelog: ${{ needs.prepare.outputs.changelog }}
           s3_endpoint: ${{ secrets.S3_ENDPOINT }}
           s3_key_id: ${{ secrets.S3_KEY_ID }}
           s3_secret_access_key: ${{ secrets.S3_SECRET_ACCESS_KEY }}
@@ -97,8 +373,12 @@ jobs:
           publish_version_url: ${{ secrets.PUBLISH_VERSION_URL }}
 
   build-macos:
-    needs: changelog
+    needs: prepare
+    if: ${{ needs.prepare.outputs.run_macos == 'true' }}
     runs-on: macos-latest
+    outputs:
+      download_url: ${{ steps.publish.outputs.download_url }}
+      file_name: ${{ steps.publish.outputs.file_name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -110,30 +390,44 @@ jobs:
           key: release
       - uses: ./.github/actions/setup-build-env
         with:
-          config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
-          config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
+          config_api_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_API_BASE_URL || secrets.CONFIG_API_BASE_URL) || secrets.CONFIG_API_BASE_URL }}
+          config_assets_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_ASSETS_BASE_URL || secrets.CONFIG_ASSETS_BASE_URL) || secrets.CONFIG_ASSETS_BASE_URL }}
           java_distribution: 'jetbrains'
       - name: Build with Gradle
-        run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
+        shell: bash
+        env:
+          BUILD_FLAVOR: ${{ needs.prepare.outputs.flavor }}
+          VERSION_CODE_OVERRIDE: ${{ needs.prepare.outputs.version_code_override }}
+        run: |
+          ARGS=("-Pbuildkonfig.flavor=${BUILD_FLAVOR}")
+          if [ -n "$VERSION_CODE_OVERRIDE" ]; then
+            ARGS+=("-Papp.versionCode=${VERSION_CODE_OVERRIDE}")
+          fi
+          ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS "${ARGS[@]}"
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: jpackage-logs
+          name: jpackage-logs-macos
           path: desktopApp/build/compose/logs/
       - uses: ./.github/actions/get-version-info
         id: versions
+        with:
+          version_code_override: ${{ needs.prepare.outputs.version_code_override }}
       - uses: ./.github/actions/publish-artifact
+        id: publish
         with:
           source_dir: desktopApp/build/compose/binaries/main-release/dmg
           file_pattern: '*.dmg'
           file_extension: '.dmg'
-          s3_destination: distribution/macos/
-          variant: release-macos
+          file_prefix: ${{ needs.prepare.outputs.file_prefix }}
+          s3_destination: ${{ needs.prepare.outputs.s3_prefix }}macos/
+          variant: ${{ needs.prepare.outputs.flavor }}-macos
           artifact_name: macos
           version_name: ${{ steps.versions.outputs.VERSION_NAME }}
           version_code: ${{ steps.versions.outputs.VERSION_CODE }}
-          changelog: ${{ needs.changelog.outputs.changelog }}
+          publish_version: ${{ needs.prepare.outputs.publish_version }}
+          changelog: ${{ needs.prepare.outputs.changelog }}
           s3_endpoint: ${{ secrets.S3_ENDPOINT }}
           s3_key_id: ${{ secrets.S3_KEY_ID }}
           s3_secret_access_key: ${{ secrets.S3_SECRET_ACCESS_KEY }}
@@ -143,8 +437,12 @@ jobs:
           publish_version_url: ${{ secrets.PUBLISH_VERSION_URL }}
 
   build-windows:
-    needs: changelog
+    needs: prepare
+    if: ${{ needs.prepare.outputs.run_windows == 'true' }}
     runs-on: windows-latest
+    outputs:
+      download_url: ${{ steps.publish.outputs.download_url }}
+      file_name: ${{ steps.publish.outputs.file_name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -156,30 +454,44 @@ jobs:
           key: release
       - uses: ./.github/actions/setup-build-env
         with:
-          config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
-          config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
+          config_api_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_API_BASE_URL || secrets.CONFIG_API_BASE_URL) || secrets.CONFIG_API_BASE_URL }}
+          config_assets_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_ASSETS_BASE_URL || secrets.CONFIG_ASSETS_BASE_URL) || secrets.CONFIG_ASSETS_BASE_URL }}
           java_distribution: 'jetbrains'
       - name: Build with Gradle
-        run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
+        shell: bash
+        env:
+          BUILD_FLAVOR: ${{ needs.prepare.outputs.flavor }}
+          VERSION_CODE_OVERRIDE: ${{ needs.prepare.outputs.version_code_override }}
+        run: |
+          ARGS=("-Pbuildkonfig.flavor=${BUILD_FLAVOR}")
+          if [ -n "$VERSION_CODE_OVERRIDE" ]; then
+            ARGS+=("-Papp.versionCode=${VERSION_CODE_OVERRIDE}")
+          fi
+          ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS "${ARGS[@]}"
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: jpackage-logs
+          name: jpackage-logs-windows
           path: desktopApp/build/compose/logs/
       - uses: ./.github/actions/get-version-info
         id: versions
+        with:
+          version_code_override: ${{ needs.prepare.outputs.version_code_override }}
       - uses: ./.github/actions/publish-artifact
+        id: publish
         with:
           source_dir: desktopApp/build/compose/binaries/main-release/msi
           file_pattern: '*.msi'
           file_extension: '.msi'
-          s3_destination: distribution/windows/
-          variant: release-windows
+          file_prefix: ${{ needs.prepare.outputs.file_prefix }}
+          s3_destination: ${{ needs.prepare.outputs.s3_prefix }}windows/
+          variant: ${{ needs.prepare.outputs.flavor }}-windows
           artifact_name: windows
           version_name: ${{ steps.versions.outputs.VERSION_NAME }}
           version_code: ${{ steps.versions.outputs.VERSION_CODE }}
-          changelog: ${{ needs.changelog.outputs.changelog }}
+          publish_version: ${{ needs.prepare.outputs.publish_version }}
+          changelog: ${{ needs.prepare.outputs.changelog }}
           s3_endpoint: ${{ secrets.S3_ENDPOINT }}
           s3_key_id: ${{ secrets.S3_KEY_ID }}
           s3_secret_access_key: ${{ secrets.S3_SECRET_ACCESS_KEY }}
@@ -189,8 +501,12 @@ jobs:
           publish_version_url: ${{ secrets.PUBLISH_VERSION_URL }}
 
   build-linux:
-    needs: changelog
+    needs: prepare
+    if: ${{ needs.prepare.outputs.run_linux == 'true' }}
     runs-on: ubuntu-latest
+    outputs:
+      download_url: ${{ steps.publish.outputs.download_url }}
+      file_name: ${{ steps.publish.outputs.file_name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -206,30 +522,44 @@ jobs:
           sudo apt-get install -y libasound2-dev libdbus-1-dev xvfb
       - uses: ./.github/actions/setup-build-env
         with:
-          config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
-          config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
+          config_api_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_API_BASE_URL || secrets.CONFIG_API_BASE_URL) || secrets.CONFIG_API_BASE_URL }}
+          config_assets_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_ASSETS_BASE_URL || secrets.CONFIG_ASSETS_BASE_URL) || secrets.CONFIG_ASSETS_BASE_URL }}
           java_distribution: 'jetbrains'
       - name: Build with Gradle
-        run: xvfb-run --auto-servernum ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -P buildkonfig.flavor=release
+        shell: bash
+        env:
+          BUILD_FLAVOR: ${{ needs.prepare.outputs.flavor }}
+          VERSION_CODE_OVERRIDE: ${{ needs.prepare.outputs.version_code_override }}
+        run: |
+          ARGS=("-Pbuildkonfig.flavor=${BUILD_FLAVOR}")
+          if [ -n "$VERSION_CODE_OVERRIDE" ]; then
+            ARGS+=("-Papp.versionCode=${VERSION_CODE_OVERRIDE}")
+          fi
+          xvfb-run --auto-servernum ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS "${ARGS[@]}"
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: jpackage-logs
+          name: jpackage-logs-linux
           path: desktopApp/build/compose/logs/
       - uses: ./.github/actions/get-version-info
         id: versions
+        with:
+          version_code_override: ${{ needs.prepare.outputs.version_code_override }}
       - uses: ./.github/actions/publish-artifact
+        id: publish
         with:
           source_dir: desktopApp/build/compose/binaries/main-release/deb
           file_pattern: '*.deb'
           file_extension: '.deb'
-          s3_destination: distribution/linux/
-          variant: release-linux
+          file_prefix: ${{ needs.prepare.outputs.file_prefix }}
+          s3_destination: ${{ needs.prepare.outputs.s3_prefix }}linux/
+          variant: ${{ needs.prepare.outputs.flavor }}-linux
           artifact_name: linux
           version_name: ${{ steps.versions.outputs.VERSION_NAME }}
           version_code: ${{ steps.versions.outputs.VERSION_CODE }}
-          changelog: ${{ needs.changelog.outputs.changelog }}
+          publish_version: ${{ needs.prepare.outputs.publish_version }}
+          changelog: ${{ needs.prepare.outputs.changelog }}
           s3_endpoint: ${{ secrets.S3_ENDPOINT }}
           s3_key_id: ${{ secrets.S3_KEY_ID }}
           s3_secret_access_key: ${{ secrets.S3_SECRET_ACCESS_KEY }}
@@ -239,8 +569,12 @@ jobs:
           publish_version_url: ${{ secrets.PUBLISH_VERSION_URL }}
 
   build-android:
-    needs: changelog
+    needs: prepare
+    if: ${{ needs.prepare.outputs.run_android == 'true' }}
     runs-on: ubuntu-latest
+    outputs:
+      download_url: ${{ steps.publish.outputs.download_url }}
+      file_name: ${{ steps.publish.outputs.file_name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -250,35 +584,49 @@ jobs:
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > androidApp/android.jks
       - uses: ./.github/actions/setup-build-env
         with:
-          config_api_base_url: ${{ secrets.CONFIG_API_BASE_URL }}
-          config_assets_base_url: ${{ secrets.CONFIG_ASSETS_BASE_URL }}
-      - name: Build Release APK
-        run: ./gradlew :androidApp:assembleRelease -P buildkonfig.flavor=release
+          config_api_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_API_BASE_URL || secrets.CONFIG_API_BASE_URL) || secrets.CONFIG_API_BASE_URL }}
+          config_assets_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_ASSETS_BASE_URL || secrets.CONFIG_ASSETS_BASE_URL) || secrets.CONFIG_ASSETS_BASE_URL }}
+      - name: Build APK
+        shell: bash
         env:
           IS_CI: true
           ANDROID_KEYSTORE_FILE: android.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_FLAVOR: ${{ needs.prepare.outputs.flavor }}
+          ANDROID_BUILD_TYPE: ${{ needs.prepare.outputs.android_build_type }}
+          VERSION_CODE_OVERRIDE: ${{ needs.prepare.outputs.version_code_override }}
+        run: |
+          ARGS=("-Pbuildkonfig.flavor=${BUILD_FLAVOR}")
+          if [ -n "$VERSION_CODE_OVERRIDE" ]; then
+            ARGS+=("-Papp.versionCode=${VERSION_CODE_OVERRIDE}")
+          fi
+          ./gradlew ":androidApp:assemble${ANDROID_BUILD_TYPE}" "${ARGS[@]}"
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: jpackage-logs
+          name: build-logs-android
           path: build/reports/problems
       - uses: ./.github/actions/get-version-info
         id: versions
-      - uses: ./.github/actions/publish-artifact
         with:
-          source_dir: androidApp/build/outputs/apk/release
+          version_code_override: ${{ needs.prepare.outputs.version_code_override }}
+      - uses: ./.github/actions/publish-artifact
+        id: publish
+        with:
+          source_dir: androidApp/build/outputs/apk/${{ needs.prepare.outputs.android_apk_dir }}
           file_pattern: '*.apk'
           file_extension: '.apk'
-          s3_destination: distribution/android/
-          variant: release-android
+          file_prefix: ${{ needs.prepare.outputs.file_prefix }}
+          s3_destination: ${{ needs.prepare.outputs.s3_prefix }}android/
+          variant: ${{ needs.prepare.outputs.flavor }}-android
           artifact_name: android
           version_name: ${{ steps.versions.outputs.VERSION_NAME }}
           version_code: ${{ steps.versions.outputs.VERSION_CODE }}
-          changelog: ${{ needs.changelog.outputs.changelog }}
+          publish_version: ${{ needs.prepare.outputs.publish_version }}
+          changelog: ${{ needs.prepare.outputs.changelog }}
           s3_endpoint: ${{ secrets.S3_ENDPOINT }}
           s3_key_id: ${{ secrets.S3_KEY_ID }}
           s3_secret_access_key: ${{ secrets.S3_SECRET_ACCESS_KEY }}
@@ -287,10 +635,82 @@ jobs:
           publish_version_token: ${{ secrets.PUBLISH_VERSION_TOKEN }}
           publish_version_url: ${{ secrets.PUBLISH_VERSION_URL }}
 
-  # Publish the same release on GitHub, with the notes and the built packages.
-  # Runs once every build has succeeded; re-running a failed build runs it again.
+  build-web:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.run_web == 'true' }}
+    runs-on: ubuntu-latest
+    outputs:
+      web_url: ${{ steps.url.outputs.web_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-build-env
+        with:
+          config_api_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_API_BASE_URL || secrets.CONFIG_API_BASE_URL) || secrets.CONFIG_API_BASE_URL }}
+          config_assets_base_url: ${{ needs.prepare.outputs.api_env == 'dev' && (secrets.CONFIG_DEV_ASSETS_BASE_URL || secrets.CONFIG_ASSETS_BASE_URL) || secrets.CONFIG_ASSETS_BASE_URL }}
+      - name: Build with Gradle
+        shell: bash
+        env:
+          BUILD_FLAVOR: ${{ needs.prepare.outputs.flavor }}
+          VERSION_CODE_OVERRIDE: ${{ needs.prepare.outputs.version_code_override }}
+        run: |
+          ARGS=("-Pbuildkonfig.flavor=${BUILD_FLAVOR}")
+          if [ -n "$VERSION_CODE_OVERRIDE" ]; then
+            ARGS+=("-Papp.versionCode=${VERSION_CODE_OVERRIDE}")
+          fi
+          ./gradlew :webApp:composeCompatibilityBrowserDistribution "${ARGS[@]}"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs-web
+          path: webApp/build/compose/logs/
+      - name: Copy favicon.ico
+        run: cp icons/icon.ico webApp/build/dist/composeWebCompatibility/productionExecutable/favicon.ico
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy webApp/build/dist/composeWebCompatibility/productionExecutable --project-name=hachimi-world-client --branch=${{ needs.prepare.outputs.web_branch }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Resolve Web URL
+        id: url
+        env:
+          WRANGLER_OUT: ${{ steps.deploy.outputs.command-output }}
+          WEB_BRANCH: ${{ needs.prepare.outputs.web_branch }}
+        run: |
+          DEPLOY_URL=$(printf '%s\n' "$WRANGLER_OUT" | grep -oE 'https://[a-zA-Z0-9._-]+\.pages\.dev' | head -n 1 || true)
+          if [ -z "$DEPLOY_URL" ]; then
+            if [ "$WEB_BRANCH" = "main" ]; then
+              DEPLOY_URL="https://hachimi-world-client.pages.dev"
+            else
+              DEPLOY_URL="https://${WEB_BRANCH}.hachimi-world-client.pages.dev"
+            fi
+          fi
+          echo "Web URL: $DEPLOY_URL"
+          echo "web_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+
+  # Publish or incrementally update the GitHub Release for tagged release/beta runs.
+  # Supports single-platform runs by merging SHA256SUMS.txt with existing release assets.
   github-release:
-    needs: [ changelog, build-ios, build-macos, build-windows, build-linux, build-android ]
+    needs: [ prepare, build-ios, build-macos, build-windows, build-linux, build-android ]
+    if: >-
+      ${{
+        !cancelled() &&
+        needs.prepare.result == 'success' &&
+        needs.prepare.outputs.create_github_release == 'true' &&
+        !contains(needs.*.result, 'failure') &&
+        (
+          needs.build-ios.result == 'success' ||
+          needs.build-macos.result == 'success' ||
+          needs.build-windows.result == 'success' ||
+          needs.build-linux.result == 'success' ||
+          needs.build-android.result == 'success'
+        )
+      }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -302,18 +722,35 @@ jobs:
           merge-multiple: true
       # The same SHA-256 the in-app updater checks, for people who download from GitHub.
       # Attached as SHA256SUMS.txt and listed under the notes; verify with `sha256sum -c SHA256SUMS.txt`.
-      - name: Write checksums
-        working-directory: dist
-        run: |
-          sha256sum -- * > ../SHA256SUMS.txt
-          mv ../SHA256SUMS.txt .
-          cat SHA256SUMS.txt
-      - name: Create or update the release
+      - name: Create or incrementally update the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          CHANGELOG: ${{ needs.changelog.outputs.changelog }}
+          CHANGELOG: ${{ needs.prepare.outputs.changelog }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
         run: |
+          set -euo pipefail
+          (cd dist && sha256sum -- *) > NEW_SHA256SUMS.txt
+
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # Preserve checksums of untouched platforms when releasing/backfilling a subset of platforms.
+            if gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS.txt --output OLD_SHA256SUMS.txt > /dev/null 2>&1; then
+              awk '
+                NR == FNR { seen[$2] = 1; next }
+                !($2 in seen) { print }
+              ' NEW_SHA256SUMS.txt OLD_SHA256SUMS.txt > MERGED_SHA256SUMS.txt
+              cat NEW_SHA256SUMS.txt >> MERGED_SHA256SUMS.txt
+              LC_ALL=C sort -k2,2 MERGED_SHA256SUMS.txt > dist/SHA256SUMS.txt
+            else
+              LC_ALL=C sort -k2,2 NEW_SHA256SUMS.txt > dist/SHA256SUMS.txt
+            fi
+            RELEASE_EXISTS="true"
+          else
+            LC_ALL=C sort -k2,2 NEW_SHA256SUMS.txt > dist/SHA256SUMS.txt
+            RELEASE_EXISTS="false"
+          fi
+
+          cat dist/SHA256SUMS.txt
           {
             printf '%s\n' "$CHANGELOG"
             printf '\n## SHA-256\n\n```\n'
@@ -321,46 +758,97 @@ jobs:
             printf '```\n'
           } > notes.md
           ls -l dist
-          # Tags with a suffix, like v1.0.6-beta, are pre-releases
+
           PRERELEASE=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then PRERELEASE=(--prerelease); fi
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            # A re-run: refresh the notes and replace the packages
+          if [ "$IS_PRERELEASE" = "true" ]; then PRERELEASE=(--prerelease); fi
+
+          if [ "$RELEASE_EXISTS" = "true" ]; then
             gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
           else
             gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md "${PRERELEASE[@]}"
           fi
 
-  # One message per run. Skipped when the run was cancelled or every job was skipped.
+  # One message per run + a clickable summary table in GitHub Actions.
+  # Skipped when the run was cancelled or every job was skipped.
   notify-discord:
-    needs: [ changelog, build-ios, build-macos, build-windows, build-linux, build-android, github-release ]
+    needs: [ prepare, build-ios, build-macos, build-windows, build-linux, build-android, build-web, github-release ]
     if: ${{ !cancelled() && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure')) }}
     runs-on: ubuntu-latest
     steps:
-      # Expressions cannot slice strings, so shorten the SHA here
-      - name: Short SHA
+      - name: Compose summary and Discord message
+        id: summary
         env:
           SHA: ${{ github.sha }}
-        run: echo "SHORT_SHA=${SHA:0:7}" >> "$GITHUB_ENV"
-      # Two steps, one per result, like the server's Woodpecker pipelines.
-      - name: Notify success
-        if: ${{ !contains(needs.*.result, 'failure') }}
+          CHANNEL: ${{ needs.prepare.outputs.channel || inputs.channel || 'preview' }}
+          API_ENV: ${{ needs.prepare.outputs.api_env || 'prod' }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HAS_FAILURE: ${{ contains(needs.*.result, 'failure') }}
+          URL_ANDROID: ${{ needs.build-android.outputs.download_url }}
+          URL_IOS: ${{ needs.build-ios.outputs.download_url }}
+          URL_MACOS: ${{ needs.build-macos.outputs.download_url }}
+          URL_WINDOWS: ${{ needs.build-windows.outputs.download_url }}
+          URL_LINUX: ${{ needs.build-linux.outputs.download_url }}
+          URL_WEB: ${{ needs.build-web.outputs.web_url }}
+          FILE_ANDROID: ${{ needs.build-android.outputs.file_name }}
+          FILE_IOS: ${{ needs.build-ios.outputs.file_name }}
+          FILE_MACOS: ${{ needs.build-macos.outputs.file_name }}
+          FILE_WINDOWS: ${{ needs.build-windows.outputs.file_name }}
+          FILE_LINUX: ${{ needs.build-linux.outputs.file_name }}
+        run: |
+          SHORT_SHA="${SHA:0:7}"
+          if [ "$HAS_FAILURE" = "true" ]; then
+            STATUS_LINE="❌ Failed: ${REPO_NAME} · ${WORKFLOW_NAME} [${CHANNEL}/${API_ENV}] · ${REF_NAME} @ ${SHORT_SHA}"
+          else
+            STATUS_LINE="✅ Succeeded: ${REPO_NAME} · ${WORKFLOW_NAME} [${CHANNEL}/${API_ENV}] · ${REF_NAME} @ ${SHORT_SHA}"
+          fi
+
+          LINKS=""
+          {
+            echo "## Release Summary"
+            echo ""
+            echo "- **Channel**: \`${CHANNEL}\`"
+            echo "- **API Env**: \`${API_ENV}\`"
+            echo "- **Ref**: \`${REF_NAME}\` (\`${SHORT_SHA}\`)"
+            echo ""
+            echo "| Platform | Artifact / Deployment |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          add_link() {
+            local label="$1"
+            local url="$2"
+            local name="$3"
+            if [ -n "$url" ]; then
+              LINKS="${LINKS}\n- ${label}: ${url}"
+              echo "| ${label} | [${name:-$url}](${url}) |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+
+          add_link "Android" "$URL_ANDROID" "$FILE_ANDROID"
+          add_link "iOS" "$URL_IOS" "$FILE_IOS"
+          add_link "macOS" "$URL_MACOS" "$FILE_MACOS"
+          add_link "Windows" "$URL_WINDOWS" "$FILE_WINDOWS"
+          add_link "Linux" "$URL_LINUX" "$FILE_LINUX"
+          add_link "Web" "$URL_WEB" "$URL_WEB"
+
+          {
+            echo "message<<MSG_EOF"
+            printf '%s\n' "$STATUS_LINE"
+            if [ -n "$LINKS" ]; then
+              printf '%b\n' "$LINKS"
+            fi
+            printf '%s\n' "$RUN_URL"
+            echo "MSG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Notify Discord
         uses: appleboy/discord-action@v1.2.0
         # A Discord outage should not mark the workflow as failed
         continue-on-error: true
         with:
           webhook_url: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          message: |
-            ✅ Succeeded: ${{ github.event.repository.name }} · ${{ github.workflow }} · ${{ github.ref_name }} @ ${{ env.SHORT_SHA }}
-            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      - name: Notify failure
-        if: ${{ contains(needs.*.result, 'failure') }}
-        uses: appleboy/discord-action@v1.2.0
-        # A Discord outage should not mark the workflow as failed
-        continue-on-error: true
-        with:
-          webhook_url: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          message: |
-            ❌ Failed: ${{ github.event.repository.name }} · ${{ github.workflow }} · ${{ github.ref_name }} @ ${{ env.SHORT_SHA }}
-            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          message: ${{ steps.summary.outputs.message }}

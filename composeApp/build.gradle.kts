@@ -246,19 +246,14 @@ dependencies {
     androidRuntimeClasspath(libs.compose.ui.tooling)
 }
 
-val gitVersionCode = providers.exec {
-    commandLine("git", "rev-list", "--count", "--first-parent", "HEAD")
-}.standardOutput.asText.map {
-    it.trim().toInt()
-}
+@Suppress("UNCHECKED_CAST")
+val gitVersionCode = rootProject.extra["gitVersionCode"] as Provider<Int>
 
-val gitVersionName = providers.exec {
-    commandLine("git", "describe", "--tags", "--match", "v[0-9]*")
-}.standardOutput.asText.map {
-    it.trim().trimStart('v') // Remove prefix 'vx.x.x'
-}
+@Suppress("UNCHECKED_CAST")
+val gitVersionName = rootProject.extra["gitVersionName"] as Provider<String>
 
-val gitVersionNameShort = gitVersionName.map { it.substringBefore("-") }
+@Suppress("UNCHECKED_CAST")
+val gitVersionNameShort = rootProject.extra["gitVersionNameShort"] as Provider<String>
 
 // Unix ms of HEAD. Must be stable: System.currentTimeMillis() rewrites BuildKonfig.kt
 // on every Gradle run and Compose Hot Reload --auto watches that file → infinite reload.
@@ -302,5 +297,10 @@ buildkonfig {
 }
 
 tasks.register("printVersions") {
-    println(gitVersionName.get() + " " + gitVersionCode.get() + " " + gitVersionNameShort.get())
+    val versionName = gitVersionName
+    val versionCode = gitVersionCode
+    val versionNameShort = gitVersionNameShort
+    doLast {
+        println("${versionName.get()} ${versionCode.get()} ${versionNameShort.get()}")
+    }
 }
