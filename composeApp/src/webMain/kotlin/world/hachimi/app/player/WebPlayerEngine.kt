@@ -13,7 +13,6 @@ import web.blob.Blob
 import web.mediasession.MediaImage
 import web.mediasession.MediaMetadata
 import web.mediasession.MediaMetadataInit
-import web.mediasession.MediaSession
 import web.navigator.navigator
 import web.url.URL
 import world.hachimi.app.logging.Logger
@@ -145,23 +144,22 @@ class WebPlayerEngine : AbstractPlatformPlayerEngine() {
                     this.isReady = true
                 }
 
-                try {
-                    val metadata = MediaMetadata(
-                        unsafeJso<MediaMetadataInit>().apply {
-                            title = item.title
-                            artist = item.artist
-                            artwork = (coverUrl?.let { cover ->
-                                listOf(unsafeJso<MediaImage>().apply { src = cover })
-                            } ?: emptyList()).toBrowserArray()
-                        }
-                    )
-                    val mediaSession: MediaSession? = navigator.mediaSession
-                    mediaSession?.let {
+                if (hasMediaSession()) {
+                    try {
+                        val metadata = MediaMetadata(
+                            unsafeJso<MediaMetadataInit>().apply {
+                                title = item.title
+                                artist = item.artist
+                                artwork = (coverUrl?.let { cover ->
+                                    listOf(unsafeJso<MediaImage>().apply { src = cover })
+                                } ?: emptyList()).toBrowserArray()
+                            }
+                        )
                         Logger.d("player", "set metadata: $metadata")
-                        it.metadata = metadata
+                        navigator.mediaSession.metadata = metadata
+                    } catch (e: Throwable) {
+                        Logger.e("player", "Failed to set metadata", e)
                     }
-                } catch (e: Throwable) {
-                    Logger.e("player", "Failed to set metadata", e)
                 }
 
                 if (autoPlay) howl.play()

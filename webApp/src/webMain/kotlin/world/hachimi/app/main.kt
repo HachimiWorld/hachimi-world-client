@@ -69,7 +69,11 @@ fun main() {
         LaunchedEffect(Unit) {
             document.querySelector("#loading")?.remove()
             global.initialize().join()
-            webPlayerHelper.initialize()
+            runCatching {
+                webPlayerHelper.initialize()
+            }.onFailure {
+                Logger.w("main", "Failed to initialize web player helper", it)
+            }
 
             playIntent?.let { jmid ->
                 global.player.insertToQueueWithFetch(jmid, true, false)

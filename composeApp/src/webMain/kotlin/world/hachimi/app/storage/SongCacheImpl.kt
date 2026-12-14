@@ -16,7 +16,8 @@ class SongCacheImpl : SongCache {
     }
 
     override suspend fun deleteMetadata(key: String) {
-        localStorage.removeItem("song_caches/${key}_metadata")
+        runCatching { localStorage.removeItem("song_caches/${key}_metadata") }
+            .onFailure { Logger.w("SongCache", "Failed to remove metadata from localStorage", it) }
     }
 
     override suspend fun get(key: String): SongCache.Item? {
@@ -29,7 +30,9 @@ class SongCacheImpl : SongCache {
     }
 
     override suspend fun getMetadata(key: String): SongDetailInfo? {
-        val data = localStorage.getItem("song_caches/${key}_metadata") ?: return null
+        val data = runCatching { localStorage.getItem("song_caches/${key}_metadata") }
+            .onFailure { Logger.w("SongCache", "Failed to read metadata from localStorage", it) }
+            .getOrNull() ?: return null
         return try {
             json.decodeFromString<SongDetailInfo>(data)
         } catch (e: Throwable) {
@@ -39,6 +42,7 @@ class SongCacheImpl : SongCache {
     }
 
     override suspend fun saveMetadata(item: SongDetailInfo) {
-        localStorage.setItem("song_caches/${item.id}_metadata", json.encodeToString(item))
+        runCatching { localStorage.setItem("song_caches/${item.id}_metadata", json.encodeToString(item)) }
+            .onFailure { Logger.w("SongCache", "Failed to write metadata to localStorage", it) }
     }
 }
