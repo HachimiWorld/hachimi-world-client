@@ -149,17 +149,35 @@
     </style>
     <script>
         var currentLanguagesImplementation = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
-        var newLanguagesImplementation = Object.assign({}, currentLanguagesImplementation, {
-            get: function () {
-                if (window.__customLocale) {
-                    return [window.__customLocale];
-                } else {
-                    return currentLanguagesImplementation.get.apply(this);
+        if (currentLanguagesImplementation && currentLanguagesImplementation.get) {
+            var newLanguagesImplementation = Object.assign({}, currentLanguagesImplementation, {
+                get: function () {
+                    if (window.__customLocale) {
+                        return [window.__customLocale];
+                    } else {
+                        return currentLanguagesImplementation.get.apply(this);
+                    }
                 }
-            }
-        });
+            });
 
-        Object.defineProperty(Navigator.prototype, "languages", newLanguagesImplementation)
+            Object.defineProperty(Navigator.prototype, "languages", newLanguagesImplementation);
+        }
+
+        // Compose Resources' getSystemEnvironment() (used by suspend getString) reads navigator.language.
+        var currentLanguageImplementation = Object.getOwnPropertyDescriptor(Navigator.prototype, "language");
+        if (currentLanguageImplementation && currentLanguageImplementation.get) {
+            var newLanguageImplementation = Object.assign({}, currentLanguageImplementation, {
+                get: function () {
+                    if (window.__customLocale) {
+                        return window.__customLocale;
+                    } else {
+                        return currentLanguageImplementation.get.apply(this);
+                    }
+                }
+            });
+
+            Object.defineProperty(Navigator.prototype, "language", newLanguageImplementation);
+        }
     </script>
     <script>
         let fallback = false
