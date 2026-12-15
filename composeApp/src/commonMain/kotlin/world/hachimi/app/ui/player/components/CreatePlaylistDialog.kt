@@ -3,9 +3,9 @@ package world.hachimi.app.ui.player.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.PlaylistViewModel
 import world.hachimi.app.ui.design.components.AlertDialog
+import world.hachimi.app.ui.design.components.Switcher
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
@@ -44,7 +45,7 @@ fun CreatePlaylistDialog(vm: PlaylistViewModel = koinViewModel()) {
 }
 
 @Composable
-private fun CreatePlaylistDialog(
+internal fun CreatePlaylistDialog(
     name: String,
     onNameChange: (String) -> Unit,
     description: String,
@@ -60,14 +61,14 @@ private fun CreatePlaylistDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextField(
-                    modifier = Modifier.width(280.dp),
+                    modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
                     value = name,
                     onValueChange = onNameChange,
                     placeholder = { Text(stringResource(Res.string.player_create_playlist_name_placeholder)) },
                     singleLine = true
                 )
                 TextField(
-                    modifier = Modifier.width(280.dp),
+                    modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
                     value = description,
                     onValueChange = onDescriptionChange,
                     placeholder = { Text(stringResource(Res.string.player_create_playlist_description_placeholder)) },
@@ -76,7 +77,7 @@ private fun CreatePlaylistDialog(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.player_create_playlist_private_label))
-                    Switch(
+                    Switcher(
                         modifier = Modifier.padding(start = 16.dp),
                         checked = private,
                         onCheckedChange = onPrivateChange
