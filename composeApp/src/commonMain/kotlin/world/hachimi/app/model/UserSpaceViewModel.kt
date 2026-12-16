@@ -67,6 +67,10 @@ class UserSpaceViewModel(
         private set
     private var uid: Long? = null
 
+    /** Resolved target UID for play source attribution (even when mounted with `uid = null`). @since 261216 */
+    val profileUid: Long?
+        get() = uid ?: profile?.uid
+
     /** Their moments, loaded when the tab is first opened. @since 261106 */
     val moments = MomentPager(
         scope = viewModelScope,
@@ -293,6 +297,7 @@ class UserSpaceViewModel(
     fun playAll() {
         if (songs.isEmpty()) return
         viewModelScope.launch {
+            val source = PlaySource.userSpace(profileUid)
             global.player.playAll(songs.map {
                 GlobalStore.MusicQueueItem(
                     id = it.id,
@@ -302,6 +307,7 @@ class UserSpaceViewModel(
                     duration = it.durationSeconds.seconds,
                     coverUrl = it.coverUrl,
                     explicit = it.explicit,
+                    playSource = source,
                 )
             })
         }

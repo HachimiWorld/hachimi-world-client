@@ -23,6 +23,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.CategorySongsViewModel
 import world.hachimi.app.model.GlobalStore
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.fromSearchSongItem
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.ui.component.PageHeading
@@ -44,6 +45,7 @@ import world.hachimi.app.ui.util.contentPaddingForMaxWidth
 @Composable
 fun CategorySongsScreen(
     category: String,
+    tagId: Long? = null,
     vm: CategorySongsViewModel = koinViewModel(),
     global: GlobalStore = koinInject(),
 ) {
@@ -65,16 +67,17 @@ fun CategorySongsScreen(
             onRetryClick = { vm.retry() },
             initPage = { SongCardGridSkeleton(playAll = !titleActionPlaced) },
         ) {
-            Content(category, vm, global)
+            Content(category, tagId, vm, global)
         }
     }
 }
 
 @Composable
-private fun Content(category: String, vm: CategorySongsViewModel, global: GlobalStore) {
+private fun Content(category: String, tagId: Long?, vm: CategorySongsViewModel, global: GlobalStore) {
     // The fan of covers plays them all: by the title on phones, in the header row on wide screens
     val covers = remember(vm.songs) { vm.songs.take(3).map { it.coverArtUrl } }
-    val playAll: () -> Unit = { global.player.playAll(vm.songs.map { GlobalStore.MusicQueueItem.fromSearchSongItem(it) }) }
+    val playSource = remember(tagId) { PlaySource.category(tagId) }
+    val playAll: () -> Unit = { global.player.playAll(vm.songs.map { GlobalStore.MusicQueueItem.fromSearchSongItem(it, playSource) }) }
     val headingInScaffold = titleActionPlaced
     val playAllInTitle = vm.songs.isNotEmpty() && PageTitleAction { folded ->
         PlayAllCovers(covers = covers, folded = folded, onClick = playAll)
@@ -112,7 +115,7 @@ private fun Content(category: String, vm: CategorySongsViewModel, global: Global
                     explicit = item.explicit,
                     onClick = {
                         global.player.insertToQueue(
-                            GlobalStore.MusicQueueItem.fromSearchSongItem(item),
+                            GlobalStore.MusicQueueItem.fromSearchSongItem(item, playSource),
                             true,
                             false
                         )

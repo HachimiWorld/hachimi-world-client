@@ -49,6 +49,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.OriginHit
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.SearchViewModel
 import world.hachimi.app.model.fromSearchSongItem
 import world.hachimi.app.nav.LocalNavigator
@@ -194,7 +195,7 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                                 isPlaying = item.info.id == playingSongId,
                                 onClick = {
                                     global.player.insertToQueue(
-                                        GlobalStore.MusicQueueItem.fromSearchSongItem(item.info),
+                                        GlobalStore.MusicQueueItem.fromSearchSongItem(item.info, PlaySource.Search),
                                         true,
                                         false
                                     )

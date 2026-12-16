@@ -350,7 +350,7 @@ private fun secondaryNavEntry(key: Route.Root, global: GlobalStore): NavEntry<Na
         Route.Root.Home.Recommend -> NavEntry(key) { RecommendScreen() }
         Route.Root.Home.WeeklyHot -> NavEntry(key) { WeeklyHotScreen() }
         Route.Root.Home.HiddenGem -> NavEntry(key) { DevelopingPage() }
-        is Route.Root.Home.Category -> NavEntry(key) { CategorySongsScreen(key.category) }
+        is Route.Root.Home.Category -> NavEntry(key) { CategorySongsScreen(key.category, key.tagId) }
 
         is Route.Root.Events.Detail -> NavEntry(key) { EventDetailScreen(key.postId, key.atComments) }
 

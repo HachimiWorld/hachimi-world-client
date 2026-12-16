@@ -1,5 +1,6 @@
 package world.hachimi.app.api.module
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.WebResult
@@ -29,14 +30,57 @@ class PlayHistoryModule(
 
     suspend fun cursor(req: CursorReq): WebResult<CursorResp> = client.get("/play_history/cursor", req)
 
+    /**
+     * How playback was triggered in the client.
+     * @since 261216
+     */
     @Serializable
-    data class TouchReq(
-        val songId: Long
+    enum class PlayTrigger {
+        @SerialName("manual")
+        MANUAL,
+        @SerialName("auto")
+        AUTO,
+    }
+
+    /**
+     * Bounded, low-cardinality context sent with `/play_history/touch` and `/play_history/touch_anonymous`.
+     * @since 261216
+     */
+    @Serializable
+    data class AppPlaySourceExtra(
+        val playlistId: Long? = null,
+        val tagId: Long? = null,
+        val profileUid: Long? = null,
+        val momentId: Long? = null,
+        val originWorkId: Long? = null,
+        val trigger: PlayTrigger? = null,
     )
 
-    suspend fun touch(songId: Long): WebResult<Unit> = client.post("/play_history/touch", TouchReq(songId))
+    @Serializable
+    data class TouchReq(
+        val songId: Long,
+        /**
+         * Playback scene inside the `app` namespace (e.g. `home.hot_weekly`, `playlist`, `queue`, `share`).
+         * @since 261216
+         */
+        val source: String? = null,
+        /**
+         * Bounded structured context for [source] (e.g. `playlist_id`, `trigger`).
+         * @since 261216
+         */
+        val sourceExtra: AppPlaySourceExtra? = null,
+    )
 
-    suspend fun touchAnonymous(songId: Long): WebResult<Unit> = client.post("/play_history/touch_anonymous", TouchReq(songId), auth = false)
+    suspend fun touch(songId: Long): WebResult<Unit> = touch(TouchReq(songId))
+
+    /** @since 261216 */
+    suspend fun touch(req: TouchReq): WebResult<Unit> = client.post("/play_history/touch", req)
+
+    suspend fun touchAnonymous(songId: Long): WebResult<Unit> = touchAnonymous(TouchReq(songId))
+
+    /** @since 261216 */
+    suspend fun touchAnonymous(req: TouchReq): WebResult<Unit> =
+        client.post("/play_history/touch_anonymous", req, auth = false)
 
     @Serializable
     data class DeleteReq(

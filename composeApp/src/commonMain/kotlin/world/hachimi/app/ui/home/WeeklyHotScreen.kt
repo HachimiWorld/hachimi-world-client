@@ -24,6 +24,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.InitializeStatus
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.WeeklyHotViewModel
 import world.hachimi.app.model.fromPublicDetail
 import world.hachimi.app.nav.LocalNavigator
@@ -79,7 +80,7 @@ fun WeeklyHotScreen(
 private fun Content(vm: WeeklyHotViewModel, global: GlobalStore) {
     // The fan of covers plays them all: by the title on phones, in the header row on wide screens
     val covers = remember(vm.songs) { vm.songs.take(3).map { it.coverUrl } }
-    val playAll: () -> Unit = { global.player.playAll(vm.songs.map { GlobalStore.MusicQueueItem.fromPublicDetail(it) }) }
+    val playAll: () -> Unit = { global.player.playAll(vm.songs.map { GlobalStore.MusicQueueItem.fromPublicDetail(it, PlaySource.HomeHotWeekly) }) }
     val headingInScaffold = titleActionPlaced
     val playAllInTitle = vm.songs.isNotEmpty() && PageTitleAction { folded ->
         PlayAllCovers(covers = covers, folded = folded, onClick = playAll)
@@ -110,7 +111,7 @@ private fun Content(vm: WeeklyHotViewModel, global: GlobalStore) {
                     item = item,
                     onClick = {
                         global.player.insertToQueue(
-                            GlobalStore.MusicQueueItem.fromPublicDetail(item),
+                            GlobalStore.MusicQueueItem.fromPublicDetail(item, PlaySource.HomeHotWeekly),
                             true,
                             false
                         )

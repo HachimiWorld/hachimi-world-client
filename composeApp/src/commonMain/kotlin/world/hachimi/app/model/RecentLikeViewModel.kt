@@ -131,7 +131,7 @@ class RecentLikeViewModel(
 
     fun play(item: SongModule.MyLikeItem) {
         global.player.insertToQueue(
-            GlobalStore.MusicQueueItem.fromPublicDetail(item.songData),
+            GlobalStore.MusicQueueItem.fromPublicDetail(item.songData, PlaySource.Likes),
             true,
             false,
         )
@@ -148,6 +148,7 @@ class RecentLikeViewModel(
                     duration = it.songData.durationSeconds.seconds,
                     coverUrl = it.songData.coverUrl,
                     explicit = it.songData.explicit,
+                    playSource = PlaySource.Likes,
                 )
             }
             global.player.playAll(items)

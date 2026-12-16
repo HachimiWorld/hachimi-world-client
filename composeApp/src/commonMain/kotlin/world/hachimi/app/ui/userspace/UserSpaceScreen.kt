@@ -68,6 +68,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.api.module.UserModule
 import world.hachimi.app.api.module.ReportModule
 import world.hachimi.app.model.GlobalStore
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.ReportStore
 import world.hachimi.app.ui.report.ReportMenuButton
 import world.hachimi.app.model.UserSpaceViewModel
@@ -276,7 +277,10 @@ private fun LazyGridScope.artworkTabContents(
                 item = song,
                 onClick = {
                     global.player.insertToQueue(
-                        item = GlobalStore.MusicQueueItem.fromPublicDetail(song),
+                        item = GlobalStore.MusicQueueItem.fromPublicDetail(
+                            song,
+                            PlaySource.userSpace(vm.profileUid),
+                        ),
                         instantPlay = true,
                         append = false
                     )

@@ -51,7 +51,7 @@ class HomeViewModel(
         private set
     var hotLoading by mutableStateOf(false)
         private set
-    var recommendTags by mutableStateOf<List<String>>(emptyList())
+    var recommendTags by mutableStateOf<List<SongModule.TagRecommendItem>>(emptyList())
         private set
 
     val categoryState = mutableStateMapOf<String, CategoryState>()
@@ -85,7 +85,7 @@ class HomeViewModel(
                 api.songModule.tagRecommendAnonymous()
             }
 
-            recommendTags = resp.ok().result.map { it.name }
+            recommendTags = resp.ok().result
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             global.alert(Res.string.home_fetch_tags_failed, e.message.orEmpty())
