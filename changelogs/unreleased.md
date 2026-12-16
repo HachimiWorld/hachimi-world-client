@@ -5,6 +5,7 @@
 3. Before linking an external entry, contributors see its details first: credits, release date, length, aliases and links to MusicBrainz or VocaDB, so versions with the same name can be told apart. 关联外部条目前会先显示条目详情：署名、发行日期、时长、别名，以及 MusicBrainz 或 VocaDB 的链接，便于区分同名的不同版本。
 4. When the web app fails to load, it now explains why and offers a link to the lite web app. 网页端加载失败时显示原因，并提供轻量版入口。
 5. You can now create playlists directly from the Me page. 现在可以在「我的」页面直接创建歌单。
+6. You can now `@` mention other users in comments and moments: type `@` to pick from people you follow or search for anyone, tap highlighted mentions to open their profile, and view everyone who mentioned you under Mentions in Messages. 评论与动态现已支持 `@` 提及用户：输入 `@` 可从关注列表或搜索结果中快速选择，正文中的提及会高亮并可点击跳转主页，消息中心新增「@ 我的」频道。
 
 ## Fixes 修复
 

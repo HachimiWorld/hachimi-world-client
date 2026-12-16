@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,78 +87,174 @@ fun TextField(
         interactionSource = interactionSource,
         cursorBrush = cursorBrush,
         decorationBox = { innerTextField ->
-            Layout(
-                content = {
-                    Surface(
-                        shape = shape,
-                        color = containerColor
+            TextFieldDecorationBox(
+                isEmpty = value.isEmpty(),
+                shape = shape,
+                containerColor = containerColor,
+                contentPadding = contentPadding,
+                maxLines = maxLines,
+                placeholder = placeholder,
+                prefix = prefix,
+                postfix = postfix,
+                supportingText = supportingText,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+                innerTextField = innerTextField,
+            )
+        }
+    )
+}
+
+/** [TextFieldValue] overload for cursor- and composition-aware inputs (e.g. `@` mentions). @since 261216 */
+@Composable
+fun TextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(8.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    placeholder: @Composable (() -> Unit)? = null,
+    prefix: @Composable (() -> Unit)? = null,
+    postfix: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = textFieldStyle.copy(LocalContentColor.current),
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
+    interactionSource: MutableInteractionSource? = null,
+    cursorBrush: SolidColor = SolidColor(LocalContentColor.current),
+    containerColor: Color = HachimiTheme.colorScheme.background,
+) {
+    BasicTextField(
+        value = value,
+        onValueChange = {
+            onValueChange(if (singleLine) it.copy(text = it.text.singleLined()) else it)
+        },
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        minLines = minLines,
+        visualTransformation = visualTransformation,
+        onTextLayout = onTextLayout,
+        interactionSource = interactionSource,
+        cursorBrush = cursorBrush,
+        decorationBox = { innerTextField ->
+            TextFieldDecorationBox(
+                isEmpty = value.text.isEmpty(),
+                shape = shape,
+                containerColor = containerColor,
+                contentPadding = contentPadding,
+                maxLines = maxLines,
+                placeholder = placeholder,
+                prefix = prefix,
+                postfix = postfix,
+                supportingText = supportingText,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+                innerTextField = innerTextField,
+            )
+        }
+    )
+}
+
+@Composable
+private fun TextFieldDecorationBox(
+    isEmpty: Boolean,
+    shape: Shape,
+    containerColor: Color,
+    contentPadding: PaddingValues,
+    maxLines: Int,
+    placeholder: @Composable (() -> Unit)?,
+    prefix: @Composable (() -> Unit)?,
+    postfix: @Composable (() -> Unit)?,
+    supportingText: @Composable (() -> Unit)?,
+    leadingIcon: @Composable (() -> Unit)?,
+    trailingIcon: @Composable (() -> Unit)?,
+    innerTextField: @Composable () -> Unit,
+) {
+    Layout(
+        content = {
+            Surface(
+                shape = shape,
+                color = containerColor
+            ) {
+                Row(
+                    modifier = Modifier.padding(contentPadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides HachimiTheme.colorScheme.onSurfaceVariant,
+                        LocalTextStyle provides textFieldStyle
                     ) {
-                        Row(
-                            modifier = Modifier.padding(contentPadding),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CompositionLocalProvider(
-                                LocalContentColor provides HachimiTheme.colorScheme.onSurfaceVariant,
-                                LocalTextStyle provides textFieldStyle
-                            ) {
-                                prefix?.invoke()
-                                leadingIcon?.let {
-                                    Box(Modifier.padding(end = 12.dp)) {
-                                        it()
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier.weight(1f),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    innerTextField()
-                                    if (value.isEmpty()) {
-                                        Box(
-                                            modifier = Modifier.align(
-                                                if (maxLines == 1) Alignment.CenterStart
-                                                else Alignment.TopStart
-                                            )
-                                        ) {
-                                            placeholder?.invoke()
-                                        }
-                                    }
-                                }
-                                trailingIcon?.let {
-                                    Box(Modifier.padding(start = 12.dp)) {
-                                        it()
-                                    }
-                                }
-                                postfix?.invoke()
-                            }
-                        }
-                    }
-                    CompositionLocalProvider(LocalTextStyle provides supportingTextStyle) {
-                        supportingText?.let {
-                            Box(Modifier.padding(top = 4.dp), propagateMinConstraints = true) {
+                        prefix?.invoke()
+                        leadingIcon?.let {
+                            Box(Modifier.padding(end = 12.dp)) {
                                 it()
                             }
                         }
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            innerTextField()
+                            if (isEmpty) {
+                                Box(
+                                    modifier = Modifier.align(
+                                        if (maxLines == 1) Alignment.CenterStart
+                                        else Alignment.TopStart
+                                    )
+                                ) {
+                                    placeholder?.invoke()
+                                }
+                            }
+                        }
+                        trailingIcon?.let {
+                            Box(Modifier.padding(start = 12.dp)) {
+                                it()
+                            }
+                        }
+                        postfix?.invoke()
                     }
                 }
-            ) { measureables, constraints ->
-                val field = measureables[0]
-                val supporting = measureables.getOrNull(1)
-                val fieldPlaceable = field.measure(constraints)
-                val supportingPlaceable = supporting?.measure(
-                    constraints.copy(
-                        minHeight = 0,
-                        maxWidth = fieldPlaceable.width
-                    )
-                )
-
-                layout(
-                    width = fieldPlaceable.width,
-                    height = fieldPlaceable.height + (supportingPlaceable?.height ?: 0)
-                ) {
-                    fieldPlaceable.place(0, 0)
-                    supportingPlaceable?.place(0, fieldPlaceable.height)
+            }
+            CompositionLocalProvider(LocalTextStyle provides supportingTextStyle) {
+                supportingText?.let {
+                    Box(Modifier.padding(top = 4.dp), propagateMinConstraints = true) {
+                        it()
+                    }
                 }
             }
         }
-    )
+    ) { measureables, constraints ->
+        val field = measureables[0]
+        val supporting = measureables.getOrNull(1)
+        val fieldPlaceable = field.measure(constraints)
+        val supportingPlaceable = supporting?.measure(
+            constraints.copy(
+                minHeight = 0,
+                maxWidth = fieldPlaceable.width
+            )
+        )
+
+        layout(
+            width = fieldPlaceable.width,
+            height = fieldPlaceable.height + (supportingPlaceable?.height ?: 0)
+        ) {
+            fieldPlaceable.place(0, 0)
+            supportingPlaceable?.place(0, fieldPlaceable.height)
+        }
+    }
 }

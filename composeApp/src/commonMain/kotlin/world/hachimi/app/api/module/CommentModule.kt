@@ -41,6 +41,8 @@ class CommentModule(
         val author: CommentUser?,
         /** Empty when [removed]. */
         val content: String,
+        /** Inline `@` mention spans in [content]. Empty when [removed]. @since 261216 */
+        val mentions: List<MentionItem> = emptyList(),
         /** Deleted or hidden, kept only so its replies have a place. */
         val removed: Boolean,
         val likeCount: Int,
@@ -125,6 +127,8 @@ class CommentModule(
         val content: String,
         /** The comment to reply to; null to comment on the target. */
         val replyToId: Long?,
+        /** Inline `@` mention spans (UTF-16 offsets relative to trimmed [content]). @since 261216 */
+        val mentions: List<MentionInput> = emptyList(),
     )
 
     /** @since 261021 */

@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,6 +88,7 @@ import world.hachimi.app.ui.design.components.DropdownMenuItem
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
+import world.hachimi.app.ui.mention.buildMentionAnnotatedString
 import world.hachimi.app.ui.message.components.RemoteImage
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.util.YMD
@@ -202,8 +204,13 @@ fun MomentCard(
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (item.isHidden) HiddenNotice()
                 if (item.content.isNotEmpty()) {
+                    val primary = HachimiTheme.colorScheme.primary
                     SelectionContainer {
-                        Text(item.content, fontSize = 17.sp, lineHeight = 27.sp)
+                        Text(
+                            text = buildMentionAnnotatedString(item.content, item.mentions, primary, onUserClick = actions.onUserClick),
+                            fontSize = 17.sp,
+                            lineHeight = 27.sp,
+                        )
                     }
                 }
                 Media(item, actions)
@@ -230,7 +237,11 @@ fun MomentCard(
             }
             if (item.isHidden) HiddenNotice(Modifier.padding(top = 2.dp))
             if (item.content.isNotEmpty()) {
-                FoldedText(item.content, Modifier.padding(top = 2.dp))
+                val primary = HachimiTheme.colorScheme.primary
+                FoldedText(
+                    text = buildMentionAnnotatedString(item.content, item.mentions, primary, onUserClick = actions.onUserClick),
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Media(item, actions, Modifier.padding(top = 10.dp))
@@ -304,7 +315,7 @@ private fun ColumnScope.Media(item: MomentItem, actions: MomentActions, first: M
 
 /** Long text folded to [FOLDED_LINES], with a hint that there's more. */
 @Composable
-private fun FoldedText(text: String, modifier: Modifier = Modifier) {
+private fun FoldedText(text: AnnotatedString, modifier: Modifier = Modifier) {
     var overflows by remember(text) { mutableStateOf(false) }
     Column(modifier) {
         Text(
