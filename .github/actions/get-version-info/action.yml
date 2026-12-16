@@ -31,10 +31,14 @@ runs:
         if [ -n "$VERSION_CODE_OVERRIDE" ]; then
           ARGS+=("-Papp.versionCode=${VERSION_CODE_OVERRIDE}")
         fi
-        VERSIONS=$(./gradlew printVersions --quiet "${ARGS[@]}")
-        VERSION_NAME=$(echo "$VERSIONS" | awk '{print $1}')
-        VERSION_CODE=$(echo "$VERSIONS" | awk '{print $2}')
-        VERSION_NAME_SHORT=$(echo "$VERSIONS" | awk '{print $3}')
+        RAW_OUTPUT=$(./gradlew printVersions --quiet "${ARGS[@]}")
+        VERSIONS=$(printf '%s\n' "$RAW_OUTPUT" | tr -d '\r' | awk 'NF == 3 && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+\.[0-9]+/ { line = $0 } END { print line }')
+        if [ -z "$VERSIONS" ]; then
+          echo "::error::Failed to parse printVersions output:"
+          printf '%s\n' "$RAW_OUTPUT"
+          exit 1
+        fi
+        read -r VERSION_NAME VERSION_CODE VERSION_NAME_SHORT <<< "$VERSIONS"
         echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_OUTPUT"
         echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_OUTPUT"
         echo "VERSION_NAME_SHORT=$VERSION_NAME_SHORT" >> "$GITHUB_OUTPUT"
