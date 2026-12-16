@@ -45,6 +45,7 @@ import hachimiworld.composeapp.generated.resources.origin_gov_action_edit
 import hachimiworld.composeapp.generated.resources.origin_gov_action_edit_artist_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_edit_work_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_link
+import hachimiworld.composeapp.generated.resources.origin_gov_action_link_artist_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_link_desc
 import hachimiworld.composeapp.generated.resources.origin_gov_action_merge
 import hachimiworld.composeapp.generated.resources.origin_gov_action_merge_artist_desc
@@ -138,7 +139,10 @@ fun OriginReviewScreen(
                 entry = entry,
                 working = vm.working,
                 onVerify = { dialog = ReviewDialog.VERIFY },
-                onEdit = { dialog = ReviewDialog.EDIT },
+                onEdit = {
+                    vm.startEdit()
+                    dialog = ReviewDialog.EDIT
+                },
                 onLink = {
                     vm.startExternalSearch()
                     dialog = ReviewDialog.LINK
@@ -169,13 +173,25 @@ fun OriginReviewScreen(
                 )
                 ReviewDialog.EDIT -> EditDialog(
                     entry = entry,
+                    artists = if (entry.kind == OriginReviewKind.WORK) EditArtistsState(
+                        artists = vm.editArtists,
+                        query = vm.artistQuery,
+                        candidates = vm.artistCandidates,
+                        searching = vm.artistSearching,
+                        searched = vm.artistSearched,
+                        onQueryChange = vm::updateArtistQuery,
+                        onAdd = vm::addEditArtist,
+                        onRemove = vm::removeEditArtist,
+                        onMoveUp = vm::moveEditArtistUp,
+                    ) else null,
                     working = vm.working,
                     error = vm.actionError,
                     onSave = { title, year, url -> vm.save(title, year, url, close) },
                     onDismiss = close,
                 )
                 ReviewDialog.LINK -> LinkExternalDialog(
-                    workId = entry.id,
+                    kind = entry.kind,
+                    entryId = entry.id,
                     verified = entry.status == OriginModule.STATUS_VERIFIED,
                     providers = vm.externalProviders,
                     provider = vm.externalProvider,
@@ -183,11 +199,17 @@ fun OriginReviewScreen(
                     candidates = vm.externalCandidates,
                     searching = vm.externalSearching,
                     searched = vm.externalSearched,
+                    previewing = vm.previewing,
+                    preview = vm.preview,
+                    previewLoading = vm.previewLoading,
                     working = vm.working,
                     error = vm.actionError,
                     onProviderChange = vm::selectExternalProvider,
                     onQueryChange = vm::updateExternalQuery,
-                    onPick = { vm.link(it, close) },
+                    onOpenPreview = vm::openPreview,
+                    onClosePreview = vm::closePreview,
+                    onLink = { vm.link(it, close) },
+                    onOpenUrl = ::openExternalUrl,
                     onDismiss = close,
                 )
                 ReviewDialog.MERGE -> MergeDialog(
@@ -355,8 +377,12 @@ private fun ActionList(
         if (entry.status == OriginModule.STATUS_UNVERIFIED) add(
             ActionSpec(Icons.Default.Check, Res.string.origin_gov_action_verify, Res.string.origin_gov_action_verify_desc, true, onVerify)
         )
-        if (isWork) add(
-            ActionSpec(Icons.Default.Link, Res.string.origin_gov_action_link, Res.string.origin_gov_action_link_desc, false, onLink)
+        add(
+            ActionSpec(
+                Icons.Default.Link, Res.string.origin_gov_action_link,
+                if (isWork) Res.string.origin_gov_action_link_desc else Res.string.origin_gov_action_link_artist_desc,
+                false, onLink,
+            )
         )
         add(
             ActionSpec(

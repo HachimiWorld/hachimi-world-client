@@ -27,7 +27,7 @@
     <string name="origin_gov_action_verify">确认</string>
     <string name="origin_gov_action_verify_desc">信息无误，标为已确认</string>
     <string name="origin_gov_action_edit">编辑</string>
-    <string name="origin_gov_action_edit_work_desc">修改标题、发行年份和参考链接</string>
+    <string name="origin_gov_action_edit_work_desc">修改标题、艺术家、发行年份和参考链接</string>
     <string name="origin_gov_action_edit_artist_desc">修改名称</string>
     <string name="origin_gov_action_link">关联外部条目</string>
     <string name="origin_gov_action_link_desc">从 MusicBrainz 或 VocaDB 补上外部 ID、别名和艺术家</string>
@@ -48,6 +48,13 @@
     <string name="origin_gov_field_name">名称</string>
     <string name="origin_gov_field_year">发行年份</string>
     <string name="origin_gov_field_url">参考链接</string>
+    <string name="origin_gov_field_artists">艺术家</string>
+    <string name="origin_gov_edit_artists_empty">暂无艺术家</string>
+    <string name="origin_gov_add_artist">添加艺术家</string>
+    <string name="origin_gov_add_artist_hint">从站内已有的艺术家中选择。排在第一位的会随原曲一同显示。</string>
+    <string name="origin_gov_artist_added">已添加</string>
+    <string name="origin_gov_artist_move_up">上移</string>
+    <string name="origin_gov_artist_remove">移除</string>
     <string name="origin_gov_save">保存</string>
     <string name="origin_gov_saved">已保存</string>
 
@@ -58,6 +65,11 @@
     <string name="origin_gov_linked">已关联</string>
     <string name="origin_gov_link_conflict">这个外部条目已属于另一条原曲，请先将两条原曲合并</string>
     <string name="origin_gov_link_choose_work">这条录音对应多首作品，请从中选择与本条原曲对应的一首</string>
+    <string name="origin_gov_action_link_artist_desc">从 MusicBrainz 或 VocaDB 补上外部 ID、别名和头像</string>
+    <string name="origin_gov_link_artist_hint_unverified">选择与这位艺术家相同的外部条目。这条词条尚未确认，将以外部条目为准：名字改用它的，原名字留作别名。</string>
+    <string name="origin_gov_link_artist_hint_verified">选择与这位艺术家相同的外部条目。这条词条已确认，只补充外部 ID、别名和缺少的头像，名字不变。</string>
+    <string name="origin_gov_link_local_other_artist">已属于另一位艺术家</string>
+    <string name="origin_gov_link_conflict_artist">这个外部条目已属于另一位艺术家，请先将两位艺术家合并</string>
 
     <string name="origin_gov_merge_work_hint">搜索站内已有的同一首原曲，把这条词条并入它。</string>
     <string name="origin_gov_merge_artist_hint">搜索站内已有的同一位艺术家，把这条词条并入它。</string>
@@ -70,4 +82,30 @@
     <string name="origin_gov_search_placeholder">输入名称搜索</string>
     <string name="origin_gov_search_empty">没有找到</string>
     <string name="origin_gov_failed">操作失败：%1$s</string>
+
+    <string name="origin_gov_preview_title">核对外部条目</string>
+    <string name="origin_gov_link_confirm">关联</string>
+    <string name="origin_gov_preview_effect_work_unverified">关联后，标题改为「%1$s」，艺术家改为 %2$s，原标题留作别名。</string>
+    <string name="origin_gov_preview_effect_work_unverified_no_artists">关联后，标题改为「%1$s」，原标题留作别名。这个条目没有可带入的艺术家，现有艺术家保持不变。</string>
+    <string name="origin_gov_preview_effect_work_verified">这条原曲已确认。关联后标题不变，只补充缺少的外部 ID、别名、年份和艺术家。</string>
+    <string name="origin_gov_preview_effect_artist_unverified">关联后，名称改为「%1$s」，原名称留作别名。</string>
+    <string name="origin_gov_preview_effect_artist_verified">这位艺术家已确认。关联后名称不变，只补充外部 ID 和别名。</string>
+    <string name="origin_gov_preview_section_credits">署名</string>
+    <string name="origin_gov_preview_section_facts">信息</string>
+    <string name="origin_gov_preview_section_links">链接</string>
+    <string name="origin_gov_preview_imported">带入</string>
+    <string name="origin_gov_preview_not_imported">不带入</string>
+    <string name="origin_gov_preview_on_site">站内已有</string>
+    <string name="origin_gov_preview_no_credits">未列出艺术家</string>
+    <string name="origin_gov_preview_cover_recording">这条录音是翻唱，其演唱者不会带入。</string>
+    <string name="origin_gov_fact_recording">录音</string>
+    <string name="origin_gov_fact_language">语言</string>
+    <string name="origin_gov_fact_country">国家或地区</string>
+    <string name="origin_gov_fact_area">地区</string>
+    <string name="origin_gov_fact_gender">性别</string>
+    <string name="origin_gov_fact_end_date">结束于</string>
+    <string name="origin_gov_link_kind_entry">条目</string>
+    <string name="origin_gov_link_kind_work">作品</string>
+    <string name="origin_gov_link_kind_recording">录音</string>
+    <string name="origin_gov_link_kind_original">原版条目</string>
 </resources>

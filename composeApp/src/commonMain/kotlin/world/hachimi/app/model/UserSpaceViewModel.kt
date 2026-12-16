@@ -92,6 +92,19 @@ class UserSpaceViewModel(
     var unfollowDialogUsername by mutableStateOf<String?>(null)
         private set
 
+    init {
+        viewModelScope.launch {
+            global.events.events.collect { event ->
+                if (!myself || uid == null) return@collect
+                when (event) {
+                    is AppEvent.PlaylistCreated -> if (event.isPublic) loadPublicPlaylists()
+                    is AppEvent.PlaylistDeleted -> loadPublicPlaylists()
+                    else -> Unit
+                }
+            }
+        }
+    }
+
     fun mounted(uid: Long?) {
         if (this.uid != uid || initializeStatus == InitializeStatus.INIT) {
             initialize(uid)

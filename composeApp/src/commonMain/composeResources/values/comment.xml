@@ -34,4 +34,14 @@
     <string name="comment_error_not_found">This comment doesn't exist or was deleted</string>
     <string name="comment_error_target_not_found">This song doesn't exist or was deleted</string>
     <string name="comment_error_permission_denied">You can't delete this comment</string>
+    <string name="mention_picker_following">Following</string>
+    <string name="mention_picker_search">Search results</string>
+    <string name="mention_picker_empty">No matching users</string>
+    <string name="mention_picker_empty_following">Type a username to mention someone</string>
+    <string name="mention_picker_close_cd">Close mention suggestions</string>
+    <string name="mention_too_many_users">You can mention up to %1$s people</string>
+    <string name="mention_too_many_entities">Mention limit reached</string>
+    <string name="mention_too_many_comment">Comments can mention up to 5 people</string>
+    <string name="mention_too_many_moment">Moments can mention up to 10 people</string>
+    <string name="mention_invalid">Invalid mentions. Please pick again</string>
 </resources>

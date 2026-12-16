@@ -58,7 +58,8 @@ class StarPrompt(
                     is AppEvent.SongAddedToPlaylist,
                     is AppEvent.PlaylistFavorited,
                     AppEvent.CommentPosted -> onPositiveAction()
-                    is AppEvent.PlaylistDeleted -> Unit
+                    is AppEvent.PlaylistDeleted,
+                    is AppEvent.PlaylistCreated -> Unit
                 }
             }
         }
