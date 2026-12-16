@@ -82,6 +82,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -130,6 +131,8 @@ import world.hachimi.app.model.InitializeStatus
 import world.hachimi.app.model.ReportStore
 import world.hachimi.app.model.CommentTarget
 import world.hachimi.app.model.CommentsStore
+import world.hachimi.app.model.MentionDraftState
+import world.hachimi.app.model.MentionVisualTransformation
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.LocalWindowSize
@@ -148,6 +151,8 @@ import world.hachimi.app.ui.design.components.LocalTextStyle
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.insets.AdjustResizeForIme
+import world.hachimi.app.ui.mention.MentionPickerPanel
+import world.hachimi.app.ui.mention.appendWithMentions
 import world.hachimi.app.ui.message.components.RemoteImage
 import world.hachimi.app.ui.notification.components.NotificationMessageState
 import world.hachimi.app.ui.notification.components.RetryLine
@@ -293,21 +298,29 @@ fun CommentsPage(
             }
         },
         composer = {
-            CommentComposer(
-                // What's typed belongs to the store's target, so it waits for this one
-                value = if (current) store.input else "",
-                onValueChange = { if (current) store.input = it.take(CommentModule.CONTENT_MAX_CHARS) },
-                replyTo = store.replyTo.takeIf { current },
-                onCancelReply = store::cancelReply,
-                sending = store.sending,
-                onSend = {
-                    if (current) {
-                        focusManager.clearFocus()
-                        store.send()
-                    }
-                },
-                focusRequester = focusRequester,
-            )
+            val draft = if (current) store.inputState else MentionDraftState.Empty
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MentionPickerPanel(
+                    activeQuery = draft.activeQuery(),
+                    onSelect = { if (current) store.selectMention(it) },
+                    onDismiss = { if (current) store.dismissMentionPicker() },
+                )
+                CommentComposer(
+                    // What's typed belongs to the store's target, so it waits for this one
+                    state = draft,
+                    onValueChange = { if (current) store.onInputChange(it) },
+                    replyTo = store.replyTo.takeIf { current },
+                    onCancelReply = store::cancelReply,
+                    sending = store.sending,
+                    onSend = {
+                        if (current) {
+                            focusManager.clearFocus()
+                            store.send()
+                        }
+                    },
+                    focusRequester = focusRequester,
+                )
+            }
         },
     )
 
@@ -664,10 +677,11 @@ private fun CommentRow(item: CommentItem, actions: CommentActions, avatarSize: I
             }
             val replyTo = item.replyToUser
             val prefix = replyTo?.let { stringResource(Res.string.comment_reply_to_inline, it.username) }
+            val mentionColor = HachimiTheme.colorScheme.primary
             Text(
                 text = buildAnnotatedString {
                     if (prefix != null) withStyle(SpanStyle(color = variant)) { append(prefix) }
-                    append(item.content)
+                    appendWithMentions(item.content, item.mentions, mentionColor, onUserClick = actions.onUserClick)
                 },
                 modifier = Modifier.padding(top = 3.dp),
                 fontSize = 15.sp,
@@ -768,8 +782,8 @@ private fun MoreButton(item: CommentItem, actions: CommentActions) {
  */
 @Composable
 private fun CommentComposer(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: MentionDraftState,
+    onValueChange: (TextFieldValue) -> Unit,
     replyTo: CommentItem?,
     onCancelReply: () -> Unit,
     sending: Boolean,
@@ -781,14 +795,18 @@ private fun CommentComposer(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val onSurface = HachimiTheme.colorScheme.onSurface
+    val primary = HachimiTheme.colorScheme.primary
     val shape = RoundedRectangle(16.dp)
-    val canSend = value.isNotBlank() && !sending
+    val canSend = state.text.isNotBlank() && !sending
     val borderColor by animateColorAsState(if (focused) onSurface.copy(0.3f) else HachimiTheme.colorScheme.outline)
-    val sendBackground by animateColorAsState(if (canSend) HachimiTheme.colorScheme.primary else Color.Transparent)
+    val sendBackground by animateColorAsState(if (canSend) primary else Color.Transparent)
     val sendTint by animateColorAsState(if (canSend) HachimiTheme.colorScheme.onSurfaceReverse else HachimiTheme.colorScheme.onSurfaceVariant)
     val shownReplyTo = rememberLastNonNull(replyTo)
     // The theme's font too, which the text field doesn't pick up by itself
     val textStyle = LocalTextStyle.current.merge(ComposerTextStyle)
+    val visualTransformation = remember(state.mentions, primary) {
+        MentionVisualTransformation(state.mentions, primary)
+    }
 
     Column(
         modifier
@@ -830,16 +848,17 @@ private fun CommentComposer(
             tools()
             Box(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 7.dp)) {
                 BasicTextField(
-                    value = value,
+                    value = state.value,
                     onValueChange = onValueChange,
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                     enabled = !sending,
                     textStyle = textStyle.copy(color = onSurface),
                     maxLines = 5,
+                    visualTransformation = visualTransformation,
                     interactionSource = interactionSource,
-                    cursorBrush = SolidColor(HachimiTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(primary),
                 )
-                if (value.isEmpty()) {
+                if (state.text.isEmpty()) {
                     Text(
                         text = stringResource(Res.string.comment_input_placeholder),
                         color = HachimiTheme.colorScheme.onSurfaceVariant,
@@ -848,7 +867,7 @@ private fun CommentComposer(
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val remaining = CommentModule.CONTENT_MAX_CHARS - value.length
+                val remaining = CommentModule.CONTENT_MAX_CHARS - state.text.length
                 AnimatedVisibility(
                     visible = remaining <= CHARS_LEFT_SHOWN_AT,
                     enter = fadeIn() + expandVertically(),
@@ -1007,7 +1026,7 @@ private fun PreviewPage(
                 onBack = {},
                 list = list,
                 composer = {
-                    CommentComposer("", {}, replyTo, {}, sending = false, onSend = {})
+                    CommentComposer(MentionDraftState.Empty, {}, replyTo, {}, sending = false, onSend = {})
                 },
             )
         }
@@ -1051,7 +1070,7 @@ private fun ThreadItemRemovedPreview() {
 @Composable
 private fun CommentComposerPreview() {
     PreviewTheme(background = true) {
-        CommentComposer("", {}, null, {}, sending = false, onSend = {}, modifier = Modifier.padding(16.dp))
+        CommentComposer(MentionDraftState.Empty, {}, null, {}, sending = false, onSend = {}, modifier = Modifier.padding(16.dp))
     }
 }
 
@@ -1060,7 +1079,7 @@ private fun CommentComposerPreview() {
 private fun CommentComposerReplyingPreview() {
     PreviewTheme(background = true) {
         CommentComposer(
-            value = "半拍那里确实，第一次听差点以为是卡了。".repeat(25).take(CommentModule.CONTENT_MAX_CHARS - 12),
+            state = MentionDraftState(TextFieldValue("半拍那里确实，第一次听差点以为是卡了。".repeat(25).take(CommentModule.CONTENT_MAX_CHARS - 12))),
             onValueChange = {},
             replyTo = PreviewHotThread.replies.first(),
             onCancelReply = {},
@@ -1075,7 +1094,7 @@ private fun CommentComposerReplyingPreview() {
 @Composable
 private fun CommentComposerToolsPreview() {
     PreviewTheme(background = true) {
-        CommentComposer("半拍那里", {}, null, {}, sending = false, onSend = {}, modifier = Modifier.padding(16.dp)) {
+        CommentComposer(MentionDraftState(TextFieldValue("半拍那里")), {}, null, {}, sending = false, onSend = {}, modifier = Modifier.padding(16.dp)) {
             HachimiIconButton(onClick = {}, touchMode = true) {
                 Icon(Icons.Outlined.EmojiEmotions, null, tint = HachimiTheme.colorScheme.onSurfaceVariant)
             }

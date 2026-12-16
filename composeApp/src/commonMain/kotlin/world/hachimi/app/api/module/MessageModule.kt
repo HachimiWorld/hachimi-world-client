@@ -31,12 +31,16 @@ class MessageModule(
         val replyUnread: Long = 0,
         /** Replies after this are unread. Null from servers before 261021. @since 261021 */
         val replyReadTime: Instant? = null,
+        /** @since 261216 */
+        val mentionUnread: Long = 0,
+        /** Mentions after this are unread. Null from servers before 261216. @since 261216 */
+        val mentionReadTime: Instant? = null,
     )
 
     /** @since 261006 */
     @Serializable
     data class MarkReadReq(
-        /** [CHANNEL_LIKE], [CHANNEL_FOLLOW] or [CHANNEL_REPLY] */
+        /** [CHANNEL_LIKE], [CHANNEL_FOLLOW], [CHANNEL_REPLY] or [CHANNEL_MENTION] */
         val channel: String,
     )
 
@@ -132,6 +136,24 @@ class MessageModule(
         val preview: UgcPreview,
     )
 
+    /** @since 261216 */
+    @Serializable
+    data class ReceivedMentionsReq(
+        /** [ReceivedMentionsResp.nextCursor] of the previous page; null for the first page. */
+        val cursor: String? = null,
+        /** 1..=50, defaults to 20. */
+        val limit: Int? = null,
+    )
+
+    /** @since 261216 */
+    @Serializable
+    data class ReceivedMentionsResp(
+        /** Newest first. */
+        val items: List<ReceivedMentionItem>,
+        /** Pass back as [ReceivedMentionsReq.cursor]; null when there's no more. */
+        val nextCursor: String? = null,
+    )
+
     /** @since 261006 */
     suspend fun summary(): WebResult<SummaryResp> =
         client.get("/message/summary")
@@ -148,10 +170,16 @@ class MessageModule(
     suspend fun receivedReplies(req: ReceivedRepliesReq): WebResult<ReceivedRepliesResp> =
         client.get("/message/received_replies", req)
 
+    /** @since 261216 */
+    suspend fun receivedMentions(req: ReceivedMentionsReq): WebResult<ReceivedMentionsResp> =
+        client.get("/message/received_mentions", req)
+
     companion object {
         const val CHANNEL_LIKE = "like"
         const val CHANNEL_FOLLOW = "follow"
         /** @since 261021 */
         const val CHANNEL_REPLY = "reply"
+        /** @since 261216 */
+        const val CHANNEL_MENTION = "mention"
     }
 }

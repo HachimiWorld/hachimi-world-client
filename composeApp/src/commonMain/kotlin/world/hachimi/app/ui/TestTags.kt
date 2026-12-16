@@ -48,6 +48,8 @@ object TestTags {
     const val PROFILE_AVATAR = "profile_avatar"
     /** The sign-in button standing in for the identity while nobody is signed in. @since 261119 */
     const val ME_GUEST_LOGIN = "me_guest_login"
+    /** @since 261215 */
+    const val ME_CREATE_PLAYLIST = "me_create_playlist"
     const val AUTH_SCREEN = "auth_screen"
     const val AUTH_BACK = "auth_back"
 }

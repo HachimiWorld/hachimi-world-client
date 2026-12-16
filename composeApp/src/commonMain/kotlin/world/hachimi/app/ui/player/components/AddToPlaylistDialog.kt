@@ -61,67 +61,69 @@ fun AddToPlaylistDialog(
         }
     }
 
-    if (vm.showPlaylistDialog) AlertDialog(
-        modifier = Modifier.width(400.dp),
-        onDismissRequest = {
-            vm.cancelAddToPlaylist()
-            onDismiss()
-        },
-        title = {
-            Text(stringResource(Res.string.player_add_to_playlist_title))
-        },
-        text = {
-            if (vm.playlistIsLoading) {
-                LinearProgressIndicator()
-            }
-            LazyColumn(Modifier.padding(top = 8.dp).height(400.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    ElevatedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { vm.createPlaylist() },
-                        shape = RoundedRectangle(16.dp)
-                    ) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Text(
-                                modifier = Modifier.padding(start = 16.dp),
-                                text = stringResource(Res.string.player_add_to_playlist_create)
-                            )
-                        }
-                    }
-                }
-                items(vm.playlists, key = { item -> item.id }) { item ->
-                    Item(
-                        item = item,
-                        onClick = { vm.selectedPlaylistId = item.id },
-                        selected = vm.selectedPlaylistId == item.id,
-                        existed = vm.containingPlaylist.contains(item.id)
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    vm.confirmAddToPlaylist()
-                    onDismiss()
-                },
-                enabled = vm.selectedPlaylistId != null && !vm.addingToPlaylistOperating
-            ) {
-                Text(stringResource(Res.string.player_add_to_playlist_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = {
+    if (vm.showPlaylistDialog) {
+        AlertDialog(
+            modifier = Modifier.width(400.dp),
+            onDismissRequest = {
                 vm.cancelAddToPlaylist()
                 onDismiss()
-            }) {
-                Text(stringResource(Res.string.player_add_to_playlist_cancel))
+            },
+            title = {
+                Text(stringResource(Res.string.player_add_to_playlist_title))
+            },
+            text = {
+                if (vm.playlistIsLoading) {
+                    LinearProgressIndicator()
+                }
+                LazyColumn(Modifier.padding(top = 8.dp).height(400.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        ElevatedCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { vm.createPlaylist() },
+                            shape = RoundedRectangle(16.dp)
+                        ) {
+                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Add, contentDescription = null)
+                                Text(
+                                    modifier = Modifier.padding(start = 16.dp),
+                                    text = stringResource(Res.string.player_add_to_playlist_create)
+                                )
+                            }
+                        }
+                    }
+                    items(vm.playlists, key = { item -> item.id }) { item ->
+                        Item(
+                            item = item,
+                            onClick = { vm.selectedPlaylistId = item.id },
+                            selected = vm.selectedPlaylistId == item.id,
+                            existed = vm.containingPlaylist.contains(item.id)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.confirmAddToPlaylist()
+                        onDismiss()
+                    },
+                    enabled = vm.selectedPlaylistId != null && !vm.addingToPlaylistOperating
+                ) {
+                    Text(stringResource(Res.string.player_add_to_playlist_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    vm.cancelAddToPlaylist()
+                    onDismiss()
+                }) {
+                    Text(stringResource(Res.string.player_add_to_playlist_cancel))
+                }
             }
-        }
-    )
+        )
 
-    CreatePlaylistDialog(vm)
+        CreatePlaylistDialog(vm)
+    }
 }
 
 @Composable

@@ -18,4 +18,11 @@
     <string name="message_reply_replied">replied to your comment</string>
     <string name="message_reply_commented">commented on your song</string>
     <string name="message_reply_commented_post">commented on your post</string>
+    <string name="message_channel_mentions">Mentions</string>
+    <string name="message_mentions_empty_title">No mentions yet</string>
+    <string name="message_mentions_empty_subtitle">When someone mentions you in a comment or moment, it will show up here</string>
+    <string name="message_mention_in_comment">mentioned you in a comment</string>
+    <string name="message_mention_in_moment">mentioned you in a moment</string>
+    <string name="message_mention_action_unknown">mentioned you</string>
+    <string name="message_mention_unknown">Mentioned you in a new content type. Update the app to view</string>
 </resources>

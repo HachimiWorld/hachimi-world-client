@@ -60,6 +60,7 @@ import world.hachimi.app.ui.component.LoadMoreItem
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.mention.appendWithMentions
 import world.hachimi.app.ui.message.components.RemoteImage
 import world.hachimi.app.ui.message.components.cardItems
 import world.hachimi.app.ui.util.AdaptiveScreenMargin
@@ -198,10 +199,11 @@ private fun ReceivedReplyRow(item: ReceivedReplyItem, isNew: Boolean, onClick: (
                 )
             }
             val prefix = comment.replyToUser?.let { stringResource(Res.string.comment_reply_to_inline, it.username) }
+            val mentionColor = HachimiTheme.colorScheme.primary
             Text(
                 text = buildAnnotatedString {
                     if (prefix != null) withStyle(SpanStyle(color = variant)) { append(prefix) }
-                    append(comment.content)
+                    appendWithMentions(comment.content, comment.mentions, mentionColor)
                 },
                 modifier = Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodyMedium,
