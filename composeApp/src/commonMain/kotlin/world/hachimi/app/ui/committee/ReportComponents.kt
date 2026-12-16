@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.api.module.ReportModule
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.Icon
@@ -34,7 +34,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, accent: Boolean = false) {
     Text(
         text = text,
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedRectangle(6.dp))
             .background(if (accent) colors.primary.copy(alpha = 0.14f) else colors.onSurface.copy(alpha = 0.07f))
             .padding(horizontal = 8.dp, vertical = 3.dp),
         style = MaterialTheme.typography.labelMedium,
@@ -57,7 +57,7 @@ fun ReasonPills(reasons: List<ReportModule.ReasonCount>, modifier: Modifier = Mo
 @Composable
 fun TargetCover(targetType: String, url: String?, size: Dp = 48.dp) {
     val type = ReportTargetType.of(targetType)
-    val shape = if (type?.roundCover == true) CircleShape else RoundedCornerShape(size / 6)
+    val shape = if (type?.roundCover == true) Capsule() else RoundedRectangle(size / 6)
     Box(
         Modifier.size(size).clip(shape).background(HachimiTheme.colorScheme.onSurface.copy(alpha = 0.07f)),
         contentAlignment = Alignment.Center,

@@ -7,7 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
@@ -47,6 +45,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.publish_audio_change
 import hachimiworld.composeapp.generated.resources.publish_audio_choose
@@ -130,7 +130,7 @@ private fun CoverUploadBlock(
         error = coverError,
     ) {
         val showErrorBorder = coverError != null || state.coverDraftExpired
-        val boxShape = RoundedCornerShape(12.dp)
+        val boxShape = RoundedRectangle(12.dp)
         val coverBorderModifier = when {
             showErrorBorder -> Modifier.border(1.dp, MaterialTheme.colorScheme.error, boxShape)
             state.coverImageUploading -> Modifier.border(1.dp, HachimiTheme.colorScheme.primary, boxShape)
@@ -413,7 +413,7 @@ private fun AudioUploadBlock(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedRectangle(10.dp))
                                     .background(HachimiTheme.colorScheme.background.copy(alpha = 0.65f))
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -422,7 +422,7 @@ private fun AudioUploadBlock(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(CircleShape)
+                                        .clip(Capsule())
                                         .background(HachimiTheme.colorScheme.primaryContainer)
                                         .clickable { actions.onToggleAudioPreview() },
                                     contentAlignment = Alignment.Center,

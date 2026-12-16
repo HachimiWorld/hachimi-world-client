@@ -1,8 +1,9 @@
 package world.hachimi.app.ui.committee
 
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.component.DetailSkeleton
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckBox
@@ -386,7 +386,7 @@ private fun DecisionPanel(vm: ReportCaseViewModel, verdicts: List<String>, targe
 @Composable
 private fun ActionToggle(title: String, description: String?, checked: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = HachimiTheme.colorScheme
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedRectangle(10.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -415,7 +415,7 @@ private fun ActionToggle(title: String, description: String?, checked: Boolean, 
 @Composable
 private fun VerdictOption(title: String, description: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = HachimiTheme.colorScheme
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedRectangle(12.dp)
     Column(
         Modifier
             .fillMaxWidth()

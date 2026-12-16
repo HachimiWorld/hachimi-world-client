@@ -6,7 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_create
 import hachimiworld.composeapp.generated.resources.common_no_results
@@ -79,7 +80,7 @@ fun TagEdit(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 tags.fastForEachIndexed { index, item ->
-                    val chipShape = RoundedCornerShape(50)
+                    val chipShape = Capsule()
                     Row(
                         modifier = Modifier
                             .clip(chipShape)
@@ -132,7 +133,7 @@ fun TagEdit(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
-            val panelShape = RoundedCornerShape(12.dp)
+            val panelShape = RoundedRectangle(12.dp)
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()

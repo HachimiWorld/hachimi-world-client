@@ -2,6 +2,8 @@ package world.hachimi.app.ui.message
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.message.components.MessageListShown
 import world.hachimi.app.ui.message.components.messageListShown
 import world.hachimi.app.ui.util.loadStateTransition
@@ -18,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.runtime.Composable
@@ -166,7 +166,7 @@ private fun ReceivedReplyRow(item: ReceivedReplyItem, isNew: Boolean, onClick: (
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        RemoteImage(comment.author?.avatarUrl, Modifier.size(40.dp).clip(CircleShape))
+        RemoteImage(comment.author?.avatarUrl, Modifier.size(40.dp).clip(Capsule()))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -217,7 +217,7 @@ private fun ReceivedReplyRow(item: ReceivedReplyItem, isNew: Boolean, onClick: (
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        RemoteImage(item.target.preview.imageUrl, Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)))
+        RemoteImage(item.target.preview.imageUrl, Modifier.size(44.dp).clip(RoundedRectangle(8.dp)))
     }
 }
 

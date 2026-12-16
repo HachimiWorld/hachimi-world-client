@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.Notifications
@@ -37,6 +35,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.notification_empty_subtitle
 import hachimiworld.composeapp.generated.resources.notification_empty_title
@@ -76,7 +76,7 @@ fun UnreadBadge(count: Long, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
-            .clip(CircleShape)
+            .clip(Capsule())
             .background(HachimiTheme.colorScheme.primary)
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
@@ -182,7 +182,7 @@ fun NotificationMessageState(
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedRectangle(20.dp))
                     .background(HachimiTheme.colorScheme.onSurface.copy(0.05f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -227,11 +227,11 @@ fun NotificationListSkeleton(modifier: Modifier = Modifier) {
         repeat(6) {
             Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
-                    Modifier.fillMaxWidth(0.5f).height(14.dp).clip(RoundedCornerShape(5.dp))
+                    Modifier.fillMaxWidth(0.5f).height(14.dp).clip(RoundedRectangle(5.dp))
                         .background(HachimiTheme.colorScheme.onSurface.copy(0.06f))
                 )
                 Box(
-                    Modifier.fillMaxWidth(0.8f).height(12.dp).clip(RoundedCornerShape(5.dp))
+                    Modifier.fillMaxWidth(0.8f).height(12.dp).clip(RoundedRectangle(5.dp))
                         .background(HachimiTheme.colorScheme.onSurface.copy(0.06f))
                 )
             }

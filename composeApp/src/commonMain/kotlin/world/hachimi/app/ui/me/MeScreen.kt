@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.me
 
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.component.SectionErrorPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -254,7 +254,7 @@ private fun PlaylistRow(coverUrl: String?, name: String, songCount: Long, onClic
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(PlaylistCoverSize).clip(RoundedCornerShape(10.dp)).background(colors.onSurface.copy(0.08f))) {
+        Box(Modifier.size(PlaylistCoverSize).clip(RoundedRectangle(10.dp)).background(colors.onSurface.copy(0.08f))) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalPlatformContext.current)
                     .httpHeaders(CoilHeaders)
@@ -283,7 +283,7 @@ private fun PlaylistRow(coverUrl: String?, name: String, songCount: Long, onClic
 @Composable
 private fun PlaylistRowSkeleton() {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(PlaylistCoverSize).placeholder(true, RoundedCornerShape(10.dp)))
+        Box(Modifier.size(PlaylistCoverSize).placeholder(true, RoundedRectangle(10.dp)))
         Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.width(140.dp).height(12.dp).placeholder(true))
             Box(Modifier.width(48.dp).height(10.dp).placeholder(true))
@@ -301,13 +301,13 @@ private fun Identity(name: String, avatarUrl: String?, stats: String, onClick: (
         Modifier
             .fillMaxWidth()
             .padding(start = 8.dp, end = 8.dp, bottom = 16.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedRectangle(20.dp))
             .testTag(TestTags.PROFILE_AVATAR)
             .clickable(onClick = onClick)
             .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(AvatarSize).clip(CircleShape).background(colors.onSurface.copy(0.08f))) {
+        Box(Modifier.size(AvatarSize).clip(Capsule()).background(colors.onSurface.copy(0.08f))) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalPlatformContext.current)
                     .httpHeaders(CoilHeaders)
@@ -341,7 +341,7 @@ private fun Guest(onLogin: () -> Unit, onRegister: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(AvatarSize).clip(CircleShape).background(colors.onSurface.copy(0.08f)),
+                Modifier.size(AvatarSize).clip(Capsule()).background(colors.onSurface.copy(0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Default.Person, null, Modifier.size(32.dp), tint = colors.onSurfaceVariant)
@@ -365,11 +365,11 @@ private fun Guest(onLogin: () -> Unit, onRegister: () -> Unit) {
             AccentButton(
                 onClick = onLogin,
                 modifier = Modifier.weight(1f).testTag(TestTags.ME_GUEST_LOGIN),
-                shape = CircleShape,
+                shape = Capsule(),
             ) {
                 Text(stringResource(Res.string.auth_login), fontWeight = FontWeight.Medium)
             }
-            SubtleButton(onClick = onRegister, modifier = Modifier.weight(1f), shape = CircleShape) {
+            SubtleButton(onClick = onRegister, modifier = Modifier.weight(1f), shape = Capsule()) {
                 Text(stringResource(Res.string.auth_register), fontWeight = FontWeight.Medium)
             }
         }
@@ -386,7 +386,7 @@ private fun Tile(icon: ImageVector, label: String, modifier: Modifier = Modifier
     Box(
         modifier
             .height(80.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedRectangle(16.dp))
             .background(colors.surface)
             .clickable(onClick = onClick)
     ) {

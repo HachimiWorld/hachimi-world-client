@@ -6,7 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -50,6 +48,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_add
 import hachimiworld.composeapp.generated.resources.common_add_cd
@@ -317,7 +317,7 @@ fun AddStaffDialogBody(
         if (state.internal) {
             val selectedUser = state.selectedUser
             if (selectedUser != null) {
-                val cardShape = RoundedCornerShape(12.dp)
+                val cardShape = RoundedRectangle(12.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -383,7 +383,7 @@ fun AddStaffDialogBody(
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {
-                    val panelShape = RoundedCornerShape(12.dp)
+                    val panelShape = RoundedRectangle(12.dp)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -480,7 +480,7 @@ private fun SmallUserAvatar(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(Capsule())
             .background(HachimiTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center,
     ) {

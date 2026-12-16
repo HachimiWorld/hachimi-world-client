@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.userspace
 
+import com.kyant.shapes.Capsule
 import world.hachimi.app.ui.util.loadStateTransition
 import androidx.compose.animation.AnimatedContent
 import world.hachimi.app.model.MomentComposer
@@ -28,7 +29,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -474,7 +474,7 @@ private fun HeaderProfileContent(
             Avatar(
                 avatarUrl = if (loading) null else profile?.avatarUrl,
                 size = avatarSize,
-                modifier = Modifier.placeholder(loading, CircleShape),
+                modifier = Modifier.placeholder(loading, Capsule()),
             )
             infoContent()
         }
@@ -483,7 +483,7 @@ private fun HeaderProfileContent(
             Avatar(
                 avatarUrl = if (loading) null else profile?.avatarUrl,
                 size = avatarSize,
-                modifier = Modifier.placeholder(loading, CircleShape),
+                modifier = Modifier.placeholder(loading, Capsule()),
             )
             Column(
                 Modifier.padding(start = 24.dp),

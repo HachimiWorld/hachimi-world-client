@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.components
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_selected_cd
 import hachimiworld.composeapp.generated.resources.player_add_to_playlist_cancel
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -79,7 +79,7 @@ fun AddToPlaylistDialog(
                     ElevatedCard(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { vm.createPlaylist() },
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedRectangle(16.dp)
                     ) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Add, contentDescription = null)
@@ -133,7 +133,7 @@ private fun Item(
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedRectangle(16.dp)
     ) {
         Row(
             modifier = Modifier.clickable(
@@ -144,7 +144,7 @@ private fun Item(
         ) {
             Surface(
                 Modifier.size(64.dp).padding(8.dp),
-                RoundedCornerShape(8.dp),
+                RoundedRectangle(8.dp),
                 LocalContentColor.current.copy(0.12f)
             ) {
                 AsyncImage(

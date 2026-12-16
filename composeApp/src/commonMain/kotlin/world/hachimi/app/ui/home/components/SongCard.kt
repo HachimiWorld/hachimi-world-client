@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.home.components
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_explicit_cd
 import hachimiworld.composeapp.generated.resources.common_like_count_cd
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.Favorite
@@ -95,10 +95,10 @@ fun SongCard(
 ) {
     Card(modifier = modifier.defaultMinSize(minWidth = 160.dp).testTag(TestTags.SONG_CARD)) {
         Column(Modifier.clickable(onClick = onClick).padding(8.dp)) {
-            Box(Modifier.aspectRatio(1f).background(LocalContentColor.current.copy(0.12f), RoundedCornerShape(8.dp))) {
+            Box(Modifier.aspectRatio(1f).background(LocalContentColor.current.copy(0.12f), RoundedRectangle(8.dp))) {
                 val hazeState = rememberHazeState()
                 AsyncImage(
-                    modifier = Modifier.hazeSource(hazeState).fillMaxSize().clip(RoundedCornerShape(8.dp)),
+                    modifier = Modifier.hazeSource(hazeState).fillMaxSize().clip(RoundedRectangle(8.dp)),
                     model = ImageRequest.Builder(LocalPlatformContext.current)
                         .httpHeaders(CoilHeaders)
                         .data(coverUrl)
@@ -228,7 +228,7 @@ private fun Preview2() {
 fun SongCardSkeleton(modifier: Modifier = Modifier) {
     Card(modifier = modifier.defaultMinSize(minWidth = 160.dp)) {
         Column(Modifier.padding(8.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).placeholder(true, RoundedCornerShape(8.dp)))
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).placeholder(true, RoundedRectangle(8.dp)))
             Column(Modifier.padding(top = 8.dp)) {
                 // On the 20sp title line and the 16sp author line of the real card
                 Box(Modifier.height(20.dp), contentAlignment = Alignment.CenterStart) {

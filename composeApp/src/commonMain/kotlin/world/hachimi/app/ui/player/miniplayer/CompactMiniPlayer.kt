@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.miniplayer
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.player_cover_cd
 import hachimiworld.composeapp.generated.resources.player_next_song
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
@@ -145,7 +145,7 @@ private fun Cover(
                     zIndexInOverlay = 2f
                 )
                 .size(48.dp)
-                .clip(RoundedCornerShape(cornerRadius))
+                .clip(RoundedRectangle(cornerRadius))
                 .background(Color.Gray)
         ) {
             AsyncImage(

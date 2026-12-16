@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.fullscreen.components
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.player_cover_cd
 import org.jetbrains.compose.resources.stringResource
@@ -10,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -55,16 +55,16 @@ fun Cover(
                     zIndexInOverlay = 2f
                 )
                 .size(256.dp)
-                .shadow(16.dp, RoundedCornerShape(cornerRadius))
-                .background(Color(0xFFDEDEDE), RoundedCornerShape(cornerRadius))
+                .shadow(16.dp, RoundedRectangle(cornerRadius))
+                .background(Color(0xFFDEDEDE), RoundedRectangle(cornerRadius))
                 // FIXME: The dropShadow causes memory leak
                 /*.dropShadow(
-                    RoundedCornerShape(8.dp), Shadow(
+                    RoundedRectangle(8.dp), Shadow(
                         radius = 24.dp, color = Color.Black.copy(0.17f),
                         offset = DpOffset(0.dp, 2.dp)
                     )
                 )*/
-                .clip(RoundedCornerShape(cornerRadius))
+                .clip(RoundedRectangle(cornerRadius))
         ) {
             Crossfade(model) { model ->
                 AsyncImage(

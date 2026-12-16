@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -39,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.origin_count_items
 import hachimiworld.composeapp.generated.resources.origin_gov_action_edit
@@ -275,7 +275,7 @@ private fun canonicalSubtitleOf(title: String, canonical: String): String? =
 /** Status, source, aliases and use count, as quiet label/value lines. */
 @Composable
 private fun EntryFacts(entry: OriginReviewEntry) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedRectangle(16.dp)) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp).animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -321,7 +321,7 @@ internal fun OriginStatusLabel(status: Int, modifier: Modifier = Modifier, large
         else -> Res.string.origin_gov_status_unverified to scheme.onSurface.copy(alpha = 0.40f)
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(6.dp).background(dot, CircleShape))
+        Box(Modifier.size(6.dp).background(dot, Capsule()))
         Text(
             text = stringResource(label),
             fontSize = if (large) 13.sp else 12.sp,
@@ -403,7 +403,7 @@ private data class ActionSpec(
 @Composable
 private fun ActionCard(action: ActionSpec, enabled: Boolean, modifier: Modifier = Modifier) {
     val scheme = HachimiTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier = modifier, shape = RoundedRectangle(16.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -415,7 +415,7 @@ private fun ActionCard(action: ActionSpec, enabled: Boolean, modifier: Modifier 
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(if (action.primary) scheme.onSurface else scheme.onSurface.copy(alpha = 0.085f), CircleShape),
+                    .background(if (action.primary) scheme.onSurface else scheme.onSurface.copy(alpha = 0.085f), Capsule()),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -456,7 +456,7 @@ private fun OpenPageLink(text: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .height(34.dp)
-            .clip(CircleShape)
+            .clip(Capsule())
             .background(scheme.onSurface.copy(alpha = 0.085f))
             .clickable(onClick = onClick)
             .padding(start = 13.dp, end = 10.dp),

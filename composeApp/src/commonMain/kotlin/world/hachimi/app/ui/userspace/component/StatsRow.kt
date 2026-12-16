@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.follow_follow
 import hachimiworld.composeapp.generated.resources.follow_followers
@@ -77,7 +77,7 @@ fun StatsRow(
                 SubtleButton(
                     onClick = onUnfollow,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedRectangle(12.dp)
                 ) {
                     Text(
                         stringResource(Res.string.follow_following_label),
@@ -88,7 +88,7 @@ fun StatsRow(
                 AccentButton(
                     onClick = onFollow,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedRectangle(12.dp)
                 ) {
                     Text(
                         stringResource(Res.string.follow_follow),

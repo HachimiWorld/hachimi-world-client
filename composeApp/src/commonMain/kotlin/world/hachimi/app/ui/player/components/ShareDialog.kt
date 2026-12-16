@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.components
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_close
 import hachimiworld.composeapp.generated.resources.moment_share
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -159,7 +159,7 @@ private fun ShareSheetBody(
     val variant = HachimiTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RemoteImage(coverUrl, Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)))
+            RemoteImage(coverUrl, Modifier.size(44.dp).clip(RoundedRectangle(10.dp)))
             Column(Modifier.padding(start = 12.dp)) {
                 Text(title, style = typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -177,7 +177,7 @@ private fun ShareSheetBody(
             Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedRectangle(10.dp))
                 .background(HachimiTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                 .padding(start = 12.dp, end = 4.dp)
                 .heightIn(min = 44.dp),
@@ -236,7 +236,7 @@ private fun ShareAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedRectangle(12.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -244,7 +244,7 @@ private fun ShareAction(icon: ImageVector, label: String, onClick: () -> Unit) {
         Box(
             Modifier
                 .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedRectangle(10.dp))
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {

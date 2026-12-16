@@ -6,7 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -38,6 +37,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_no_results
 import hachimiworld.composeapp.generated.resources.publish_derive_artist_header
@@ -164,7 +164,7 @@ fun DeriveWorkSection(
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        val panelShape = RoundedCornerShape(12.dp)
+                        val panelShape = RoundedRectangle(12.dp)
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -296,7 +296,7 @@ private fun SelectedDeriveSongCard(
     song: PublishViewModel.DeriveSongPreview,
     onClear: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedRectangle(12.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -310,7 +310,7 @@ private fun SelectedDeriveSongCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedRectangle(8.dp))
                     .background(HachimiTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
             ) {
                 AsyncImage(
@@ -369,7 +369,7 @@ private fun DeriveSearchCandidateRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedRectangle(8.dp))
                 .background(HachimiTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
         ) {
             AsyncImage(

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.follow_discover
 import org.jetbrains.compose.resources.stringResource
@@ -41,7 +41,7 @@ fun EmptyState(
         ) {
             Box(
                 modifier = Modifier.size(80.dp)
-                    .clip(CircleShape)
+                    .clip(Capsule())
                     .background(HachimiTheme.colorScheme.primary.copy(0.10f)),
                 contentAlignment = Alignment.Center
             ) {

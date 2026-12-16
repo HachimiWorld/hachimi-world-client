@@ -12,14 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.design.components.placeholder
 import world.hachimi.app.ui.theme.PreviewTheme
 
@@ -40,7 +40,7 @@ fun MomentSkeleton(
 ) {
     val shape = Rhythm[index % Rhythm.size]
     Row(modifier.fillMaxWidth().padding(contentPadding)) {
-        Box(Modifier.size(40.dp).placeholder(true, CircleShape))
+        Box(Modifier.size(40.dp).placeholder(true, Capsule()))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             // Header: name and time, on the 20dp line of the real one
             Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -61,7 +61,7 @@ fun MomentSkeleton(
             if (shape.media) {
                 Box(
                     Modifier.padding(top = 10.dp).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(16f / 9f)
-                        .placeholder(true, RoundedCornerShape(12.dp))
+                        .placeholder(true, RoundedRectangle(12.dp))
                 )
             }
             // Room for the footer buttons, left blank so the stand-in stays quiet
@@ -80,7 +80,7 @@ fun MomentSkeleton(
 fun MomentDetailSkeleton(modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).placeholder(true, CircleShape))
+            Box(Modifier.size(40.dp).placeholder(true, Capsule()))
             Column(Modifier.padding(start = 12.dp)) {
                 Box(Modifier.height(20.dp), contentAlignment = Alignment.CenterStart) { Bar(88.dp) }
                 Box(Modifier.height(20.dp), contentAlignment = Alignment.CenterStart) { Bar(48.dp) }
@@ -104,7 +104,7 @@ private fun Bar(width: Dp) {
     Box(Modifier.width(width).height(12.dp).placeholder(true, BarShape))
 }
 
-private val BarShape = RoundedCornerShape(4.dp)
+private val BarShape = RoundedRectangle(4.dp)
 
 private class SkeletonShape(val name: Dp, val lines: Int, val lastLine: Float, val media: Boolean = false)
 

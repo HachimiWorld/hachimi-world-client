@@ -1,6 +1,6 @@
 package world.hachimi.app.ui.contributor
 
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
 import world.hachimi.app.ui.util.loadStateTransition
 import world.hachimi.app.ui.component.RefreshingIndicator
 import world.hachimi.app.ui.component.ErrorPage
@@ -66,7 +66,7 @@ fun ReviewHistoryScreen(
     ) {
         AnimatedContent(vm.initializeStatus, modifier = Modifier.fillMaxSize(), transitionSpec = { loadStateTransition() }) { status ->
             when (status) {
-                InitializeStatus.INIT -> PlainListSkeleton(leading = 32.dp, leadingShape = CircleShape)
+                InitializeStatus.INIT -> PlainListSkeleton(leading = 32.dp, leadingShape = Capsule())
                 InitializeStatus.FAILED -> ErrorPage(onRetry = { vm.retry() })
                 InitializeStatus.LOADED -> Content(vm = vm, global = global, navigator = navigator)
             }

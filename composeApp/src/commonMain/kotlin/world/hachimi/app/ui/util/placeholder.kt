@@ -4,7 +4,7 @@ package world.hachimi.app.ui.util
 fun Modifier.placeholder(
     isLoading: Boolean,
     backgroundColor: Color = Color.Unspecified,
-    shape: Shape = RoundedCornerShape(4.dp),
+    shape: Shape = RoundedRectangle(4.dp),
     showShimmerAnimation: Boolean = true
 ): Modifier = composed {
     val highlight = if (showShimmerAnimation) {

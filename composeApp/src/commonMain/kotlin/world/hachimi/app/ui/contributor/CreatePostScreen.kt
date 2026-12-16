@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.contributor
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_cover_cd
 import hachimiworld.composeapp.generated.resources.common_done
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -109,7 +109,7 @@ private fun Content(vm: CreatePostViewModel, global: GlobalStore) {
                     ) {
                         Surface(
                             Modifier.height(200.dp).aspectRatio(16f / 9f),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedRectangle(16.dp),
                             color = LocalContentColor.current.copy(0.12f)
                         ) {
                             Box(

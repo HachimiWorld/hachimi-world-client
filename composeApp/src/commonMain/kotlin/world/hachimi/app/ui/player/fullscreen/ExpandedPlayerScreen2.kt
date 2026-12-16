@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.fullscreen
 
+import com.kyant.shapes.Capsule
 import world.hachimi.app.model.MomentShare
 import world.hachimi.app.model.MomentComposer
 import hachimiworld.composeapp.generated.resources.Res
@@ -44,7 +45,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.outlined.Comment
@@ -656,7 +656,7 @@ private fun ControlButton(
 ) {
     Box(
         modifier = Modifier.size(28.dp)
-            .clip(CircleShape)
+            .clip(Capsule())
             .clickable(onClick = onClick, enabled = enabled),
         contentAlignment = Alignment.Center
     ) {

@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.fullscreen.components
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.player_cover_cd
 import hachimiworld.composeapp.generated.resources.player_playing_cd
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Headphones
@@ -121,7 +121,7 @@ private val headStyle = TextStyle(
 @Composable
 private fun ClearButton(onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedRectangle(16.dp),
         color = HachimiTheme.colorScheme.surface,
         contentColor = HachimiTheme.colorScheme.onSurface
     ) {
@@ -151,7 +151,7 @@ private fun Item(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))) {
+        Box(Modifier.size(48.dp).clip(RoundedRectangle(8.dp))) {
             AsyncImage(
                 modifier = Modifier.fillMaxSize(),
                 model = ImageRequest.Builder(LocalPlatformContext.current)

@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.search.components
 
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.playlist_cover_cd
 import hachimiworld.composeapp.generated.resources.user_space_user_avatar_cd
@@ -14,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +53,7 @@ fun SearchPlaylistItem(
 ) {
     Surface(
         modifier = modifier.height(100.dp),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedRectangle(16.dp)
     ) {
         Row(Modifier.clickable(onClick = onClick)) {
             Cover(
@@ -96,7 +96,7 @@ private fun Cover(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedRectangle(8.dp),
         color = LocalContentColor.current.copy(0.12f)
     ) {
         AsyncImage(
@@ -113,7 +113,7 @@ private fun Cover(
 private fun Avatar(url: String?) {
     Surface(
         modifier = Modifier.size(16.dp),
-        shape = CircleShape,
+        shape = Capsule(),
         color = LocalContentColor.current.copy(0.12f)
     ) {
         AsyncImage(

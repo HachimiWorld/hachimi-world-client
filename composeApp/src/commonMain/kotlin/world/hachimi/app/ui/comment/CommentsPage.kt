@@ -3,6 +3,8 @@ package world.hachimi.app.ui.comment
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clipToBounds
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.design.components.placeholder
 import world.hachimi.app.ui.component.ErrorPage
 import androidx.compose.animation.AnimatedContent
@@ -21,7 +23,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -45,8 +47,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -422,7 +422,7 @@ private fun OrderTab(selected: Boolean, onClick: () -> Unit, label: String) {
     Text(
         text = label,
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedRectangle(6.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         fontSize = 13.sp,
@@ -479,7 +479,7 @@ internal fun CommentsLoadState(status: InitializeStatus, onRetry: () -> Unit, mo
 @Composable
 private fun CommentSkeleton(index: Int) {
     Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-        Box(Modifier.size(36.dp).placeholder(true, CircleShape))
+        Box(Modifier.size(36.dp).placeholder(true, Capsule()))
         Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.width(72.dp).height(10.dp).placeholder(true))
             Box(Modifier.fillMaxWidth(if (index % 2 == 0) 0.9f else 0.7f).height(12.dp).placeholder(true))
@@ -557,7 +557,7 @@ private fun ThreadItem(thread: CommentThread, actions: CommentActions, onOpenRep
                 Modifier
                     .padding(start = 46.dp, top = 6.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedRectangle(10.dp))
                     .background(HachimiTheme.colorScheme.onSurface.copy(0.04f))
                     .padding(start = 10.dp, top = 6.dp, end = 4.dp, bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -569,7 +569,7 @@ private fun ThreadItem(thread: CommentThread, actions: CommentActions, onOpenRep
                     Text(
                         text = stringResource(Res.string.comment_view_all_replies, thread.replyCount.toString()),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedRectangle(4.dp))
                             .clickable(onClick = onOpenReplies)
                             .padding(vertical = 4.dp),
                         fontSize = 13.sp,
@@ -641,7 +641,7 @@ private fun CommentRow(item: CommentItem, actions: CommentActions, avatarSize: I
     Row(modifier.fillMaxWidth()) {
         RemoteImage(
             author.avatarUrl,
-            Modifier.size(avatarSize.dp).clip(CircleShape).clickable { actions.onUserClick(author.uid) },
+            Modifier.size(avatarSize.dp).clip(Capsule()).clickable { actions.onUserClick(author.uid) },
         )
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -678,7 +678,7 @@ private fun CommentRow(item: CommentItem, actions: CommentActions, avatarSize: I
                     text = stringResource(Res.string.comment_reply),
                     modifier = Modifier
                         .offset(x = (-4).dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(RoundedRectangle(4.dp))
                         .clickable { actions.onReply(item) }
                         .padding(horizontal = 4.dp, vertical = 4.dp),
                     fontSize = 12.sp,
@@ -697,7 +697,7 @@ private fun LikeButton(item: CommentItem, onClick: () -> Unit) {
     val color by animateColorAsState(if (item.liked) HachimiTheme.colorScheme.primary else HachimiTheme.colorScheme.onSurfaceVariant)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(Capsule())
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -781,7 +781,7 @@ private fun CommentComposer(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val onSurface = HachimiTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedRectangle(16.dp)
     val canSend = value.isNotBlank() && !sending
     val borderColor by animateColorAsState(if (focused) onSurface.copy(0.3f) else HachimiTheme.colorScheme.outline)
     val sendBackground by animateColorAsState(if (canSend) HachimiTheme.colorScheme.primary else Color.Transparent)
@@ -864,7 +864,7 @@ private fun CommentComposer(
                 Box(
                     Modifier
                         .size(36.dp)
-                        .clip(CircleShape)
+                        .clip(Capsule())
                         .background(sendBackground)
                         .clickable(enabled = canSend, onClick = onSend),
                     contentAlignment = Alignment.Center,

@@ -17,9 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import com.kyant.shapes.Capsule
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -139,12 +141,14 @@ private fun RhythmBars(rhythm: LikeRhythm, onDayClick: (LocalDate) -> Unit, modi
             }
             // Against the busiest day, which reaches the top
             val height = size.height * (MinBar + (1f - MinBar) * count / most) * grown
-            drawRoundRect(
-                color = if (isToday) colors.primary else colors.onSurface.copy(alpha = 0.5f),
-                topLeft = Offset(centerX - barWidth / 2f, size.height - height),
-                size = Size(barWidth, height),
-                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
-            )
+            if (height > 0f) {
+                translate(left = centerX - barWidth / 2f, top = size.height - height) {
+                    drawOutline(
+                        outline = BarShape.createOutline(Size(barWidth, height), layoutDirection, this),
+                        color = if (isToday) colors.primary else colors.onSurface.copy(alpha = 0.5f),
+                    )
+                }
+            }
         }
     }
 }
@@ -156,6 +160,7 @@ private const val MinBar = 0.3f
 private val BarsHeight = 24.dp
 private val BarWidth = 4.dp
 private val Dot = 3.dp
+private val BarShape = Capsule()
 
 private fun previewRhythm(days: Int, vararg liked: Pair<Int, Int>): LikeRhythm {
     val today = LocalDate(2026, 11, 14)

@@ -2,6 +2,7 @@ package world.hachimi.app.ui.message
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import com.kyant.shapes.Capsule
 import world.hachimi.app.ui.message.components.MessageListShown
 import world.hachimi.app.ui.message.components.messageListShown
 import world.hachimi.app.ui.util.loadStateTransition
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.runtime.Composable
@@ -161,7 +161,7 @@ private fun FollowerRow(item: UserModule.FollowerItem, isNew: Boolean, onClick: 
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RemoteImage(item.user.avatarUrl, Modifier.size(40.dp).clip(CircleShape))
+        RemoteImage(item.user.avatarUrl, Modifier.size(40.dp).clip(Capsule()))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

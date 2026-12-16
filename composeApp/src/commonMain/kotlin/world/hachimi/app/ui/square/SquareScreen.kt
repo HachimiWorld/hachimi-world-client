@@ -3,6 +3,8 @@ package world.hachimi.app.ui.square
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.Crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.model.MomentComposer
 import world.hachimi.app.ui.component.SectionErrorPage
 import androidx.compose.foundation.background
@@ -27,8 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
@@ -272,7 +272,7 @@ private fun MomentsFeed(
             AccentButton(
                 onClick = create,
                 modifier = Modifier.align(Alignment.BottomEnd).listTailPadding().padding(end = 16.dp, bottom = 16.dp),
-                shape = CircleShape,
+                shape = Capsule(),
                 contentPadding = PaddingValues(16.dp),
             ) {
                 Icon(Icons.Default.Edit, stringResource(Res.string.moment_create_button), Modifier.size(24.dp))
@@ -298,10 +298,10 @@ private fun Composer(avatarUrl: String?, loggedIn: Boolean, onClick: () -> Unit,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loggedIn) {
-            RemoteImage(avatarUrl, Modifier.size(40.dp).clip(CircleShape))
+            RemoteImage(avatarUrl, Modifier.size(40.dp).clip(Capsule()))
         } else {
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(colors.onSurface.copy(0.08f)),
+                Modifier.size(40.dp).clip(Capsule()).background(colors.onSurface.copy(0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Default.Person, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
@@ -317,7 +317,7 @@ private fun Composer(avatarUrl: String?, loggedIn: Boolean, onClick: () -> Unit,
         )
         AccentButton(
             onClick = onClick,
-            shape = CircleShape,
+            shape = Capsule(),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
         ) {
             Text(stringResource(Res.string.moment_create_button), fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -347,7 +347,7 @@ private fun AnnouncementsPanel(modifier: Modifier = Modifier, vm: EventsListView
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedRectangle(16.dp))
             .background(colors.surface)
             .padding(bottom = 6.dp),
     ) {
@@ -402,7 +402,7 @@ private fun AnnouncementRow(item: PostModule.PostDetail, onClick: () -> Unit) {
                 maxLines = 1,
             )
         }
-        RemoteImage(item.coverUrl, Modifier.width(80.dp).height(45.dp).clip(RoundedCornerShape(8.dp)))
+        RemoteImage(item.coverUrl, Modifier.width(80.dp).height(45.dp).clip(RoundedRectangle(8.dp)))
     }
 }
 
@@ -417,7 +417,7 @@ private fun AnnouncementRowSkeleton() {
             Box(Modifier.fillMaxWidth(0.85f).height(12.dp).placeholder(true))
             Box(Modifier.width(56.dp).height(10.dp).placeholder(true))
         }
-        Box(Modifier.width(80.dp).height(45.dp).placeholder(true, RoundedCornerShape(8.dp)))
+        Box(Modifier.width(80.dp).height(45.dp).placeholder(true, RoundedRectangle(8.dp)))
     }
 }
 

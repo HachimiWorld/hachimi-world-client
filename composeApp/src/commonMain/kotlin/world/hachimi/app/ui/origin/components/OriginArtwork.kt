@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +43,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
 import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.api.module.OriginModule
 import world.hachimi.app.ui.design.HachimiTheme
@@ -114,7 +114,7 @@ fun OriginArtistAvatar(
     val elevationModifier = if (elevated) {
         Modifier.shadow(
             elevation = 16.dp,
-            shape = CircleShape,
+            shape = Capsule(),
             ambientColor = Color.Black.copy(alpha = 0.22f),
             spotColor = Color.Black.copy(alpha = 0.28f),
         )
@@ -127,7 +127,7 @@ fun OriginArtistAvatar(
             modifier = modifier
                 .size(size)
                 .then(elevationModifier)
-                .clip(CircleShape)
+                .clip(Capsule())
                 .background(scheme.surface),
         ) {
             AsyncImage(
@@ -154,7 +154,7 @@ fun OriginArtistAvatar(
             modifier = modifier
                 .size(size)
                 .then(elevationModifier)
-                .clip(CircleShape)
+                .clip(Capsule())
                 .background(Brush.linearGradient(gradientColors)),
             contentAlignment = Alignment.Center,
         ) {
@@ -225,11 +225,11 @@ fun OriginWorkDisc(
             .size(size)
             .shadow(
                 elevation = elevationDp,
-                shape = CircleShape,
+                shape = Capsule(),
                 ambientColor = Color.Black.copy(alpha = if (elevated) 0.30f else 0.14f),
                 spotColor = Color.Black.copy(alpha = if (elevated) 0.38f else 0.18f),
             )
-            .clip(CircleShape),
+            .clip(Capsule()),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val radius = this.size.minDimension / 2f

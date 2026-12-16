@@ -3,6 +3,7 @@ package world.hachimi.app.ui.likes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.DpSize
+import com.kyant.shapes.RoundedRectangle
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MusicOff
@@ -257,7 +257,7 @@ private fun RecentLikeItem(
 ) {
 	Surface(
 		modifier = modifier.fillMaxWidth(),
-		shape = RoundedCornerShape(16.dp),
+		shape = RoundedRectangle(16.dp),
 	) {
 		Row(
 			modifier = Modifier
@@ -269,7 +269,7 @@ private fun RecentLikeItem(
 			Box(
 				Modifier
 					.size(48.dp)
-					.clip(RoundedCornerShape(8.dp))
+					.clip(RoundedRectangle(8.dp))
 					.background(MaterialTheme.colorScheme.onSurface.copy(0.12f))
 			) {
 				AsyncImage(
@@ -326,7 +326,7 @@ private fun UnavailableLikeItem(
 ) {
 	Surface(
 		modifier = modifier.fillMaxWidth(),
-		shape = RoundedCornerShape(16.dp),
+		shape = RoundedRectangle(16.dp),
 	) {
 		Row(
 			modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -336,7 +336,7 @@ private fun UnavailableLikeItem(
 			Box(
 				Modifier
 					.size(48.dp)
-					.clip(RoundedCornerShape(8.dp))
+					.clip(RoundedRectangle(8.dp))
 					.background(MaterialTheme.colorScheme.onSurface.copy(0.06f)),
 				contentAlignment = Alignment.Center,
 			) {

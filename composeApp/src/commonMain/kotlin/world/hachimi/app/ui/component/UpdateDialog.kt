@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import world.hachimi.app.api.module.VersionModule
@@ -118,7 +118,7 @@ private fun ChangelogLineView(line: ChangelogLine) {
         )
 
         is ChangelogLine.Item -> Row {
-            Box(Modifier.padding(top = 9.dp, end = 10.dp).size(4.dp).background(HachimiTheme.colorScheme.primary, CircleShape))
+            Box(Modifier.padding(top = 9.dp, end = 10.dp).size(4.dp).background(HachimiTheme.colorScheme.primary, Capsule()))
             Text(line.text, fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal)
         }
 

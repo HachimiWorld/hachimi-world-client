@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.root.component
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_clear
 import hachimiworld.composeapp.generated.resources.common_search_cd
@@ -7,7 +8,6 @@ import hachimiworld.composeapp.generated.resources.search_placeholder
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -43,7 +43,7 @@ fun SearchBox(
     modifier: Modifier = Modifier,
     /** The field's fill; see [TextField]. @since 261110 */
     containerColor: Color = HachimiTheme.colorScheme.background,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedRectangle(16.dp),
     /** Shows a clear button at the end, while [clearVisible]. @since 261111 */
     onClear: (() -> Unit)? = null,
     /** @since 261111 */

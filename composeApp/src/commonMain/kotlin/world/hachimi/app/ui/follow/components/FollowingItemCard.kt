@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +23,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.follow_following_label
 import hachimiworld.composeapp.generated.resources.follow_mutual
@@ -48,7 +48,7 @@ fun FollowingItemCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(cardRadius),
+        shape = RoundedRectangle(cardRadius),
         color = HachimiTheme.colorScheme.surface,
         contentColor = HachimiTheme.colorScheme.onSurface
     ) {
@@ -56,7 +56,7 @@ fun FollowingItemCard(
             modifier = Modifier.clickable { vm.navigateToSpace(item.user.uid) }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val avatarModifier = Modifier.size(avatarSize).clip(CircleShape)
+            val avatarModifier = Modifier.size(avatarSize).clip(Capsule())
             AsyncImage(
                 model = ImageRequest.Builder(LocalPlatformContext.current)
                     .httpHeaders(CoilHeaders)
@@ -99,7 +99,7 @@ fun FollowingItemCard(
             SubtleButton(
                 onClick = { vm.showUnfollowDialog(item) },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedRectangle(10.dp)
             ) {
                 Text(
                     text = stringResource(

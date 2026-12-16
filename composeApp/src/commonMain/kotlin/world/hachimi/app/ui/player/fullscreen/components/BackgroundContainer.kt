@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,6 +20,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.LocalAnimatedVisibilityScope
 import world.hachimi.app.ui.LocalSharedTransitionScope
 import world.hachimi.app.ui.SharedTransitionKeys
@@ -58,7 +58,7 @@ fun BackgroundContainer(
                     Modifier.sharedBounds(
                         rememberSharedContentState(SharedTransitionKeys.Bounds),
                         animatedVisibility,
-                        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(roundedCornerAnimation)),
+                        clipInOverlayDuringTransition = OverlayClip(RoundedRectangle(roundedCornerAnimation)),
                         // Ensure the background be displayed over the haze layer
                         zIndexInOverlay = 1f
                     )
