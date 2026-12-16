@@ -1,11 +1,10 @@
 package world.hachimi.app.ui.design.components
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -24,7 +23,7 @@ import world.hachimi.app.ui.design.HachimiTheme
 
 @Composable
 fun Card(
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedRectangle(16.dp),
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -47,7 +46,7 @@ val CardShadow = Shadow(
 fun ElevatedCard(
     hazeState: HazeState,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedRectangle(24.dp),
     onClick: (() -> Unit)? = null,
     contentColor: Color = HachimiTheme.colorScheme.onSurface,
     content: @Composable BoxScope.() -> Unit
@@ -69,7 +68,7 @@ fun ElevatedCard(
 @Composable
 fun ElevatedCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedRectangle(24.dp),
     onClick: (() -> Unit)? = null,
     color: Color = HachimiTheme.colorScheme.surface,
     contentColor: Color = HachimiTheme.colorScheme.onSurface,

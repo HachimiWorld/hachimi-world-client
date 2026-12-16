@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,7 +52,7 @@ fun RadioButton(
     Canvas(
         modifier = modifier
             .size(OuterDiameter)
-            .clip(CircleShape)
+            .clip(Capsule())
             .clickable(enabled = enabled, onClick = onClick)
     ) {
         val strokePx = StrokeWidth.toPx()

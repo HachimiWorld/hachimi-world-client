@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -65,7 +65,7 @@ fun TabBar(
                     modifier = Modifier
                         .width(12.dp)
                         .height(3.dp)
-                        .background(underlineColor, RoundedCornerShape(2.dp))
+                        .background(underlineColor, RoundedRectangle(2.dp))
                 )
             }
         }

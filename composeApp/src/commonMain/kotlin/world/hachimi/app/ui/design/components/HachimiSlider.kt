@@ -10,11 +10,13 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import com.kyant.shapes.Capsule
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.Dp
@@ -84,22 +86,27 @@ fun HachimiSlider(
         val thicknessPx = thickness.toPx()
 
         val y = size.height / 2 - thicknessPx / 2
+        val trackWidth = (size.width * trackProgress()).coerceAtLeast(0f)
 
-        drawRoundRect(
-            color = trackColor,
-            topLeft = Offset(0f, y),
-            size = Size(size.width * trackProgress(), thicknessPx),
-            cornerRadius = CornerRadius(thicknessPx)
-        )
+        if (trackWidth > 0f) {
+            translate(left = 0f, top = y) {
+                drawOutline(
+                    outline = SliderCapsuleShape.createOutline(Size(trackWidth, thicknessPx), layoutDirection, this),
+                    color = trackColor,
+                )
+            }
+        }
 
-        val x = size.width * progress()
+        val x = (size.width * progress()).coerceAtLeast(0f)
 
-        drawRoundRect(
-            color = barColor,
-            topLeft = Offset(0f, y),
-            size = Size(width = x, height = thicknessPx),
-            cornerRadius = CornerRadius(thicknessPx)
-        )
+        if (x > 0f) {
+            translate(left = 0f, top = y) {
+                drawOutline(
+                    outline = SliderCapsuleShape.createOutline(Size(x, thicknessPx), layoutDirection, this),
+                    color = barColor,
+                )
+            }
+        }
 
         if (hovered || isDragging) {
             drawLine(
@@ -112,6 +119,8 @@ fun HachimiSlider(
         }
     }
 }
+
+private val SliderCapsuleShape = Capsule()
 
 enum class SliderChangeApplyMode {
     Immediate, End

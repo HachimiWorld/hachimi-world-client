@@ -8,7 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -73,7 +73,7 @@ fun rememberShimmerBrush(): Brush {
  */
 fun Modifier.placeholder(
     visible: Boolean,
-    shape: Shape = RoundedCornerShape(4.dp),
+    shape: Shape = RoundedRectangle(4.dp),
 ): Modifier = composed {
     if (!visible) return@composed this
 

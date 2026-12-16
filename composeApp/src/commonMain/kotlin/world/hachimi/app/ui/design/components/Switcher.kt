@@ -10,15 +10,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import com.kyant.shapes.Capsule
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,6 +31,8 @@ private val ThumbDiameter: Dp = 16.dp
 private val ThumbCheckedOffsetX: Dp = 18.dp
 private val ThumbUncheckedOffsetX: Dp = 2.dp
 private const val AnimationDurationMs = 300
+
+private val SwitcherTrackShape = Capsule()
 
 /**
  * A switch component styled with HachimiTheme colors.
@@ -58,18 +60,19 @@ fun Switcher(
     Canvas(
         modifier = modifier
             .size(TrackWidth, TrackHeight)
-            .clip(shape = RoundedCornerShape(percent = 50))
+            .clip(shape = SwitcherTrackShape)
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
     ) {
         val trackHeightPx = TrackHeight.toPx()
-        val cornerRadiusPx = trackHeightPx / 2f
 
         // Track
-        drawRoundRect(
+        drawOutline(
+            outline = SwitcherTrackShape.createOutline(
+                size = Size(TrackWidth.toPx(), trackHeightPx),
+                layoutDirection = layoutDirection,
+                density = this,
+            ),
             color = trackColor.copy(alpha = alpha),
-            topLeft = Offset(0f, 0f),
-            size = Size(TrackWidth.toPx(), trackHeightPx),
-            cornerRadius = CornerRadius(cornerRadiusPx),
         )
 
         // Thumb shadow — draw a slightly offset, blurred circle behind the thumb

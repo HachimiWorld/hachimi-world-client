@@ -3,7 +3,7 @@ package world.hachimi.app.ui.design.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -43,7 +43,7 @@ fun HollowIconToggleButton(
     Box(
         modifier = Modifier
             .size(28.dp)
-            .clip(CircleShape)
+            .clip(Capsule())
             .paint(
                 painter = painter,
                 colorFilter =

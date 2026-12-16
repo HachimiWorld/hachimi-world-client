@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -33,7 +33,7 @@ fun Button(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedRectangle(12.dp),
     color: Color = HachimiTheme.colorScheme.surface,
     contentColor: Color = HachimiTheme.colorScheme.onSurface,
     enabled: Boolean = true,
@@ -72,7 +72,7 @@ fun AccentButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedRectangle(12.dp),
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
@@ -93,7 +93,7 @@ fun SubtleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedRectangle(12.dp),
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
@@ -114,7 +114,7 @@ fun TextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedRectangle(12.dp),
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {

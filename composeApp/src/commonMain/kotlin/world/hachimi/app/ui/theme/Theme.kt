@@ -111,6 +111,7 @@ fun AppTheme(
     CompositionLocalProvider(LocalDarkMode provides darkTheme) {
         MaterialTheme(
             colorScheme = mdColorScheme,
+            shapes = HachimiMaterialShapes,
             typography = buildMdTypo(typography),
         ) {
             HachimiTheme(
@@ -139,6 +140,7 @@ fun PreviewTheme(
     CompositionLocalProvider(LocalDarkMode provides darkTheme) {
         MaterialTheme(
             colorScheme = mdColorScheme,
+            shapes = HachimiMaterialShapes,
             typography = buildMdTypo(bodyTextStyle),
         ) {
             HachimiTheme(
