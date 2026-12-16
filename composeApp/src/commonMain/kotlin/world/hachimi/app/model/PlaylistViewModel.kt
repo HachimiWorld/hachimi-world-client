@@ -39,16 +39,23 @@ class PlaylistViewModel(
         private set
     var favoritePlaylistsLoading by mutableStateOf(false)
         private set
+    private var loadedUid: Long? = null
+
+    private fun resetForAccountIfNeeded() {
+        val uid = global.userInfo?.uid
+        if (loadedUid != uid) {
+            loadedUid = uid
+            initializeStatus = InitializeStatus.INIT
+            playlists = emptyList()
+            favoritePlaylists = emptyList()
+        }
+    }
 
     fun mounted() {
+        resetForAccountIfNeeded()
         viewModelScope.launch {
-            if (initializeStatus == InitializeStatus.INIT) {
-                launch { refreshPlaylist() }
-                launch { refreshFavoritePlaylist() }
-            } else {
-                launch { refreshPlaylist() }
-                launch { refreshFavoritePlaylist() }
-            }
+            launch { refreshPlaylist() }
+            launch { refreshFavoritePlaylist() }
         }
     }
 
@@ -57,6 +64,7 @@ class PlaylistViewModel(
     }
 
     fun retry() {
+        loadedUid = global.userInfo?.uid
         initializeStatus = InitializeStatus.INIT
 
         viewModelScope.launch {
@@ -107,8 +115,7 @@ class PlaylistViewModel(
             if (resp.ok) {
                 val data = resp.ok()
                 playlists = data.playlists
-                if (initializeStatus == InitializeStatus.INIT) initializeStatus =
-                    InitializeStatus.LOADED
+                initializeStatus = InitializeStatus.LOADED
             } else {
                 val data = resp.err()
                 global.alert(data.msg)
@@ -188,23 +195,32 @@ class PlaylistViewModel(
     fun createPlaylist() {
         createPlaylistName = ""
         createPlaylistDescription = ""
+        createPlaylistPrivate = false
+        createPlaylistOperating = false
         showCreatePlaylistDialog = true
     }
 
     fun confirmCreatePlaylist() {
+        if (createPlaylistOperating) return
         viewModelScope.launch {
             createPlaylistOperating = true
-            // Do something
             try {
+                val isPublic = !createPlaylistPrivate
                 val resp = api.playlistModule.create(
                     PlaylistModule.CreatePlaylistReq(
                         name = createPlaylistName,
                         description = createPlaylistDescription.takeIf { it.isNotBlank() },
-                        isPublic = !createPlaylistPrivate
+                        isPublic = isPublic,
                     )
                 )
                 if (resp.ok) {
+                    val created = resp.ok()
                     showCreatePlaylistDialog = false
+                    createPlaylistName = ""
+                    createPlaylistDescription = ""
+                    createPlaylistPrivate = false
+                    createPlaylistOperating = false
+                    global.events.send(AppEvent.PlaylistCreated(created.id, isPublic))
                     refreshPlaylist()
                 } else {
                     val err = resp.err()

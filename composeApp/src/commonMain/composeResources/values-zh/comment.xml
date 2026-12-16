@@ -34,4 +34,14 @@
     <string name="comment_error_not_found">这条评论不存在或已删除</string>
     <string name="comment_error_target_not_found">作品不存在或已删除</string>
     <string name="comment_error_permission_denied">你不能删除这条评论</string>
+    <string name="mention_picker_following">我关注的</string>
+    <string name="mention_picker_search">搜索结果</string>
+    <string name="mention_picker_empty">没有找到匹配的用户</string>
+    <string name="mention_picker_empty_following">输入用户名搜索想提及的人</string>
+    <string name="mention_picker_close_cd">关闭提及列表</string>
+    <string name="mention_too_many_users">单条最多提及 %1$s 人</string>
+    <string name="mention_too_many_entities">单条提及次数已达上限</string>
+    <string name="mention_too_many_comment">评论最多提及 5 人</string>
+    <string name="mention_too_many_moment">动态最多提及 10 人</string>
+    <string name="mention_invalid">提及信息有误，请重新选择</string>
 </resources>

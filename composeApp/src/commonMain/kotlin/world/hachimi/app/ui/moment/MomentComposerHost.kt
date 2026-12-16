@@ -64,10 +64,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import world.hachimi.app.api.module.MomentModule
 import world.hachimi.app.model.DraftImage
+import world.hachimi.app.model.MentionVisualTransformation
 import world.hachimi.app.model.MomentComposer
 import world.hachimi.app.model.MomentDraft
 import world.hachimi.app.ui.LocalWindowSize
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.mention.MentionPickerPanel
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
@@ -162,13 +164,23 @@ private fun ComposerContent(vm: MomentDraft, onClose: () -> Unit, modifier: Modi
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val primary = HachimiTheme.colorScheme.primary
+            val visualTransformation = remember(vm.contentState.mentions, primary) {
+                MentionVisualTransformation(vm.contentState.mentions, primary)
+            }
             TextField(
-                value = vm.content,
-                onValueChange = { vm.content = it.take(MomentModule.CONTENT_MAX_CHARS) },
+                value = vm.contentState.value,
+                onValueChange = vm::onContentChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(Res.string.moment_input_placeholder)) },
                 minLines = 4,
                 enabled = !vm.publishing,
+                visualTransformation = visualTransformation,
+            )
+            MentionPickerPanel(
+                activeQuery = if (vm.publishing) null else vm.contentState.activeQuery(),
+                onSelect = vm::selectMention,
+                onDismiss = vm::dismissMentionPicker,
             )
             if (vm.share != null) SharedPreview(vm)
             ImagesEditor(vm)

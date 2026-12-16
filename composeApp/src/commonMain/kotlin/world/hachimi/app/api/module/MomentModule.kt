@@ -57,6 +57,8 @@ class MomentModule(
         val author: MomentUser,
         /** May be empty. */
         val content: String,
+        /** Inline `@` mention spans in [content]. @since 261216 */
+        val mentions: List<MentionItem> = emptyList(),
         val images: List<MomentImage>,
         val attachments: List<MomentAttachment>,
         val likeCount: Int,
@@ -101,6 +103,8 @@ class MomentModule(
         val imageIds: List<String>,
         /** Up to [MAX_ATTACHMENTS]. */
         val attachments: List<AttachmentInput>,
+        /** Inline `@` mention spans (UTF-16 offsets relative to trimmed [content]). @since 261216 */
+        val mentions: List<MentionInput> = emptyList(),
     )
 
     /** @since 261106 */
@@ -181,6 +185,10 @@ class MomentModule(
         const val ERR_INVALID_ATTACHMENT = "invalid_attachment"
         const val ERR_MOMENT_NOT_FOUND = "moment_not_found"
         const val ERR_USER_BANNED = "user_banned"
+        /** @since 261216 */
+        const val ERR_TOO_MANY_MENTIONS = "too_many_mentions"
+        /** @since 261216 */
+        const val ERR_INVALID_MENTIONS = "invalid_mentions"
     }
 }
 

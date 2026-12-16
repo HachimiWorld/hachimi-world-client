@@ -124,7 +124,7 @@ class MessageTest {
 
     @Test
     fun messageRoutesRoundTrip() {
-        for (route in listOf(Route.Root.Messages, Route.Root.ReceivedLikes, Route.Root.NewFollowers, Route.Root.ReceivedReplies)) {
+        for (route in listOf(Route.Root.Messages, Route.Root.ReceivedLikes, Route.Root.NewFollowers, Route.Root.ReceivedReplies, Route.Root.ReceivedMentions)) {
             assertEquals(route, decodeFromBrowserPathString(encodeToBrowserPath(route).encodeToString()))
         }
     }

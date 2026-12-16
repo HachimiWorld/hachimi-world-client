@@ -5,11 +5,14 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.text.input.TextFieldValue
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.comment_delete_failed
 import hachimiworld.composeapp.generated.resources.comment_like_failed
 import hachimiworld.composeapp.generated.resources.comment_send_failed
 import hachimiworld.composeapp.generated.resources.comment_sent_pending
+import hachimiworld.composeapp.generated.resources.mention_too_many_entities
+import hachimiworld.composeapp.generated.resources.mention_too_many_users
 import hachimiworld.composeapp.generated.resources.need_login_message
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +32,7 @@ import world.hachimi.app.api.err
 import world.hachimi.app.api.module.CommentModule
 import world.hachimi.app.api.module.CommentModule.CommentItem
 import world.hachimi.app.api.module.CommentModule.CommentThread
+import world.hachimi.app.api.module.MentionLimits
 import world.hachimi.app.api.module.UgcPreview
 import world.hachimi.app.api.ok
 import world.hachimi.app.logging.Logger
@@ -103,7 +107,9 @@ class CommentsStore(
     private var repliesPageIndex = 0
     private var repliesJob: Job? = null
 
-    var input by mutableStateOf("")
+    /** Text & tracked `@` mentions for the comment composer. @since 261216 */
+    var inputState by mutableStateOf(MentionDraftState.Empty)
+        private set
     /** The comment being replied to, or null to comment on the target. */
     var replyTo by mutableStateOf<CommentItem?>(null)
         private set
@@ -122,7 +128,7 @@ class CommentsStore(
             return
         }
         run {
-            input = ""
+            inputState = MentionDraftState.Empty
             replyTo = null
             closeThread()
         }
@@ -295,16 +301,46 @@ class CommentsStore(
         replyTo = null
     }
 
+    /** Updates the comment draft text and tracked mentions. @since 261216 */
+    fun onInputChange(newValue: TextFieldValue) {
+        inputState = inputState.applyEdit(newValue, CommentModule.CONTENT_MAX_CHARS)
+    }
+
+    /** Inserts a picked `@` mention candidate into the comment draft. @since 261216 */
+    fun selectMention(candidate: MentionCandidate) {
+        when (
+            val result = inputState.insertMention(
+                candidate = candidate,
+                maxChars = CommentModule.CONTENT_MAX_CHARS,
+                maxUsers = MentionLimits.COMMENT_MAX_USERS,
+                maxEntities = MentionLimits.COMMENT_MAX_ENTITIES,
+            )
+        ) {
+            is InsertMentionResult.Inserted -> inputState = result.state
+            InsertMentionResult.TooManyUsers -> global.alert(
+                Res.string.mention_too_many_users,
+                MentionLimits.COMMENT_MAX_USERS.toString(),
+            )
+            InsertMentionResult.TooManyEntities -> global.alert(Res.string.mention_too_many_entities)
+            InsertMentionResult.TextTooLong, InsertMentionResult.NoActiveQuery -> {}
+        }
+    }
+
+    /** Dismisses the `@` picker for the current trigger offset. @since 261216 */
+    fun dismissMentionPicker() {
+        inputState = inputState.dismissPicker()
+    }
+
     fun send() {
         val target = target ?: return
-        val content = input.trim()
+        val (content, mentions) = inputState.toSubmitPayload()
         if (content.isEmpty() || sending || !requireLogin()) return
         val replyTo = replyTo
         sending = true
         scope.launch {
             try {
                 val resp = api.commentModule.create(
-                    CommentModule.CreateReq(target.type, target.id, content, replyTo?.id)
+                    CommentModule.CreateReq(target.type, target.id, content, replyTo?.id, mentions)
                 )
                 if (!resp.ok) {
                     alertError(resp.err(), Res.string.comment_send_failed)
@@ -312,7 +348,7 @@ class CommentsStore(
                 }
                 val item = resp.ok().comment
                 if (!target.sameAs(this@CommentsStore.target)) return@launch
-                input = ""
+                inputState = MentionDraftState.Empty
                 this@CommentsStore.replyTo = null
                 if (item != null) {
                     added(item)
@@ -430,7 +466,7 @@ class CommentsStore(
         if (replies.removeAll { it.id == item.id }) repliesTotal = (repliesTotal - 1).coerceAtLeast(0)
     }
 
-    private fun CommentItem.asRemoved() = copy(removed = true, author = null, content = "")
+    private fun CommentItem.asRemoved() = copy(removed = true, author = null, content = "", mentions = emptyList())
 
     /** Applies [change] to the thread of [rootId] in both lists. */
     private fun updateThread(rootId: Long, change: (CommentThread) -> CommentThread) {

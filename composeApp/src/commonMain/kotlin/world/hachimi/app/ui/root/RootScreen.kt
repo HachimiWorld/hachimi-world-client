@@ -149,6 +149,7 @@ import world.hachimi.app.ui.comment.SongCommentsScreen
 import world.hachimi.app.ui.message.MessageCenterScreen
 import world.hachimi.app.ui.message.NewFollowersScreen
 import world.hachimi.app.ui.message.ReceivedLikesScreen
+import world.hachimi.app.ui.message.ReceivedMentionsScreen
 import world.hachimi.app.ui.message.ReceivedRepliesScreen
 import world.hachimi.app.ui.settings.SettingsScreen
 import world.hachimi.app.ui.userspace.EditProfileScreen
@@ -457,6 +458,9 @@ private fun secondaryNavEntry(key: Route.Root, global: GlobalStore): NavEntry<Na
         }
         Route.Root.ReceivedReplies -> NavEntry(key) {
             if (global.isLoggedIn) ReceivedRepliesScreen() else NeedLoginScreen()
+        }
+        Route.Root.ReceivedMentions -> NavEntry(key) {
+            if (global.isLoggedIn) ReceivedMentionsScreen() else NeedLoginScreen()
         }
         is Route.Root.SongComments -> NavEntry(key) { SongCommentsScreen(key.songDisplayId) }
         is Route.Root.ReportCase -> NavEntry(key) {

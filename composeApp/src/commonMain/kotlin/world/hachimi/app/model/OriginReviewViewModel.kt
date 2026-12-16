@@ -10,6 +10,7 @@ import hachimiworld.composeapp.generated.resources.origin_gov_already_merged
 import hachimiworld.composeapp.generated.resources.origin_gov_failed
 import hachimiworld.composeapp.generated.resources.origin_gov_link_choose_work
 import hachimiworld.composeapp.generated.resources.origin_gov_link_conflict
+import hachimiworld.composeapp.generated.resources.origin_gov_link_conflict_artist
 import hachimiworld.composeapp.generated.resources.origin_gov_linked
 import hachimiworld.composeapp.generated.resources.origin_gov_merged
 import hachimiworld.composeapp.generated.resources.origin_gov_provider_unavailable
@@ -89,6 +90,90 @@ data class OriginReviewEntry(
 }
 
 /**
+ * An external entry offered in the link dialog, a work or an artist.
+ *
+ * @since 261207
+ */
+data class OriginExternalOption(
+    val provider: String,
+    val externalId: String,
+    val title: String,
+    val subtitle: String?,
+    /** The provider's note telling same-named entries apart. */
+    val note: String?,
+    val trailing: String?,
+    /** The local entry that already has it. */
+    val localId: Long?,
+) {
+    companion object {
+        fun of(candidate: OriginModule.ExternalCandidate) = OriginExternalOption(
+            provider = candidate.provider,
+            externalId = candidate.externalId,
+            title = candidate.title,
+            subtitle = candidate.artistNames.joinToString(", ").ifEmpty { null },
+            note = candidate.disambiguation,
+            trailing = candidate.releaseYear?.toString(),
+            localId = candidate.localWorkId,
+        )
+
+        fun of(choice: OriginModule.ExternalWorkChoice) = OriginExternalOption(
+            provider = choice.provider,
+            externalId = choice.externalId,
+            title = choice.title,
+            subtitle = choice.artistNames.joinToString(", ").ifEmpty { null },
+            note = choice.disambiguation,
+            trailing = null,
+            localId = choice.localWorkId,
+        )
+
+        fun of(candidate: OriginModule.ExternalArtistCandidate) = OriginExternalOption(
+            provider = candidate.provider,
+            externalId = candidate.externalId,
+            title = candidate.name,
+            subtitle = listOfNotNull(candidate.artistType, candidate.country).joinToString(" · ").ifEmpty { null },
+            note = candidate.disambiguation,
+            trailing = null,
+            localId = candidate.localArtistId,
+        )
+    }
+}
+
+/**
+ * What linking an external entry would bring, shown before the link: a work's or an artist's preview.
+ *
+ * @since 261208
+ */
+data class OriginExternalPreview(
+    val title: String,
+    val names: List<String>,
+    val releaseYear: Int?,
+    /** The local entry that already has one of its external IDs. */
+    val localId: Long?,
+    val details: OriginModule.ExternalEntryPreview,
+) {
+    companion object {
+        fun of(preview: OriginModule.ExternalWorkPreview) = OriginExternalPreview(
+            title = preview.title,
+            names = otherNames(preview.title, preview.names),
+            releaseYear = preview.releaseYear,
+            localId = preview.localWorkId,
+            details = preview.details,
+        )
+
+        fun of(preview: OriginModule.ExternalArtistPreview) = OriginExternalPreview(
+            title = preview.name,
+            names = otherNames(preview.name, preview.names),
+            releaseYear = null,
+            localId = preview.localArtistId,
+            details = preview.details,
+        )
+
+        private fun otherNames(title: String, names: List<OriginModule.ExternalNamePreview>) =
+            names.map { it.name }.filter { it != title }.distinct()
+    }
+}
+
+/**
  * A site entry offered as a merge target.
  *
  * @since 261204
@@ -103,7 +188,7 @@ data class OriginMergeCandidate(
 
 /**
  * A contributor's page for one unverified origin work or artist: verify it, edit it, link an external
- * entry to it (works only), or merge it into another entry.
+ * entry to it, or merge it into another entry.
  *
  * @since 261204
  */
@@ -138,13 +223,35 @@ class OriginReviewViewModel(
         private set
     var externalQuery by mutableStateOf("")
         private set
-    var externalCandidates by mutableStateOf<List<OriginModule.ExternalCandidate>>(emptyList())
+    var externalCandidates by mutableStateOf<List<OriginExternalOption>>(emptyList())
         private set
     var externalSearching by mutableStateOf(false)
         private set
     var externalSearched by mutableStateOf(false)
         private set
     private var externalJob: Job? = null
+
+    /** A work's artists as the edit dialog has them, in order. Saved only when they differ from the work's. */
+    var editArtists by mutableStateOf<List<OriginModule.ArtistBrief>>(emptyList())
+        private set
+    var artistQuery by mutableStateOf("")
+        private set
+    var artistCandidates by mutableStateOf<List<OriginModule.ArtistBrief>>(emptyList())
+        private set
+    var artistSearching by mutableStateOf(false)
+        private set
+    var artistSearched by mutableStateOf(false)
+        private set
+    private var artistJob: Job? = null
+
+    /** The external entry the link dialog shows the details of before linking it. */
+    var previewing by mutableStateOf<OriginExternalOption?>(null)
+        private set
+    var preview by mutableStateOf<OriginExternalPreview?>(null)
+        private set
+    var previewLoading by mutableStateOf(false)
+        private set
+    private var previewJob: Job? = null
 
     var mergeQuery by mutableStateOf("")
         private set
@@ -200,18 +307,25 @@ class OriginReviewViewModel(
         onDone()
     }
 
-    /** For an artist only [title] is used. A blank [referenceUrl] clears it. */
+    /**
+     * For an artist only [title] is used. A blank [referenceUrl] clears it. A work's artists are
+     * [editArtists], sent only when they changed.
+     */
     fun save(title: String, releaseYear: Int?, referenceUrl: String?, onDone: () -> Unit) = act(onDone) { current ->
         val updated = when (current.kind) {
-            OriginReviewKind.WORK -> api.originModule.updateWork(
-                OriginModule.WorkUpdateReq(
-                    id = current.id,
-                    canonicalTitle = title.trim(),
-                    defaultLocale = current.defaultLocale,
-                    releaseYear = releaseYear,
-                    referenceUrl = referenceUrl?.trim()?.ifEmpty { null },
-                )
-            ).handle()?.let(OriginReviewEntry::of)
+            OriginReviewKind.WORK -> {
+                val artistIds = editArtists.map { it.id }
+                api.originModule.updateWork(
+                    OriginModule.WorkUpdateReq(
+                        id = current.id,
+                        canonicalTitle = title.trim(),
+                        defaultLocale = current.defaultLocale,
+                        releaseYear = releaseYear,
+                        referenceUrl = referenceUrl?.trim()?.ifEmpty { null },
+                        artistIds = artistIds.takeIf { it != current.work?.artists.orEmpty().map { a -> a.id } },
+                    )
+                ).handle()?.let(OriginReviewEntry::of)
+            }
             OriginReviewKind.ARTIST -> api.originModule.updateArtist(
                 OriginModule.ArtistUpdateReq(
                     id = current.id,
@@ -225,12 +339,69 @@ class OriginReviewViewModel(
         onDone()
     }
 
-    // region External entries (works only)
+    // region Work artists
 
-    /** Opens the external search with the work's title, and its artists where the provider uses them. */
+    /** Starts the edit dialog's artist list from the work's. */
+    fun startEdit() {
+        editArtists = entry?.work?.artists.orEmpty()
+        artistJob?.cancel()
+        artistQuery = ""
+        artistCandidates = emptyList()
+        artistSearching = false
+        artistSearched = false
+    }
+
+    fun addEditArtist(artist: OriginModule.ArtistBrief) {
+        if (editArtists.none { it.id == artist.id }) editArtists = editArtists + artist
+    }
+
+    fun removeEditArtist(id: Long) {
+        editArtists = editArtists.filter { it.id != id }
+    }
+
+    /** Moves the artist one place up; the first is the one shown with the work. */
+    fun moveEditArtistUp(id: Long) {
+        val index = editArtists.indexOfFirst { it.id == id }
+        if (index <= 0) return
+        editArtists = editArtists.toMutableList().apply { add(index - 1, removeAt(index)) }
+    }
+
+    fun updateArtistQuery(value: String) {
+        artistQuery = value
+        artistJob?.cancel()
+        val query = value.trim()
+        if (query.isEmpty()) {
+            artistSearching = false
+            artistCandidates = emptyList()
+            artistSearched = false
+            return
+        }
+        artistSearching = true
+        artistJob = viewModelScope.launch {
+            try {
+                delay(SEARCH_DEBOUNCE_MS)
+                actionError = null
+                artistCandidates = api.originModule.searchArtists(query, limit = 20).handle()?.items.orEmpty()
+                artistSearched = true
+                artistSearching = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Logger.e(TAG, "Failed to search artists", e)
+                artistSearching = false
+            }
+        }
+    }
+
+    // endregion
+
+    // region External entries
+
+    /** Opens the external search with the entry's name, and a work's artists where the provider uses them. */
     fun startExternalSearch() {
         val current = entry ?: return
         if (externalProviders.isEmpty()) loadProviders()
+        closePreview()
         externalCandidates = emptyList()
         externalSearched = false
         updateExternalQuery(externalPrefill(current, externalProvider))
@@ -260,7 +431,7 @@ class OriginReviewViewModel(
      */
     private fun externalPrefill(current: OriginReviewEntry, provider: String?): String {
         val title = current.canonicalTitle.ifBlank { current.title }
-        if (provider != PROVIDER_MUSICBRAINZ) return title
+        if (current.kind == OriginReviewKind.ARTIST || provider != PROVIDER_MUSICBRAINZ) return title
         val artists = current.work?.artists.orEmpty().joinToString(" ") { it.canonicalName.ifBlank { it.displayName } }
         return listOf(title, artists).filter { it.isNotBlank() }.joinToString(" ")
     }
@@ -295,13 +466,18 @@ class OriginReviewViewModel(
             externalSearching = false
             return
         }
+        val kind = entry?.kind ?: return
         externalSearching = true
         externalJob = viewModelScope.launch {
             try {
                 delay(SEARCH_DEBOUNCE_MS)
                 actionError = null
-                val resp = api.originModule.searchExternal(provider, query, 10)
-                externalCandidates = resp.handle()?.items.orEmpty()
+                externalCandidates = when (kind) {
+                    OriginReviewKind.WORK -> api.originModule.searchExternal(provider, query, 10)
+                        .handle()?.items.orEmpty().map(OriginExternalOption::of)
+                    OriginReviewKind.ARTIST -> api.originModule.searchExternalArtists(provider, query, 10)
+                        .handle()?.items.orEmpty().map(OriginExternalOption::of)
+                }
                 externalSearched = true
                 externalSearching = false
             } catch (e: CancellationException) {
@@ -313,31 +489,73 @@ class OriginReviewViewModel(
         }
     }
 
-    fun link(candidate: OriginModule.ExternalCandidate, onDone: () -> Unit) = act(onDone) { current ->
-        if (current.kind != OriginReviewKind.WORK) return@act
-        val result = api.originModule.linkExternal(current.id, candidate.provider, candidate.externalId)
-            .handle() ?: return@act
-        val detail = when (result) {
-            is OriginModule.WorkImportResult.Imported -> result.work
-            is OriginModule.WorkImportResult.ChooseWorks -> {
-                // A recording of several works: list them in place of the results, and link the one picked.
-                externalCandidates = result.choices.map {
-                    OriginModule.ExternalCandidate(
-                        provider = it.provider,
-                        externalId = it.externalId,
-                        title = it.title,
-                        artistNames = it.artistNames,
-                        releaseYear = null,
-                        referenceUrl = null,
-                        localWorkId = it.localWorkId,
-                        disambiguation = it.disambiguation,
-                    )
+    /** Shows what linking [option] would bring. A recording of several works lists them instead. */
+    fun openPreview(option: OriginExternalOption) {
+        val kind = entry?.kind ?: return
+        previewJob?.cancel()
+        previewing = option
+        preview = null
+        previewLoading = true
+        actionError = null
+        previewJob = viewModelScope.launch {
+            try {
+                when (kind) {
+                    OriginReviewKind.WORK -> when (
+                        val result = api.originModule.previewExternal(option.provider, option.externalId).handle()
+                    ) {
+                        null -> Unit
+                        is OriginModule.ExternalWorkPreviewResult.Preview -> preview = OriginExternalPreview.of(result.preview)
+                        is OriginModule.ExternalWorkPreviewResult.ChooseWorks -> {
+                            // A recording of several works: list them in place of the results, and preview the one picked.
+                            externalCandidates = result.choices.map(OriginExternalOption::of)
+                            previewing = null
+                            actionError = getString(Res.string.origin_gov_link_choose_work)
+                        }
+                    }
+                    OriginReviewKind.ARTIST -> api.originModule.previewExternalArtist(option.provider, option.externalId)
+                        .handle()?.let { preview = OriginExternalPreview.of(it) }
                 }
-                actionError = getString(Res.string.origin_gov_link_choose_work)
-                return@act
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Logger.e(TAG, "Failed to preview external entry", e)
+                actionError = getString(Res.string.origin_gov_failed, e.message.orEmpty())
+            } finally {
+                previewLoading = false
             }
         }
-        entry = OriginReviewEntry.of(detail)
+    }
+
+    /** Back from the details to the results. */
+    fun closePreview() {
+        previewJob?.cancel()
+        previewing = null
+        preview = null
+        previewLoading = false
+        actionError = null
+    }
+
+    fun link(option: OriginExternalOption, onDone: () -> Unit) = act(onDone) { current ->
+        val updated = when (current.kind) {
+            OriginReviewKind.WORK -> {
+                val result = api.originModule.linkExternal(current.id, option.provider, option.externalId)
+                    .handle() ?: return@act
+                when (result) {
+                    is OriginModule.WorkImportResult.Imported -> OriginReviewEntry.of(result.work)
+                    is OriginModule.WorkImportResult.ChooseWorks -> {
+                        // A recording of several works: list them in place of the results, and link the one picked.
+                        externalCandidates = result.choices.map(OriginExternalOption::of)
+                        previewing = null
+                        preview = null
+                        actionError = getString(Res.string.origin_gov_link_choose_work)
+                        return@act
+                    }
+                }
+            }
+            OriginReviewKind.ARTIST -> api.originModule.linkExternalArtist(current.id, option.provider, option.externalId)
+                .handle()?.let(OriginReviewEntry::of) ?: return@act
+        }
+        entry = updated
         global.alert(Res.string.origin_gov_linked)
         onDone()
     }
@@ -437,7 +655,10 @@ class OriginReviewViewModel(
         if (ok) return ok()
         val error = err()
         actionError = when (error.code) {
-            OriginModule.ERROR_EXTERNAL_ID_CONFLICT -> getString(Res.string.origin_gov_link_conflict)
+            OriginModule.ERROR_EXTERNAL_ID_CONFLICT -> getString(
+                if (entry?.kind == OriginReviewKind.ARTIST) Res.string.origin_gov_link_conflict_artist
+                else Res.string.origin_gov_link_conflict
+            )
             OriginModule.ERROR_ALREADY_MERGED -> getString(Res.string.origin_gov_already_merged)
             OriginModule.ERROR_PROVIDER_UNAVAILABLE -> getString(Res.string.origin_gov_provider_unavailable)
             else -> getString(Res.string.origin_gov_failed, error.msg)

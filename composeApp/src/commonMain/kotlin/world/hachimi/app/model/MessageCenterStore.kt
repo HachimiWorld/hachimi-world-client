@@ -38,9 +38,13 @@ class MessageCenterStore(
         private set
     var replyUnread by mutableStateOf<Long?>(null)
         private set
+    /** @since 261216 */
+    var mentionUnread by mutableStateOf<Long?>(null)
+        private set
     private var likeReadTime: Instant? = null
     private var followReadTime: Instant? = null
     private var replyReadTime: Instant? = null
+    private var mentionReadTime: Instant? = null
 
     /** Null until the summary has loaded for the current account. */
     val totalUnread: Long?
@@ -49,7 +53,8 @@ class MessageCenterStore(
             val like = likeUnread ?: return null
             val follow = followUnread ?: return null
             val reply = replyUnread ?: return null
-            return system + like + follow + reply
+            val mention = mentionUnread ?: return null
+            return system + like + follow + reply + mention
         }
 
     /** Bumped on account change, so responses for the previous account are dropped. */
@@ -71,9 +76,11 @@ class MessageCenterStore(
         likeUnread = null
         followUnread = null
         replyUnread = null
+        mentionUnread = null
         likeReadTime = null
         followReadTime = null
         replyReadTime = null
+        mentionReadTime = null
     }
 
     fun refreshSummary() {
@@ -101,6 +108,8 @@ class MessageCenterStore(
             followReadTime = data.followReadTime
             replyUnread = data.replyUnread
             replyReadTime = data.replyReadTime
+            mentionUnread = data.mentionUnread
+            mentionReadTime = data.mentionReadTime
             notifications.updateUnreadCount(data.systemUnread)
         }
     }
@@ -139,6 +148,10 @@ class MessageCenterStore(
                             replyReadTime = readTime
                             replyUnread = 0
                         }
+                        MessageModule.CHANNEL_MENTION -> {
+                            mentionReadTime = readTime
+                            mentionUnread = 0
+                        }
                     }
                 }
             }
@@ -153,6 +166,7 @@ class MessageCenterStore(
         MessageModule.CHANNEL_LIKE -> likeReadTime
         MessageModule.CHANNEL_FOLLOW -> followReadTime
         MessageModule.CHANNEL_REPLY -> replyReadTime
+        MessageModule.CHANNEL_MENTION -> mentionReadTime
         else -> null
     }
 

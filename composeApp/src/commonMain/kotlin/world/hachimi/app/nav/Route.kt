@@ -298,6 +298,11 @@ sealed interface Route : NavKey {
         @SerialName("/messages/replies")
         data object ReceivedReplies : Root
 
+        /** @since 261216 */
+        @Serializable
+        @SerialName("/messages/mentions")
+        data object ReceivedMentions : Root
+
         /** @since 261031 */
         @Serializable
         @SerialName("/song/comments")

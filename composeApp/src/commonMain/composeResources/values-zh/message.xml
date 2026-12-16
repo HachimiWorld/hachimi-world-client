@@ -18,4 +18,11 @@
     <string name="message_reply_replied">回复了你的评论</string>
     <string name="message_reply_commented">评论了你的作品</string>
     <string name="message_reply_commented_post">评论了你的文章</string>
+    <string name="message_channel_mentions">@ 我的</string>
+    <string name="message_mentions_empty_title">还没有人提及你</string>
+    <string name="message_mentions_empty_subtitle">在评论或动态里被 @ 时会显示在这里</string>
+    <string name="message_mention_in_comment">在评论中提到了你</string>
+    <string name="message_mention_in_moment">在动态中提到了你</string>
+    <string name="message_mention_action_unknown">提到了你</string>
+    <string name="message_mention_unknown">在新类型内容中提到了你，更新版本后可查看</string>
 </resources>
