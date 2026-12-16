@@ -4,7 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.TextFieldValue
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.mention_invalid
+import hachimiworld.composeapp.generated.resources.mention_too_many_entities
+import hachimiworld.composeapp.generated.resources.mention_too_many_moment
+import hachimiworld.composeapp.generated.resources.mention_too_many_users
 import hachimiworld.composeapp.generated.resources.moment_create_failed
 import hachimiworld.composeapp.generated.resources.moment_create_pending
 import hachimiworld.composeapp.generated.resources.moment_created
@@ -38,6 +43,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.Singleton
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.err
+import world.hachimi.app.api.module.MentionLimits
 import world.hachimi.app.api.module.MomentAttachment
 import world.hachimi.app.api.module.MomentModule
 import world.hachimi.app.api.module.PlaylistModule
@@ -116,7 +122,10 @@ class MomentDraft internal constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    var content by mutableStateOf("")
+    /** Text & tracked `@` mentions for the moment composer. @since 261216 */
+    var contentState by mutableStateOf(MentionDraftState.Empty)
+        private set
+    val content: String get() = contentState.text
     val images = mutableStateListOf<DraftImage>()
     var publishing by mutableStateOf(false)
         private set
@@ -262,13 +271,44 @@ class MomentDraft internal constructor(
         images.add(to, images.removeAt(from))
     }
 
+    /** Updates the moment draft text and tracked mentions. @since 261216 */
+    fun onContentChange(newValue: TextFieldValue) {
+        contentState = contentState.applyEdit(newValue, MomentModule.CONTENT_MAX_CHARS)
+    }
+
+    /** Inserts a picked `@` mention candidate into the moment draft. @since 261216 */
+    fun selectMention(candidate: MentionCandidate) {
+        when (
+            val result = contentState.insertMention(
+                candidate = candidate,
+                maxChars = MomentModule.CONTENT_MAX_CHARS,
+                maxUsers = MentionLimits.MOMENT_MAX_USERS,
+                maxEntities = MentionLimits.MOMENT_MAX_ENTITIES,
+            )
+        ) {
+            is InsertMentionResult.Inserted -> contentState = result.state
+            InsertMentionResult.TooManyUsers -> global.alert(
+                Res.string.mention_too_many_users,
+                MentionLimits.MOMENT_MAX_USERS.toString(),
+            )
+            InsertMentionResult.TooManyEntities -> global.alert(Res.string.mention_too_many_entities)
+            InsertMentionResult.TextTooLong, InsertMentionResult.NoActiveQuery -> {}
+        }
+    }
+
+    /** Dismisses the `@` picker for the current trigger offset. @since 261216 */
+    fun dismissMentionPicker() {
+        contentState = contentState.dismissPicker()
+    }
+
     fun publish() {
         if (!canPublish) return
         scope.launch {
             publishing = true
             try {
+                val (trimmedContent, mentions) = contentState.toSubmitPayload()
                 val req = MomentModule.CreateReq(
-                    content = content.trim(),
+                    content = trimmedContent,
                     imageIds = images.map { (it.state as DraftImage.State.Uploaded).imageId },
                     attachments = listOfNotNull(
                         when (share) {
@@ -277,6 +317,7 @@ class MomentDraft internal constructor(
                             null -> null
                         }
                     ),
+                    mentions = mentions,
                 )
                 val resp = api.momentModule.create(req)
                 if (resp.ok) {
@@ -321,6 +362,8 @@ class MomentDraft internal constructor(
             MomentModule.ERR_IMAGE_NOT_FOUND -> Res.string.moment_err_image_expired
             MomentModule.ERR_INVALID_ATTACHMENT -> Res.string.moment_err_invalid_attachment
             MomentModule.ERR_USER_BANNED -> Res.string.moment_err_user_banned
+            MomentModule.ERR_TOO_MANY_MENTIONS -> Res.string.mention_too_many_moment
+            MomentModule.ERR_INVALID_MENTIONS -> Res.string.mention_invalid
             else -> null
         }
     }
