@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.component.LocalPageTitleShown
@@ -60,13 +60,11 @@ import world.hachimi.app.util.PlatformBackHandler
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import world.hachimi.app.ui.design.components.edgeGradientBrush
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -618,10 +616,18 @@ private fun ShellFooter(
 ) {
     val background = HachimiTheme.colorScheme.background
     Column(
-        modifier.fillMaxWidth().drawBehind {
+        modifier.fillMaxWidth().drawWithCache {
             val solidFrom = PlayerFade.toPx()
-            drawRect(Brush.verticalGradient(listOf(Color.Transparent, background), 0f, solidFrom))
-            drawRect(background, topLeft = Offset(0f, solidFrom), size = Size(size.width, size.height - solidFrom))
+            val fadeBrush = edgeGradientBrush(
+                color = background,
+                top = false,
+                startY = 0f,
+                endY = solidFrom,
+            )
+            onDrawBehind {
+                drawRect(brush = fadeBrush, size = Size(size.width, solidFrom))
+                drawRect(background, topLeft = Offset(0f, solidFrom), size = Size(size.width, size.height - solidFrom))
+            }
         }
     ) {
         // The fade runs out where the player's bottom edge rests
@@ -691,7 +697,10 @@ private fun ExpandedScreen(
                         navigator = navigator,
                         shell = { primaryContent ->
                             // Full-bleed; lists use listHeadInsetsSpacerItem for safe top.
-                            primaryContent()
+                            Box(Modifier.fillMaxSize()) {
+                                primaryContent()
+                                StatusBarFade(Modifier.align(Alignment.TopCenter))
+                            }
                         },
                     )
                 }
@@ -718,26 +727,34 @@ private fun Route.Root.meSubpageTitle(): StringResource? = when (this) {
  */
 @Composable
 internal fun StatusBarFade(modifier: Modifier = Modifier) {
-    val background = HachimiTheme.colorScheme.background
+    val overlayColor = HachimiTheme.colorScheme.background.copy(alpha = StatusStartAlpha)
     Box(
         modifier
             .fillMaxWidth()
             .windowInsetsTopHeight(WindowInsets.multiplatformStatusBars)
-            .drawWithContent {
-                if (size.height <= 0f) return@drawWithContent
+            .drawWithCache {
                 val fadeTo = size.height + StatusFadeBelow.toPx()
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to background,
-                        size.height * 0.6f / fadeTo to background.copy(alpha = 0.92f),
-                        1f to background.copy(alpha = 0f),
+                val brush = if (size.height > 0f) {
+                    edgeGradientBrush(
+                        color = overlayColor,
+                        top = true,
+                        startY = 0f,
                         endY = fadeTo,
-                    ),
-                    size = size.copy(height = fadeTo),
-                )
+                    )
+                } else {
+                    null
+                }
+                onDrawWithContent {
+                    if (brush != null) {
+                        drawRect(brush = brush, size = size.copy(height = fadeTo))
+                    }
+                }
             }
     )
 }
+
+/** Top-edge alpha of the status bar scrim while progressive blur is not enabled. */
+private const val StatusStartAlpha = 0.8f
 
 /** How far below the status bar its fade runs out. */
 private val StatusFadeBelow = 10.dp
