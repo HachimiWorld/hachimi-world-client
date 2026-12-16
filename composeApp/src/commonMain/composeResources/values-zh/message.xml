@@ -23,5 +23,6 @@
     <string name="message_mentions_empty_subtitle">在评论或动态里被 @ 时会显示在这里</string>
     <string name="message_mention_in_comment">在评论中提到了你</string>
     <string name="message_mention_in_moment">在动态中提到了你</string>
+    <string name="message_mention_action_unknown">提到了你</string>
     <string name="message_mention_unknown">在新类型内容中提到了你，更新版本后可查看</string>
 </resources>

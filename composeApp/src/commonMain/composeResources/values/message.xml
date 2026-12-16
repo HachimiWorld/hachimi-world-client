@@ -23,5 +23,6 @@
     <string name="message_mentions_empty_subtitle">When someone mentions you in a comment or moment, it will show up here</string>
     <string name="message_mention_in_comment">mentioned you in a comment</string>
     <string name="message_mention_in_moment">mentioned you in a moment</string>
-    <string name="message_mention_unknown">mentioned you in a new content type. Update the app to view</string>
+    <string name="message_mention_action_unknown">mentioned you</string>
+    <string name="message_mention_unknown">Mentioned you in a new content type. Update the app to view</string>
 </resources>

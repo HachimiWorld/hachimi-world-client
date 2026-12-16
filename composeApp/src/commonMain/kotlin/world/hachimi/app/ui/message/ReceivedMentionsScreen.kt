@@ -35,6 +35,7 @@ import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.message_channel_mentions
 import hachimiworld.composeapp.generated.resources.message_load_error
 import hachimiworld.composeapp.generated.resources.message_load_more_failed
+import hachimiworld.composeapp.generated.resources.message_mention_action_unknown
 import hachimiworld.composeapp.generated.resources.message_mention_in_comment
 import hachimiworld.composeapp.generated.resources.message_mention_in_moment
 import hachimiworld.composeapp.generated.resources.message_mention_unknown
@@ -189,7 +190,7 @@ private fun ReceivedMentionRow(
         when (source) {
             is MentionSource.Comment -> Res.string.message_mention_in_comment
             is MentionSource.Moment -> Res.string.message_mention_in_moment
-            is MentionSource.Unknown -> Res.string.message_mention_unknown
+            is MentionSource.Unknown -> Res.string.message_mention_action_unknown
         }
     )
     val thumbUrl = when (source) {
