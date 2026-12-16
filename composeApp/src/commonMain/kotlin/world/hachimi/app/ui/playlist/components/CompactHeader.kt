@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +34,8 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -82,7 +82,7 @@ fun CompactHeader(
         Box(
             modifier = Modifier.fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedRectangle(24.dp))
                 .background(LocalContentColor.current.copy(0.12f)),
             contentAlignment = Alignment.Center
         ) {
@@ -197,7 +197,7 @@ fun InfoSection(
 private fun DotDivider() {
     Box(
         Modifier.padding(horizontal = 8.dp).size(1.dp)
-            .background(LocalContentColor.current, CircleShape)
+            .background(LocalContentColor.current, Capsule())
     )
 }
 

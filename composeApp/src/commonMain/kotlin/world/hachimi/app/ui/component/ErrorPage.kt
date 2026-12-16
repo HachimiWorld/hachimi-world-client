@@ -1,7 +1,6 @@
 package world.hachimi.app.ui.component
 
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.reload_page_message
 import hachimiworld.composeapp.generated.resources.reload_retry
@@ -105,7 +105,7 @@ fun ErrorPage(
 fun SectionErrorPage(onRetry: () -> Unit, modifier: Modifier = Modifier, message: String? = null) {
     ErrorPage(
         onRetry = onRetry,
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).background(HachimiTheme.colorScheme.surface),
+        modifier = modifier.clip(RoundedRectangle(16.dp)).background(HachimiTheme.colorScheme.surface),
         message = message,
     )
 }

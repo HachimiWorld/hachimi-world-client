@@ -1,10 +1,9 @@
 package world.hachimi.app.ui.userspace.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -19,6 +18,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.user_space_user_avatar_cd
 import org.jetbrains.compose.resources.stringResource
@@ -36,10 +36,10 @@ fun Avatar(
     Surface(
         modifier = modifier
             .size(size)
-            .shadow(12.dp, CircleShape)
-            .border(3.dp, Color.White, CircleShape)
-            .background(HachimiTheme.colorScheme.background, CircleShape),
-        shape = CircleShape
+            .shadow(12.dp, Capsule())
+            .border(3.dp, Color.White, Capsule())
+            .background(HachimiTheme.colorScheme.background, Capsule()),
+        shape = Capsule()
     ) {
         AsyncImage(
             model = ImageRequest.Builder(LocalPlatformContext.current)

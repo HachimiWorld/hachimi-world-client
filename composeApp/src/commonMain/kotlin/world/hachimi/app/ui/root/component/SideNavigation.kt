@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -56,6 +54,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_login
 import hachimiworld.composeapp.generated.resources.auth_register
@@ -311,7 +311,7 @@ private fun UserProfileEntry(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedRectangle(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -320,7 +320,7 @@ private fun UserProfileEntry(
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .clip(CircleShape)
+                .clip(Capsule())
                 .background(LocalContentColor.current.copy(0.12f))
         ) {
             AsyncImage(
@@ -369,7 +369,7 @@ private fun NavItem(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedRectangle(16.dp),
         color = if (selected) HachimiTheme.colorScheme.primaryContainer else Color.Transparent,
         contentColor = if (selected) HachimiTheme.colorScheme.primary else LocalContentColor.current,
     ) {

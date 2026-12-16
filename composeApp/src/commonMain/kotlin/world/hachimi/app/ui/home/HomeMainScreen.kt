@@ -36,7 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
 import world.hachimi.app.ui.design.HachimiTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -218,7 +218,7 @@ private fun HomeHeader(onSearch: (String) -> Unit) {
             onSearch = { onSearch(searchText) },
             modifier = Modifier.weight(1f).height(40.dp).onFocusChanged { focused = it.isFocused },
             containerColor = HachimiTheme.colorScheme.surface,
-            shape = CircleShape,
+            shape = Capsule(),
             onClear = {
                 searchText = ""
                 focusManager.clearFocus()

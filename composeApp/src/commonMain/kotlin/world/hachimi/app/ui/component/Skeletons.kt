@@ -19,13 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.placeholder
 import world.hachimi.app.ui.util.AdaptiveScreenMargin
@@ -43,9 +43,9 @@ import world.hachimi.app.ui.util.listHeadInsetsSpacerItem
  */
 @Composable
 fun SongRowSkeleton(modifier: Modifier = Modifier, index: Int = 0) {
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier.fillMaxWidth(), shape = RoundedRectangle(16.dp)) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).placeholder(true, RoundedCornerShape(8.dp)))
+            Box(Modifier.size(48.dp).placeholder(true, RoundedRectangle(8.dp)))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Bar(TitleWidths[index % TitleWidths.size], 12.dp)
                 Bar(0.3f, 10.dp)
@@ -63,9 +63,9 @@ fun SongRowSkeleton(modifier: Modifier = Modifier, index: Int = 0) {
  */
 @Composable
 fun MediaRowSkeleton(modifier: Modifier = Modifier, index: Int = 0) {
-    Surface(modifier.fillMaxWidth().height(100.dp), shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier.fillMaxWidth().height(100.dp), shape = RoundedRectangle(16.dp)) {
         Row {
-            Box(Modifier.fillMaxHeight().aspectRatio(1f).padding(8.dp).placeholder(true, RoundedCornerShape(8.dp)))
+            Box(Modifier.fillMaxHeight().aspectRatio(1f).padding(8.dp).placeholder(true, RoundedRectangle(8.dp)))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Bar(TitleWidths[index % TitleWidths.size], 14.dp)
                 Bar(0.35f, 10.dp)
@@ -81,9 +81,9 @@ fun MediaRowSkeleton(modifier: Modifier = Modifier, index: Int = 0) {
  */
 @Composable
 fun UserTileSkeleton(modifier: Modifier = Modifier, avatarSize: Dp = 120.dp) {
-    Surface(modifier, shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier, shape = RoundedRectangle(16.dp)) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(avatarSize).placeholder(true, CircleShape))
+            Box(Modifier.size(avatarSize).placeholder(true, Capsule()))
             Box(Modifier.padding(top = 12.dp).width(64.dp).height(12.dp).placeholder(true))
         }
     }
@@ -137,7 +137,7 @@ fun SongListSkeleton(
 fun PlainListSkeleton(
     modifier: Modifier = Modifier,
     leading: Dp? = 42.dp,
-    leadingShape: Shape = RoundedCornerShape(8.dp),
+    leadingShape: Shape = RoundedRectangle(8.dp),
     header: Boolean = false,
     headerAction: Boolean = false,
 ) {
@@ -148,7 +148,7 @@ fun PlainListSkeleton(
         ) {
             Box(Modifier.width(120.dp).height(18.dp).placeholder(true))
             Spacer(Modifier.weight(1f))
-            if (headerAction) Box(Modifier.size(88.dp, 36.dp).placeholder(true, CircleShape))
+            if (headerAction) Box(Modifier.size(88.dp, 36.dp).placeholder(true, Capsule()))
         }
         repeat(SkeletonRows) { index ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -186,7 +186,7 @@ fun DetailSkeleton(modifier: Modifier = Modifier) {
             Bar(if (paragraph == 0) 0.6f else 0.4f, 12.dp)
             Spacer(Modifier.height(8.dp))
         }
-        Box(Modifier.fillMaxWidth().height(120.dp).placeholder(true, RoundedCornerShape(16.dp)))
+        Box(Modifier.fillMaxWidth().height(120.dp).placeholder(true, RoundedRectangle(16.dp)))
     }
 }
 

@@ -5,7 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -34,6 +33,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_back
 import hachimiworld.composeapp.generated.resources.common_cancel
@@ -291,7 +291,7 @@ private fun OriginLibrarySearch(
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically(),
     ) {
-        val panelShape = RoundedCornerShape(12.dp)
+        val panelShape = RoundedRectangle(12.dp)
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -382,7 +382,7 @@ private fun SelectedOriginsList(
     val removeLabel = stringResource(Res.string.publish_origin_remove)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedRectangle(16.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
             // Removing the first work moves the next one up; with nothing after it, it goes back to search.

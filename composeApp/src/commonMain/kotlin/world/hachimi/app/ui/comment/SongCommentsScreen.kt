@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
@@ -24,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.comment_header
 import hachimiworld.composeapp.generated.resources.comment_page_title
@@ -93,12 +93,12 @@ private fun SongRowSkeleton() {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedRectangle(12.dp))
             .background(HachimiTheme.colorScheme.onSurface.copy(0.04f))
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).placeholder(true, RoundedCornerShape(8.dp)))
+        Box(Modifier.size(44.dp).placeholder(true, RoundedRectangle(8.dp)))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             // The two lines of text, 14sp/20 and 12sp/16 with 2dp between
             Box(Modifier.height(20.dp), contentAlignment = Alignment.CenterStart) {
@@ -116,13 +116,13 @@ private fun SongRow(title: String, author: String, coverUrl: String, onClick: ()
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedRectangle(12.dp))
             .background(HachimiTheme.colorScheme.onSurface.copy(0.04f))
             .clickable(onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RemoteImage(coverUrl, Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)))
+        RemoteImage(coverUrl, Modifier.size(44.dp).clip(RoundedRectangle(8.dp)))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

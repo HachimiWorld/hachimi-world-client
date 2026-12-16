@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,7 +37,7 @@ import soup.compose.material.motion.animation.materialSharedAxisYOut
 import soup.compose.material.motion.animation.rememberSlideDistance
 import world.hachimi.app.ui.design.HachimiTheme
 
-private val DropdownMenuShape = RoundedCornerShape(16.dp)
+private val DropdownMenuShape = RoundedRectangle(16.dp)
 private val DropdownMenuVerticalPadding = 8.dp
 private val DropdownMenuItemMinWidth = 112.dp
 private val DropdownMenuItemMaxWidth = 280.dp

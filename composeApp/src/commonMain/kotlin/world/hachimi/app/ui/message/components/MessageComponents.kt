@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.UnevenRoundedRectangle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +51,7 @@ fun <T> LazyListScope.cardItems(
         Column(
             Modifier
                 .animateItem()
-                .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
+                .clip(UnevenRoundedRectangle(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
                 .background(HachimiTheme.colorScheme.surface)
         ) {
             if (index > 0) {

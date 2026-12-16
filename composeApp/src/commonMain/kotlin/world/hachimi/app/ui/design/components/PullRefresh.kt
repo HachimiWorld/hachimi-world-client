@@ -5,12 +5,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -79,14 +78,14 @@ fun PullRefreshIndicator(
         state = state,
         isRefreshing = isRefreshing,
         modifier = modifier,
-        shape = CircleShape,
+        shape = Capsule(),
         containerColor = colors.surface.compositeOver(colors.background),
         elevation = 0.dp,
     ) {
         Box(
             Modifier
                 .fillMaxSize()
-                .border(1.dp, colors.outline, CircleShape)
+                .border(1.dp, colors.outline, Capsule())
                 .drawBehind {
                     val stroke = 2.dp.toPx()
                     val diameter = 16.dp.toPx()

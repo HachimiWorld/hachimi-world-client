@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ripple
@@ -51,6 +49,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_cancel
 import hachimiworld.composeapp.generated.resources.common_delete
@@ -258,7 +258,7 @@ val MomentCardPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, b
 private fun Avatar(item: MomentItem, actions: MomentActions) {
     RemoteImage(
         item.author.avatarUrl,
-        Modifier.size(40.dp).clip(CircleShape).clickable { actions.onUserClick(item.author.uid) },
+        Modifier.size(40.dp).clip(Capsule()).clickable { actions.onUserClick(item.author.uid) },
     )
 }
 
@@ -340,7 +340,7 @@ private fun FoldedText(text: AnnotatedString, modifier: Modifier = Modifier) {
 /** One image at its own shape; more in rows of three (four as two by two), cut square, as one rounded block. */
 @Composable
 internal fun ImageGrid(images: List<MomentImage>, onClick: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedRectangle(12.dp)
     if (images.size == 1) {
         val image = images.first()
         val ratio = if (image.width > 0 && image.height > 0) image.width.toFloat() / image.height else 1f
@@ -383,7 +383,7 @@ internal fun ImageGrid(images: List<MomentImage>, onClick: (Int) -> Unit, modifi
 @Composable
 internal fun AttachmentCard(attachment: MomentAttachment, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val variant = HachimiTheme.colorScheme.onSurfaceVariant
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedRectangle(12.dp)
     val clickable = onClick != null && (attachment is MomentAttachment.Song || attachment is MomentAttachment.Playlist)
     Row(
         modifier = modifier
@@ -398,13 +398,13 @@ internal fun AttachmentCard(attachment: MomentAttachment, onClick: (() -> Unit)?
     ) {
         when (attachment) {
             is MomentAttachment.Song -> {
-                RemoteImage(attachment.song.coverUrl, Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
+                RemoteImage(attachment.song.coverUrl, Modifier.size(48.dp).clip(RoundedRectangle(6.dp)))
                 Column(Modifier.weight(1f)) {
                     Text(attachment.song.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(attachment.song.uploaderName, fontSize = 12.sp, color = variant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(
-                    Modifier.padding(end = 4.dp).size(32.dp).clip(CircleShape)
+                    Modifier.padding(end = 4.dp).size(32.dp).clip(Capsule())
                         .background(HachimiTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -412,7 +412,7 @@ internal fun AttachmentCard(attachment: MomentAttachment, onClick: (() -> Unit)?
                 }
             }
             is MomentAttachment.Playlist -> {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(RoundedRectangle(6.dp)), contentAlignment = Alignment.Center) {
                     RemoteImage(attachment.playlist.coverUrl, Modifier.size(48.dp))
                     if (attachment.playlist.coverUrl == null) {
                         Icon(Icons.AutoMirrored.Outlined.QueueMusic, null, Modifier.size(24.dp), tint = variant)
@@ -490,7 +490,7 @@ private fun CountButton(
         Row(
             modifier = Modifier
                 .defaultMinSize(minHeight = 36.dp)
-                .clip(CircleShape)
+                .clip(Capsule())
                 .clickable(onClick = onClick)
                 .padding(horizontal = CountButtonPadding),
             verticalAlignment = Alignment.CenterVertically,

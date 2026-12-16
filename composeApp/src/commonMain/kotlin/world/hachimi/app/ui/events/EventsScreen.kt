@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.events
 
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.events_cover_cd
 import hachimiworld.composeapp.generated.resources.events_empty
@@ -29,8 +31,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -277,15 +277,15 @@ private fun EventCardFeaturedSkeleton(size: CardSize) {
     ) {
         Box(
             Modifier.height(if (size == CardSize.MEDIUM) 256.dp else 360.dp).aspectRatio(16f / 9f)
-                .placeholder(true, RoundedCornerShape(16.dp))
+                .placeholder(true, RoundedRectangle(16.dp))
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(24.dp).placeholder(true, CircleShape))
+                Box(Modifier.size(24.dp).placeholder(true, Capsule()))
                 Box(Modifier.padding(start = 8.dp).width(72.dp).height(12.dp).placeholder(true))
             }
-            Box(Modifier.fillMaxWidth(0.9f).height(24.dp).placeholder(true, RoundedCornerShape(6.dp)))
-            Box(Modifier.fillMaxWidth(0.6f).height(24.dp).placeholder(true, RoundedCornerShape(6.dp)))
+            Box(Modifier.fillMaxWidth(0.9f).height(24.dp).placeholder(true, RoundedRectangle(6.dp)))
+            Box(Modifier.fillMaxWidth(0.6f).height(24.dp).placeholder(true, RoundedRectangle(6.dp)))
             Box(Modifier.width(80.dp).height(12.dp).placeholder(true))
         }
     }
@@ -295,7 +295,7 @@ private fun EventCardFeaturedSkeleton(size: CardSize) {
 @Composable
 private fun EventCardVerticalSkeleton() {
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).placeholder(true, RoundedCornerShape(12.dp)))
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).placeholder(true, RoundedRectangle(12.dp)))
         Column(
             Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -304,7 +304,7 @@ private fun EventCardVerticalSkeleton() {
                 Box(Modifier.fillMaxWidth(0.7f).height(14.dp).placeholder(true))
             }
             Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(20.dp).placeholder(true, CircleShape))
+                Box(Modifier.size(20.dp).placeholder(true, Capsule()))
                 Box(Modifier.padding(start = 8.dp).width(64.dp).height(12.dp).placeholder(true))
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.width(56.dp).height(12.dp).placeholder(true))
@@ -322,7 +322,7 @@ private fun EventCardFeatured(
     val context = LocalPlatformContext.current
 
     // Flat on the page: the cover and the type carry it, with no outline or shadow
-    Box(modifier = modifier.clip(RoundedCornerShape(16.dp))) {
+    Box(modifier = modifier.clip(RoundedRectangle(16.dp))) {
         Row(
             modifier = Modifier.clickable(onClick = onClick).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -332,7 +332,7 @@ private fun EventCardFeatured(
                 Modifier
                     .height(if (size == CardSize.MEDIUM) 256.dp else 360.dp)
                     .aspectRatio(16f / 9f),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedRectangle(16.dp),
                 color = LocalContentColor.current.copy(0.12f)
             ) {
                 if (item.coverUrl != null) {
@@ -396,13 +396,13 @@ private fun EventCardVertical(
     val context = LocalPlatformContext.current
 
     // Flat on the page: the cover and the type carry it, with no outline or shadow
-    Box(modifier = modifier.clip(RoundedCornerShape(12.dp))) {
+    Box(modifier = modifier.clip(RoundedRectangle(12.dp))) {
         Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
             Surface(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedRectangle(12.dp),
                 color = LocalContentColor.current.copy(0.12f)
             ) {
                 if (item.coverUrl != null) {

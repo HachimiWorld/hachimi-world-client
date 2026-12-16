@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
@@ -52,6 +51,7 @@ import world.hachimi.app.ui.design.components.CircularProgressIndicator
 import world.hachimi.app.ui.design.components.HachimiIconButton
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.design.components.border
 import world.hachimi.app.ui.message.components.RemoteImage
 
 /**
@@ -98,7 +98,7 @@ fun MentionPickerPanel(
         searching = false
     }
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedRectangle(12.dp)
     val surface = HachimiTheme.colorScheme.surface.compositeOver(HachimiTheme.colorScheme.background)
 
     AnimatedVisibility(
@@ -193,7 +193,7 @@ private fun MentionCandidateRow(
     ) {
         RemoteImage(
             url = candidate.avatarUrl,
-            modifier = Modifier.size(28.dp).clip(CircleShape),
+            modifier = Modifier.size(28.dp).clip(Capsule()),
         )
         Text(
             text = candidate.username,

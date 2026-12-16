@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.userspace.component
 
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.design.components.placeholder
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -47,7 +47,7 @@ fun PublicPlaylistCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedRectangle(12.dp)
     ) {
         Row(
             modifier = Modifier.clickable(onClick = onClick).padding(12.dp),
@@ -55,7 +55,7 @@ fun PublicPlaylistCard(
         ) {
             Surface(
                 modifier = Modifier.size(56.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedRectangle(8.dp),
                 color = HachimiTheme.colorScheme.surface
             ) {
                 AsyncImage(
@@ -116,9 +116,9 @@ private fun Preview() {
 /** Stands in for a [PublicPlaylistCard] while the playlists load. @since 261112 */
 @Composable
 fun PublicPlaylistCardSkeleton(modifier: Modifier = Modifier) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(12.dp)) {
+    Surface(modifier = modifier, shape = RoundedRectangle(12.dp)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).placeholder(true, RoundedCornerShape(8.dp)))
+            Box(Modifier.size(56.dp).placeholder(true, RoundedRectangle(8.dp)))
             Spacer(Modifier.width(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.width(140.dp).height(12.dp).placeholder(true))

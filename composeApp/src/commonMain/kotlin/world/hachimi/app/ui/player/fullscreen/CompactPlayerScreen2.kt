@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.fullscreen
 
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.model.MomentShare
 import world.hachimi.app.model.MomentComposer
 import hachimiworld.composeapp.generated.resources.Res
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Flag
@@ -593,12 +593,12 @@ private fun Header(
             contentDescription = stringResource(Res.string.player_cover_cd),
             modifier = Modifier.size(64.dp)
                 .dropShadow(
-                    RoundedCornerShape(8.dp), Shadow(
+                    RoundedRectangle(8.dp), Shadow(
                         radius = 24.dp, color = Color.Black.copy(0.17f),
                         offset = DpOffset(0.dp, 2.dp)
                     )
                 )
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedRectangle(8.dp))
                 .background(LocalContentColor.current.copy(alpha = 0.12f)),
             contentScale = ContentScale.Crop,
         )
@@ -682,7 +682,7 @@ private fun PreviousButton(
 ) {
     Surface(
         modifier = Modifier.defaultMinSize(minHeight = 78.dp, minWidth = 78.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedRectangle(12.dp),
         color = Color(0xFFEBE9E7).copy(0.2f),
         contentColor = LocalContentColor.current
     ) {
@@ -703,7 +703,7 @@ private fun PlayPauseButton(
 ) {
     Surface(
         modifier = modifier.defaultMinSize(minHeight = 78.dp, minWidth = 78.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedRectangle(12.dp),
         color = HachimiTheme.colorScheme.onSurface,
         contentColor = HachimiTheme.colorScheme.onSurfaceReverse
     ) {
@@ -723,7 +723,7 @@ private fun NextButton(
 ) {
     Surface(
         modifier = Modifier.defaultMinSize(minHeight = 78.dp, minWidth = 78.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedRectangle(12.dp),
         color = Color(0xFFEBE9E7).copy(0.2f),
         contentColor = LocalContentColor.current
     ) {

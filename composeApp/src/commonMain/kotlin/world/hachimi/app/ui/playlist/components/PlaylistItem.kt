@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.playlist.components
 
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.playlist_cover_cd
 import hachimiworld.composeapp.generated.resources.playlist_song_count
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -58,13 +58,13 @@ fun PlaylistItem(
 ) {
     Surface(
         modifier = modifier.defaultMinSize(minWidth = 160.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedRectangle(16.dp),
     ) {
         Column(Modifier.clickable(onClick = onEnter).padding(8.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 val hazeState = rememberHazeState()
                 AsyncImage(
-                    modifier = Modifier.hazeSource(hazeState).fillMaxSize().clip(RoundedCornerShape(8.dp))
+                    modifier = Modifier.hazeSource(hazeState).fillMaxSize().clip(RoundedRectangle(8.dp))
                         .background(LocalContentColor.current.copy(alpha = 0.12f)),
                     model = ImageRequest.Builder(LocalPlatformContext.current)
                         .httpHeaders(CoilHeaders)
@@ -79,9 +79,9 @@ fun PlaylistItem(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        modifier = Modifier.clip(CircleShape).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
+                        modifier = Modifier.clip(Capsule()).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
                         color = Color.Transparent,
-                        shape = CircleShape,
+                        shape = Capsule(),
                     ) {
                         Text(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -53,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_add
 import hachimiworld.composeapp.generated.resources.common_add_cd
@@ -728,7 +728,7 @@ private fun DraftRestoreBanner(
     onRestore: () -> Unit,
     onDiscard: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedRectangle(14.dp)
     val timeText = formatTime(
         instant = Instant.fromEpochMilliseconds(savedAtEpochMs),
         distance = true,
@@ -856,7 +856,7 @@ private fun PublishNoticeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedRectangle(8.dp))
                 .clickable(onClick = onToggle)
                 .padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -894,7 +894,7 @@ private fun PublishNoticeRow(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedRectangle(12.dp),
                 color = HachimiTheme.colorScheme.surface,
             ) {
                 Text(
@@ -1345,7 +1345,7 @@ private fun PreviewAddStaffDialog() {
     PreviewTheme(darkTheme = false, background = true) {
         Surface(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedRectangle(24.dp),
             color = HachimiTheme.colorScheme.surface,
         ) {
             Column(

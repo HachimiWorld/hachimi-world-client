@@ -1,7 +1,7 @@
 package world.hachimi.app.ui.design.components
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,9 +20,9 @@ fun TagBadge(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.clip(CircleShape).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
+        modifier = modifier.clip(Capsule()).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
         color = Color.Transparent,
-        shape = CircleShape,
+        shape = Capsule(),
     ) {
         Text(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -40,10 +40,10 @@ fun TagBadge(
     content: @Composable () -> Unit
 ) {
     Surface(
-        modifier = modifier.clip(CircleShape).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
+        modifier = modifier.clip(Capsule()).hazeBlur(HazeInput.Sources(hazeState), style = frostedChipStyle()),
         color = Color.Transparent,
         contentColor = HachimiTheme.colorScheme.onSurface,
-        shape = CircleShape,
+        shape = Capsule(),
     ) {
         content()
     }

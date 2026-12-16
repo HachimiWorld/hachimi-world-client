@@ -1,5 +1,7 @@
 package world.hachimi.app.ui.search.components
 
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_avatar_cd
 import org.jetbrains.compose.resources.stringResource
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,14 +37,14 @@ fun SearchUserItem(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedRectangle(16.dp)
     ) {
         Column(
             Modifier.clickable(onClick = onClick).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(Modifier.size(120.dp), shape = CircleShape, color = LocalContentColor.current.copy(0.12f)) {
+            Surface(Modifier.size(120.dp), shape = Capsule(), color = LocalContentColor.current.copy(0.12f)) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalPlatformContext.current)
                         .httpHeaders(CoilHeaders)

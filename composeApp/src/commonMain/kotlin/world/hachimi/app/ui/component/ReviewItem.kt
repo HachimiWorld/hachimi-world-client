@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.component
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.review_status_approved
 import hachimiworld.composeapp.generated.resources.review_status_pending
@@ -11,7 +12,6 @@ import hachimiworld.composeapp.generated.resources.song_cover_cd
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
@@ -107,7 +107,7 @@ fun ReviewItem(
             )
             Spacer(Modifier.weight(1f))
             Surface(
-                shape = RoundedCornerShape(4.dp),
+                shape = RoundedRectangle(4.dp),
                 color = LocalContentColor.current.copy(0.08f)
             ) {
                 Text(
@@ -126,7 +126,7 @@ fun ReviewItem(
             // Cover image
             Surface(
                 Modifier.size(52.dp),
-                RoundedCornerShape(8.dp),
+                RoundedRectangle(8.dp),
                 LocalContentColor.current.copy(0.08f)
             ) {
                 AsyncImage(

@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
@@ -69,6 +67,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.nav_home_title
 import hachimiworld.composeapp.generated.resources.nav_me
@@ -188,7 +188,7 @@ fun CompactBottomBar(
                                         // it sits as well on the press pill as on the bar
                                         translationX = 3.dp.toPx()
                                         translationY = 2.dp.toPx()
-                                    }.size(7.dp).background(colors.primary, CircleShape)
+                                    }.size(7.dp).background(colors.primary, Capsule())
                                 )
                             }
                         }
@@ -363,7 +363,7 @@ private fun TabAvatar(url: String) {
         Modifier
             .fillMaxSize()
             .padding(1.dp)
-            .clip(CircleShape)
+            .clip(Capsule())
             .background(colors.onSurface.copy(0.12f))
     ) {
         AsyncImage(
@@ -384,7 +384,7 @@ private val LabelGap = 3.dp
 private val LabelLine = 14.dp
 private val PressWidth = 56.dp
 private val PressHeight = 32.dp
-private val PressShape = RoundedCornerShape(16.dp)
+private val PressShape = RoundedRectangle(16.dp)
 
 private val HaloWidth = 20.dp
 private val HaloHeight = 6.dp

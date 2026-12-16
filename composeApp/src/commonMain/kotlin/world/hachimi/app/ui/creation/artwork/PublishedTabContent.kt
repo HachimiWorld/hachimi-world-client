@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.creation.artwork
 
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.util.loadStateTransition
 import world.hachimi.app.ui.component.RefreshingIndicator
 import world.hachimi.app.ui.component.ErrorPage
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -153,7 +153,7 @@ private fun ArtworkItem(
             Row(
                 modifier = Modifier.padding(top = 4.dp),
             ) {
-                Surface(Modifier.size(42.dp), RoundedCornerShape(8.dp), LocalContentColor.current.copy(0.12f)) {
+                Surface(Modifier.size(42.dp), RoundedRectangle(8.dp), LocalContentColor.current.copy(0.12f)) {
                     AsyncImage(
                         modifier = Modifier.fillMaxSize(),
                         model = ImageRequest.Builder(LocalPlatformContext.current)

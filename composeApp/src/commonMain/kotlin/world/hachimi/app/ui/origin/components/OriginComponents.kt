@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowOutward
@@ -37,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.origin_badge_artist
 import hachimiworld.composeapp.generated.resources.origin_badge_work
@@ -124,11 +124,11 @@ fun OriginPlayAllPill(
             .height(34.dp)
             .shadow(
                 elevation = 10.dp,
-                shape = CircleShape,
+                shape = Capsule(),
                 ambientColor = Color.Black.copy(alpha = 0.16f),
                 spotColor = Color.Black.copy(alpha = 0.20f),
             )
-            .clip(CircleShape)
+            .clip(Capsule())
             .background(scheme.onSurface)
             .clickable(onClick = onClick)
             .padding(start = 11.dp, end = 15.dp),
@@ -169,7 +169,7 @@ private fun OriginFrostPill(
     Row(
         modifier = modifier
             .height(34.dp)
-            .clip(CircleShape)
+            .clip(Capsule())
             .background(scheme.onSurface.copy(alpha = 0.085f))
             .clickable(onClick = onClick)
             .padding(contentPadding),
@@ -570,7 +570,7 @@ fun OriginWorkCatalogCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedRectangle(16.dp),
     ) {
         Row(
             modifier = Modifier
@@ -622,7 +622,7 @@ fun OriginEmptyHint(
     val scheme = HachimiTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedRectangle(16.dp),
     ) {
         Row(
             modifier = Modifier
@@ -688,7 +688,7 @@ fun OriginDetailSkeleton(
                         horizontalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 26.dp),
                     ) {
                         val emblemSize = if (compact) 80.dp else 116.dp
-                        Box(Modifier.size(emblemSize).placeholder(true, CircleShape))
+                        Box(Modifier.size(emblemSize).placeholder(true, Capsule()))
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -696,7 +696,7 @@ fun OriginDetailSkeleton(
                             Box(Modifier.size(120.dp, 12.dp).placeholder(true))
                             Box(Modifier.fillMaxWidth(0.38f).height(28.dp).placeholder(true))
                             Box(Modifier.fillMaxWidth(0.28f).height(14.dp).placeholder(true))
-                            Box(Modifier.size(96.dp, 34.dp).placeholder(true, CircleShape))
+                            Box(Modifier.size(96.dp, 34.dp).placeholder(true, Capsule()))
                         }
                     }
                     OriginHairline()

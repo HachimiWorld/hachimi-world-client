@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -59,6 +57,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_close
 import hachimiworld.composeapp.generated.resources.image_save
@@ -197,7 +197,7 @@ fun ImageViewer(images: List<MomentImage>, initialIndex: Int, onDismiss: () -> U
                                 stringResource(it),
                                 modifier = Modifier
                                     .padding(bottom = 12.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedRectangle(16.dp))
                                     .background(Color.White.copy(alpha = 0.16f))
                                     .padding(horizontal = 14.dp, vertical = 6.dp),
                                 color = Color.White,
@@ -359,7 +359,7 @@ private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, mo
     Box(
         modifier
             .size(40.dp)
-            .clip(CircleShape)
+            .clip(Capsule())
             .background(Color.White.copy(alpha = 0.16f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,

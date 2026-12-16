@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.LocalTextStyle
@@ -29,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.publish_badge_optional
 import org.jetbrains.compose.resources.stringResource
@@ -157,7 +157,7 @@ fun SectionCard(
 ) {
     val isWide = LocalWindowSize.current.width >= WindowSize.COMPACT
     val innerPadding = if (isWide) 20.dp else 16.dp
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedRectangle(16.dp)
 
     Column(
         modifier = modifier.fillMaxWidth(),

@@ -3,7 +3,7 @@ package world.hachimi.app.ui.component
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.play_all
 import org.jetbrains.compose.resources.stringResource
@@ -158,7 +158,7 @@ private fun PlayMark() {
     Box(
         Modifier
             .size(22.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedRectangle(6.dp))
             .background(colors.primary),
         contentAlignment = Alignment.Center,
     ) {
@@ -175,7 +175,7 @@ private const val MaxCovers = 3
 private val CoverSize = 46.dp
 private val CoverStep = 17.dp
 private val SpreadShift = 5.dp
-private val CoverShape = RoundedCornerShape(9.dp)
+private val CoverShape = RoundedRectangle(9.dp)
 
 /** Degrees for the top cover, the one under it, and the one at the back. */
 private val Tilts = floatArrayOf(6f, -3f, -11f)

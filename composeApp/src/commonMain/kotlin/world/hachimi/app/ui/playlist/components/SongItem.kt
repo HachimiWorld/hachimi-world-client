@@ -3,7 +3,6 @@ package world.hachimi.app.ui.playlist.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicOff
@@ -20,6 +19,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_more
 import hachimiworld.composeapp.generated.resources.playlist_remove_item
@@ -51,7 +51,7 @@ fun SongItem(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedRectangle(16.dp)
     ) {
         Row(
             modifier = Modifier.combinedClickable(
@@ -61,7 +61,7 @@ fun SongItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(LocalContentColor.current.copy(0.12f))) {
+            Box(Modifier.size(48.dp).clip(RoundedRectangle(8.dp)).background(LocalContentColor.current.copy(0.12f))) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalPlatformContext.current)
                         .httpHeaders(CoilHeaders)
@@ -115,14 +115,14 @@ fun UnavailableSongItem(
     onRemoveClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier = modifier, shape = RoundedRectangle(16.dp)) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(
-                Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(LocalContentColor.current.copy(0.06f)),
+                Modifier.size(48.dp).clip(RoundedRectangle(8.dp)).background(LocalContentColor.current.copy(0.06f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Default.MusicOff, contentDescription = null, tint = LocalContentColor.current.copy(0.4f))

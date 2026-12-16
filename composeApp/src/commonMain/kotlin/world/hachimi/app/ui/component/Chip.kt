@@ -3,7 +3,7 @@ package world.hachimi.app.ui.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.Capsule
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +28,8 @@ private val chipTextStyle = TextStyle(
     lineHeight = 16.sp
 )
 
+private val ChipShape = Capsule()
+
 @Composable
 fun Chip(
     onClick: () -> Unit,
@@ -39,9 +41,9 @@ fun Chip(
         Row(
             modifier = modifier
                 .height(24.dp).defaultMinSize(minWidth = 24.dp)
-                .background(HachimiTheme.colorScheme.onSurface, RoundedCornerShape(50))
-                .dropShadow(RoundedCornerShape(50), Shadow(radius = 16.dp, offset = DpOffset(x = 0.dp, y = 2.dp), color = Color(0f, 0f, 0f, 0.15f)))
-                .clip(RoundedCornerShape(50))
+                .background(HachimiTheme.colorScheme.onSurface, ChipShape)
+                .dropShadow(ChipShape, Shadow(radius = 16.dp, offset = DpOffset(x = 0.dp, y = 2.dp), color = Color(0f, 0f, 0f, 0.15f)))
+                .clip(ChipShape)
                 .clickable(onClick = onClick)
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -61,7 +63,7 @@ fun AmbientChip(
         Row(
             modifier = modifier
                 .height(24.dp).defaultMinSize(minWidth = 24.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(ChipShape)
                 .clickable(onClick = onClick)
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -84,7 +86,7 @@ fun HintChip(
             Row(
                 modifier = modifier
                     .height(24.dp).defaultMinSize(minWidth = 24.dp)
-                    .background(HachimiTheme.colorScheme.onSurfaceReverse.copy(0.15f), RoundedCornerShape(50))
+                    .background(HachimiTheme.colorScheme.onSurfaceReverse.copy(0.15f), ChipShape)
                     .padding(contentPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content

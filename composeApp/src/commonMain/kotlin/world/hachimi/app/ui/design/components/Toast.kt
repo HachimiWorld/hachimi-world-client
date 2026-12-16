@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.RoundedRectangle
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -63,7 +63,7 @@ fun Toast(
     modifier: Modifier = Modifier,
 ) {
     val colors = HachimiTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedRectangle(20.dp)
     Row(
         modifier
             .padding(horizontal = 24.dp, vertical = 8.dp)
@@ -87,7 +87,7 @@ fun Toast(
         actionLabel?.let { label ->
             Text(
                 label,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onAction),
+                modifier = Modifier.clip(RoundedRectangle(4.dp)).clickable(onClick = onAction),
                 color = colors.primary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,

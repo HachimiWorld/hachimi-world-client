@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.LocalPlatformContext
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_close
 import hachimiworld.composeapp.generated.resources.share_brand
@@ -112,7 +112,7 @@ internal fun SharePoster(
         )
         Column(Modifier.fillMaxSize().padding(20.dp)) {
             Spacer(Modifier.weight(1f))
-            RemoteImage(coverUrl, Modifier.size(112.dp).clip(RoundedCornerShape(14.dp)))
+            RemoteImage(coverUrl, Modifier.size(112.dp).clip(RoundedRectangle(14.dp)))
             Text(
                 title,
                 Modifier.padding(top = 14.dp),
@@ -134,7 +134,7 @@ internal fun SharePoster(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedRectangle(10.dp))
                         .background(Color.White)
                         .padding(6.dp)
                 ) {

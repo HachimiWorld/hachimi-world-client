@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.component.SongRowSkeleton
 import world.hachimi.app.ui.design.components.placeholder
 import world.hachimi.app.ui.util.AdaptiveScreenMargin
@@ -55,7 +55,7 @@ fun PlaylistDetailSkeleton(modifier: Modifier = Modifier) {
 @Composable
 private fun CompactHeaderSkeleton() {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).placeholder(true, RoundedCornerShape(24.dp)))
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).placeholder(true, RoundedRectangle(24.dp)))
         HeaderLines(Modifier.padding(top = 16.dp))
     }
 }
@@ -63,7 +63,7 @@ private fun CompactHeaderSkeleton() {
 @Composable
 private fun WideHeaderSkeleton() {
     Row(Modifier.fillMaxWidth().height(200.dp).padding(bottom = 8.dp)) {
-        Box(Modifier.size(200.dp).placeholder(true, RoundedCornerShape(24.dp)))
+        Box(Modifier.size(200.dp).placeholder(true, RoundedRectangle(24.dp)))
         HeaderLines(Modifier.weight(1f).padding(start = 24.dp))
     }
 }
@@ -75,7 +75,7 @@ private fun HeaderLines(modifier: Modifier) {
         Box(Modifier.width(180.dp).height(16.dp).placeholder(true))
         Box(Modifier.padding(top = 14.dp).width(220.dp).height(10.dp).placeholder(true))
         Box(Modifier.padding(top = 14.dp).fillMaxWidth(0.8f).height(10.dp).placeholder(true))
-        Box(Modifier.padding(top = 20.dp).size(104.dp, 36.dp).placeholder(true, CircleShape))
+        Box(Modifier.padding(top = 20.dp).size(104.dp, 36.dp).placeholder(true, Capsule()))
     }
 }
 

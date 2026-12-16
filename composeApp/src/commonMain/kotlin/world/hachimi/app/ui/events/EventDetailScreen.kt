@@ -2,7 +2,8 @@ package world.hachimi.app.ui.events
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.design.components.placeholder
 import world.hachimi.app.ui.util.loadStateTransition
 import world.hachimi.app.ui.component.ErrorPage
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -143,11 +143,11 @@ private fun PostArticleSkeleton() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(24.dp).placeholder(true, CircleShape))
+            Box(Modifier.size(24.dp).placeholder(true, Capsule()))
             Box(Modifier.padding(start = 8.dp).width(64.dp).height(10.dp).placeholder(true))
             Box(Modifier.padding(start = 12.dp).width(40.dp).height(10.dp).placeholder(true))
         }
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).placeholder(true, RoundedCornerShape(16.dp)))
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).placeholder(true, RoundedRectangle(16.dp)))
         repeat(2) { paragraph ->
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 repeat(3) { Box(Modifier.fillMaxWidth().height(12.dp).placeholder(true)) }
@@ -208,7 +208,7 @@ private fun PostArticle(
                 Surface(
                     Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                     color = LocalContentColor.current.copy(0.12f),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedRectangle(16.dp)
                 ) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)

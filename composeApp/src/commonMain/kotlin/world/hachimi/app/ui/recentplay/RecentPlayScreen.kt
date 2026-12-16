@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.recentplay
 
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.design.HachimiTheme
 import androidx.compose.ui.text.style.TextAlign
 import hachimiworld.composeapp.generated.resources.recent_play_empty
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -129,7 +129,7 @@ private fun RecentPlayItem(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedRectangle(16.dp)
     ) {
         Row(
             modifier = Modifier.clickable(onClick = onPlayClick).padding(8.dp),
@@ -137,7 +137,7 @@ private fun RecentPlayItem(
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.onSurface.copy(0.12f),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedRectangle(8.dp)
             ) {
                 AsyncImage(
                     modifier = Modifier.size(48.dp),

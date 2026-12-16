@@ -10,13 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.Surface
 
@@ -29,7 +29,7 @@ fun LoadingSkeleton() {
         repeat(6) {
             Surface(
                 modifier = Modifier.fillMaxWidth().height(72.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedRectangle(12.dp),
                 color = HachimiTheme.colorScheme.surface
             ) {
                 Row(
@@ -38,7 +38,7 @@ fun LoadingSkeleton() {
                 ) {
                     Box(
                         Modifier.size(48.dp)
-                            .clip(CircleShape)
+                            .clip(Capsule())
                             .background(HachimiTheme.colorScheme.onSurface.copy(0.06f))
                     )
                     Column(
@@ -47,17 +47,17 @@ fun LoadingSkeleton() {
                     ) {
                         Box(
                             Modifier.fillMaxWidth(0.45f).height(13.dp)
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(RoundedRectangle(5.dp))
                                 .background(HachimiTheme.colorScheme.onSurface.copy(0.06f))
                         )
                         Box(
                             Modifier.fillMaxWidth(0.68f).height(13.dp)
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(RoundedRectangle(5.dp))
                                 .background(HachimiTheme.colorScheme.onSurface.copy(0.06f))
                         )
                         Box(
                             Modifier.fillMaxWidth(0.28f).height(13.dp)
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(RoundedRectangle(5.dp))
                                 .background(HachimiTheme.colorScheme.onSurface.copy(0.06f))
                         )
                     }

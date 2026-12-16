@@ -1,7 +1,7 @@
 package world.hachimi.app.ui.moment
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import world.hachimi.app.ui.design.components.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -44,6 +42,8 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_close
 import hachimiworld.composeapp.generated.resources.moment_add_image_cd
@@ -288,7 +288,7 @@ private fun DraftImageTile(image: DraftImage, onRemove: () -> Unit, onRetry: () 
                 .align(Alignment.TopEnd)
                 .padding(4.dp)
                 .size(22.dp)
-                .clip(CircleShape)
+                .clip(Capsule())
                 .background(Color.Black.copy(alpha = 0.55f))
                 .clickable(onClick = onRemove),
             contentAlignment = Alignment.Center,
@@ -319,4 +319,4 @@ private fun SharedPreview(vm: MomentDraft) {
 }
 
 private val TileSize = 96.dp
-private val TileShape = RoundedCornerShape(10.dp)
+private val TileShape = RoundedRectangle(10.dp)

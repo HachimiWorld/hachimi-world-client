@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.GraphicEq
@@ -47,6 +46,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_explicit_cd
 import hachimiworld.composeapp.generated.resources.common_play_count_cd
@@ -265,8 +265,8 @@ private fun highlight(text: String, ranges: List<IntRange>, style: SpanStyle): A
 }
 
 private val CoverSize = 56.dp
-private val CoverShape = RoundedCornerShape(8.dp)
-private val RowShape = RoundedCornerShape(12.dp)
+private val CoverShape = RoundedRectangle(8.dp)
+private val RowShape = RoundedRectangle(12.dp)
 private const val MetaSeparator = " · "
 private val SkeletonTitleWidths = listOf(0.55f, 0.4f, 0.62f, 0.48f)
 

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -34,6 +33,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.client_promo_banner
 import hachimiworld.composeapp.generated.resources.client_promo_desc
@@ -132,7 +133,7 @@ private fun ExpandedClientPromoCardContent(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedRectangle(16.dp),
         color = HachimiTheme.colorScheme.primaryContainer,
     ) {
         Column(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 12.dp)) {
@@ -224,7 +225,7 @@ private fun CompactClientPromoBannerContent(
         AccentButton(
             onClick = onDownload,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp),
-            shape = RoundedCornerShape(50),
+            shape = Capsule(),
         ) {
             Text(stringResource(Res.string.client_promo_download))
         }

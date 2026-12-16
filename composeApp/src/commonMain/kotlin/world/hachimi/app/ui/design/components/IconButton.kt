@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.shapes.Capsule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -28,7 +28,7 @@ fun HachimiIconButton(
                 minWidth = if (touchMode) 40.dp else 28.dp,
                 minHeight = if (touchMode) 40.dp else 28.dp
             )
-            .clip(CircleShape)
+            .clip(Capsule())
             .clickable(onClick = onClick, enabled = enabled),
         contentAlignment = Alignment.Center
     ) {
@@ -58,7 +58,7 @@ fun HachimiIconToggleButton(
                 minWidth = if (touchMode) 40.dp else 28.dp,
                 minHeight = if (touchMode) 40.dp else 28.dp
             )
-            .clip(CircleShape)
+            .clip(Capsule())
             .toggleable(checked, onValueChange = onCheckedChange),
         contentAlignment = Alignment.Center
     ) {

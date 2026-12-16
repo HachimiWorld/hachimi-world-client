@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.playlist
 
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.model.MomentShare
 import world.hachimi.app.model.MomentComposer
 import world.hachimi.app.ui.component.RefreshingIndicator
@@ -13,7 +14,6 @@ import hachimiworld.composeapp.generated.resources.playlist_private_badge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -371,4 +371,4 @@ private fun DeleteConfirmDialog(vm: PlaylistDetailViewModel) {
     )
 }
 
-private val RowShape = RoundedCornerShape(16.dp)
+private val RowShape = RoundedRectangle(16.dp)

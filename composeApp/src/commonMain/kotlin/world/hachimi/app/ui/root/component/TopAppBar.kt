@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.root.component
 
+import com.kyant.shapes.Capsule
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_login
 import hachimiworld.composeapp.generated.resources.auth_register
@@ -45,7 +46,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
@@ -156,7 +156,7 @@ private fun NameAvatar(
     onClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.clip(CircleShape)
+        modifier = Modifier.clip(Capsule())
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.End
@@ -171,7 +171,7 @@ private fun NameAvatar(
             modifier = Modifier
                 .padding(start = 8.dp)
                 .size(40.dp)
-                .clip(CircleShape)
+                .clip(Capsule())
                 .background(LocalContentColor.current.copy(0.12f))
         ) {
             AsyncImage(

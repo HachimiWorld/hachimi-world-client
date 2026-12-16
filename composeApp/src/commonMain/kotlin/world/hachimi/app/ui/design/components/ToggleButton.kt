@@ -2,7 +2,7 @@ package world.hachimi.app.ui.design.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.shapes.Capsule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -15,7 +15,7 @@ fun ToggleButton(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(50),
+    shape: Shape = Capsule(),
     activeColor: Color = HachimiTheme.colorScheme.onSurface,
     activeContentColor: Color = HachimiTheme.colorScheme.onSurfaceReverse,
     inactiveColor: Color = Color.Transparent,

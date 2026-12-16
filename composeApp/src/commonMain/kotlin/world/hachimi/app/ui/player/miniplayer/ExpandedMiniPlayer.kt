@@ -1,5 +1,6 @@
 package world.hachimi.app.ui.player.miniplayer
 
+import com.kyant.shapes.RoundedRectangle
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.player_add_to_playlist_title
 import hachimiworld.composeapp.generated.resources.player_cover_cd
@@ -35,7 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -333,7 +333,7 @@ private fun Cover(
                     zIndexInOverlay = 2f
                 )
                 .size(88.dp)
-                .clip(RoundedCornerShape(cornerRadius))
+                .clip(RoundedRectangle(cornerRadius))
                 .background(LocalContentColor.current.copy(0.12f))
                 .clickable(interactionSource = interactionSource) { onClick() }
         ) {

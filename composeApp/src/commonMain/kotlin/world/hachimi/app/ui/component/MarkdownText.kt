@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +34,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.shapes.RoundedRectangle
 import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.LocalContentColor
@@ -102,7 +102,7 @@ fun MarkdownText(
                         Surface(
                             Modifier.fillMaxWidthIn(maxWidth = 512.dp).aspectRatio(16f / 9f).padding(top = 4.dp),
                             color = LocalContentColor.current.copy(0.12f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedRectangle(16.dp)
                         ) {
                             AsyncImage(
                                 model = ImageRequest.Builder(ctx)
