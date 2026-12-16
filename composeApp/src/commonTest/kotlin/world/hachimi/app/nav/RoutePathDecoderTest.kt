@@ -23,6 +23,10 @@ class RoutePathDecoderTest {
             Route.Root.Home.Category("rock"),
             decodeFromBrowserPathString("/home/category?category=rock")
         )
+        assertEquals(
+            Route.Root.Home.Category("rock", tagId = 7L),
+            decodeFromBrowserPathString("/home/category?category=rock&tagId=7")
+        )
     }
 
     @Test

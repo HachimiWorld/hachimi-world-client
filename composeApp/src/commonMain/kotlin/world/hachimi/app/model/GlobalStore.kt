@@ -90,7 +90,12 @@ class GlobalStore(
         val artist: String,
         val duration: Duration,
         val coverUrl: String,
-        val explicit: Boolean?
+        val explicit: Boolean?,
+        /**
+         * Where this queue entry originated from, used for `/play_history/touch*` attribution.
+         * @since 261216
+         */
+        val playSource: PlaySource? = null,
     )
 
     fun initialize() = scope.launch {
@@ -296,7 +301,10 @@ class GlobalStore(
     }
 }
 
-fun GlobalStore.MusicQueueItem.Companion.fromPublicDetail(value: SongModule.PublicSongDetail): GlobalStore.MusicQueueItem {
+fun GlobalStore.MusicQueueItem.Companion.fromPublicDetail(
+    value: SongModule.PublicSongDetail,
+    playSource: PlaySource? = null,
+): GlobalStore.MusicQueueItem {
     return GlobalStore.MusicQueueItem(
         id = value.id,
         displayId = value.displayId,
@@ -304,11 +312,15 @@ fun GlobalStore.MusicQueueItem.Companion.fromPublicDetail(value: SongModule.Publ
         artist = value.uploaderName,
         duration = value.durationSeconds.seconds,
         coverUrl = value.coverUrl,
-        explicit = value.explicit
+        explicit = value.explicit,
+        playSource = playSource,
     )
 }
 
-fun GlobalStore.MusicQueueItem.Companion.fromSearchSongItem(value: SongModule.SearchSongItem): GlobalStore.MusicQueueItem {
+fun GlobalStore.MusicQueueItem.Companion.fromSearchSongItem(
+    value: SongModule.SearchSongItem,
+    playSource: PlaySource? = null,
+): GlobalStore.MusicQueueItem {
     return GlobalStore.MusicQueueItem(
         id = value.id,
         displayId = value.displayId,
@@ -316,6 +328,7 @@ fun GlobalStore.MusicQueueItem.Companion.fromSearchSongItem(value: SongModule.Se
         artist = value.uploaderName,
         duration = value.durationSeconds.seconds,
         coverUrl = value.coverArtUrl,
-        explicit = value.explicit
+        explicit = value.explicit,
+        playSource = playSource,
     )
 }

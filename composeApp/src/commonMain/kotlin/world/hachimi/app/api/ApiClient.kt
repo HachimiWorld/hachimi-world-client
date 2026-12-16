@@ -83,29 +83,31 @@ class ApiClient(
 ) {
     companion object {
         const val VERSION: Int = 261216
+
+        @OptIn(ExperimentalSerializationApi::class)
+        internal val defaultJson = Json {
+            // Ignoring unknown keys increases the forward compatibility
+            // Compatible schema changes:
+            // - Add: Added a new field in a new writer. (by `ignoreUnknownKeys`)
+            // Not compatible schema changes:
+            // - Delete: Read a missing field without default value.
+            // - Rename: Rename a field.
+            // - Change primitive data type
+            // - Change data type between primitive value, object, array
+
+            // Backward compatibility:
+            // - Add: When you read a field that is not present in the old data, should provide a default value.
+            //     Generally it is `null`. Set `explicitNulls` to false automatically get the backward compatibility by default for nullable field.
+            // - Delete: Do not read a field in the old data anymore. It's compatible by `ignoreUnknownKeys`
+            ignoreUnknownKeys = true
+            explicitNulls = false
+
+            prettyPrint = false
+            namingStrategy = JsonNamingStrategy.SnakeCase
+        }
     }
 
-    @OptIn(ExperimentalSerializationApi::class)
-    internal val json = Json {
-        // Ignoring unknown keys increases the forward compatibility
-        // Compatible schema changes:
-        // - Add: Added a new field in a new writer. (by `ignoreUnknownKeys`)
-        // Not compatible schema changes:
-        // - Delete: Read a missing field without default value.
-        // - Rename: Rename a field.
-        // - Change primitive data type
-        // - Change data type between primitive value, object, array
-
-        // Backward compatibility:
-        // - Add: When you read a field that is not present in the old data, should provide a default value.
-        //     Generally it is `null`. Set `explicitNulls` to false automatically get the backward compatibility by default for nullable field.
-        // - Delete: Do not read a field in the old data anymore. It's compatible by `ignoreUnknownKeys`
-        ignoreUnknownKeys = true
-        explicitNulls = false
-
-        prettyPrint = false
-        namingStrategy = JsonNamingStrategy.SnakeCase
-    }
+    internal val json = defaultJson
 
     internal val httpClient = HttpClient {
         install(ContentEncoding) {

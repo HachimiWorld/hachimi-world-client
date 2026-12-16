@@ -34,6 +34,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.InitializeStatus
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.RecentPublishViewModel
 import world.hachimi.app.model.fromPublicDetail
 import world.hachimi.app.nav.LocalNavigator
@@ -167,7 +168,7 @@ private fun Content(vm: RecentPublishViewModel, global: GlobalStore) {
                             explicit = item.explicit,
                             onClick = {
                                 global.player.insertToQueue(
-                                    GlobalStore.MusicQueueItem.fromPublicDetail(item),
+                                    GlobalStore.MusicQueueItem.fromPublicDetail(item, PlaySource.HomeRecent),
                                     true,
                                     false
                                 )

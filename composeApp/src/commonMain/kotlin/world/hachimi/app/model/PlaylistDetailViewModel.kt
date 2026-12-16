@@ -134,6 +134,7 @@ class PlaylistDetailViewModel(
 
     fun playAll() {
         viewModelScope.launch {
+            val source = playlistId?.let(PlaySource::playlist)
             val items = songs.map {
                 GlobalStore.MusicQueueItem(
                     id = it.songId,
@@ -142,7 +143,8 @@ class PlaylistDetailViewModel(
                     artist = it.uploaderName,
                     duration = it.durationSeconds.seconds,
                     coverUrl = it.coverUrl,
-                    explicit = null // TODO: Get explicit from server
+                    explicit = null, // TODO: Get explicit from server
+                    playSource = source,
                 )
             }
             global.player.playAll(items)

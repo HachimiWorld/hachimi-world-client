@@ -76,6 +76,7 @@ import world.hachimi.app.api.module.MomentModule.MomentUser
 import world.hachimi.app.api.module.ReportModule
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.MomentStore
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.ReportStore
 import world.hachimi.app.model.fromPublicDetail
 import world.hachimi.app.nav.LocalNavigator
@@ -103,7 +104,7 @@ class MomentActions(
     val onReport: (MomentItem) -> Unit,
     val onUserClick: (Long) -> Unit,
     val onImageClick: (MomentItem, index: Int) -> Unit,
-    val onAttachmentClick: (MomentAttachment) -> Unit,
+    val onAttachmentClick: (MomentItem, MomentAttachment) -> Unit,
     val isMine: (MomentItem) -> Boolean,
 ) {
     /** The same, but opening a moment does [onOpen] instead, such as on the moment's own page. @since 261113 */
@@ -157,10 +158,13 @@ fun rememberMomentActions(
             onReport = { reports.open(ReportModule.TARGET_MOMENT, it.id) },
             onUserClick = { navigator.push(Route.Root.PublicUserSpace(it)) },
             onImageClick = { item, index -> viewing = item.images to index },
-            onAttachmentClick = { attachment ->
+            onAttachmentClick = { moment, attachment ->
                 when (attachment) {
                     is MomentAttachment.Song -> global.player.insertToQueue(
-                        item = GlobalStore.MusicQueueItem.fromPublicDetail(attachment.song),
+                        item = GlobalStore.MusicQueueItem.fromPublicDetail(
+                            attachment.song,
+                            PlaySource.moment(moment.id),
+                        ),
                         instantPlay = true,
                         append = false,
                     )
@@ -307,7 +311,7 @@ private fun ColumnScope.Media(item: MomentItem, actions: MomentActions, first: M
     item.attachments.forEachIndexed { index, attachment ->
         AttachmentCard(
             attachment,
-            onClick = { actions.onAttachmentClick(attachment) },
+            onClick = { actions.onAttachmentClick(item, attachment) },
             modifier = if (index == 0 && item.images.isEmpty()) first else Modifier,
         )
     }
@@ -559,7 +563,7 @@ private const val FOLDED_LINES = 6
 
 internal val previewActions = MomentActions(
     onOpen = { _, _ -> }, onLike = {}, onDelete = {}, onReport = {}, onUserClick = {},
-    onImageClick = { _, _ -> }, onAttachmentClick = {}, isMine = { false },
+    onImageClick = { _, _ -> }, onAttachmentClick = { _, _ -> }, isMine = { false },
 )
 
 internal fun previewMoment(images: Int = 3, content: String = "今天写了一首新歌，大家听听看！\n第二行文字。") = MomentItem(

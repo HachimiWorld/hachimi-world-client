@@ -69,6 +69,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.InitializeStatus
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.PlaylistDetailViewModel
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.nav.Route
@@ -213,7 +214,8 @@ fun PlaylistDetailScreen(
                                                 artist = song.uploaderName,
                                                 duration = song.durationSeconds.seconds,
                                                 coverUrl = song.coverUrl,
-                                                explicit = null // TODO(playlist): Get explicit info
+                                                explicit = null, // TODO(playlist): Get explicit info
+                                                playSource = PlaySource.playlist(playlistId),
                                             ), true, false
                                         )
                                     },

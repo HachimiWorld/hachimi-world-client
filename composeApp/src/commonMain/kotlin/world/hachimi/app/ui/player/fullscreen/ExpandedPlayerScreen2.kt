@@ -83,6 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import world.hachimi.app.api.module.ReportModule
 import world.hachimi.app.model.GlobalStore
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.ReportStore
 import world.hachimi.app.model.PlayerUIState
 import world.hachimi.app.model.PlayerViewModel
@@ -682,7 +683,7 @@ private fun QueueTab(
         MusicQueue(
             queue = global.player.musicQueue,
             playingSongId = if (global.player.playerState.fetchingMetadata) global.player.playerState.fetchingSongId else global.player.playerState.songInfo?.id,
-            onPlayClick = { global.player.playSongInQueue(it) },
+            onPlayClick = { global.player.playSongInQueue(it, sourceOverride = PlaySource.Queue) },
             onRemoveClick = { global.player.removeFromQueue(it) },
             contentPadding = contentPadding
         )

@@ -113,7 +113,7 @@ class RecentPlayViewModel(
 
     fun play(item: PlayHistoryModule.PlayHistoryItem) {
         global.player.insertToQueue(
-            GlobalStore.MusicQueueItem.fromPublicDetail(item.songInfo),
+            GlobalStore.MusicQueueItem.fromPublicDetail(item.songInfo, PlaySource.RecentPlay),
             true,
             false
         )

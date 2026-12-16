@@ -19,6 +19,7 @@ import org.koin.plugin.module.dsl.module
 import world.hachimi.app.font.WithFont
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.model.GlobalStore
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.nav.Navigator
 import world.hachimi.app.nav.Route
 import world.hachimi.app.nav.decodeFromBrowserPathString
@@ -76,7 +77,12 @@ fun main() {
             }
 
             playIntent?.let { jmid ->
-                global.player.insertToQueueWithFetch(jmid, true, false)
+                global.player.insertToQueueWithFetch(
+                    songDisplayId = jmid,
+                    instantPlay = true,
+                    append = false,
+                    playSource = PlaySource.Share,
+                )
                 global.expandPlayer()
             }
         }

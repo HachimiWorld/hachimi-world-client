@@ -33,10 +33,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.io.Buffer
 import kotlinx.io.InternalIoApi
 import kotlinx.io.readByteArray
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.err
+import world.hachimi.app.api.module.PlayHistoryModule.PlayTrigger
 import world.hachimi.app.api.module.SongModule
 import world.hachimi.app.api.module.UserModule
 import world.hachimi.app.api.ok
@@ -198,12 +200,19 @@ class PlayerService(
     /**
      * This is only for play current song. Not interested in the music queue.
      */
-    private suspend fun play(item: MusicQueueItem, instantPlay: Boolean, sign: Int) = coroutineScope {
+    private suspend fun play(
+        item: MusicQueueItem,
+        instantPlay: Boolean,
+        sign: Int,
+        trigger: PlayTrigger,
+        sourceOverride: PlaySource?,
+    ) = coroutineScope {
         engine.stop()
         playerMutex.withLock {
             playerJobSign = sign
         }
 
+        val effectiveSource = sourceOverride ?: item.playSource
         playerState.downloadProgress = 0f
         playerState.updatePreviewMetadata(
             PlayerUIState.PreviewMetadata(
@@ -218,7 +227,7 @@ class PlayerService(
         )
         playerState.fetchingMetadata = true
 
-        val item = getSongItemCacheable(
+        val songItem = getSongItemCacheable(
             songId = item.id,
             jmid = item.displayId,
             onMetadata = { songInfo ->
@@ -248,30 +257,38 @@ class PlayerService(
         )
 
         if (playerJobSign == sign) {
-            engine.prepare(item, autoPlay = instantPlay)
-        }
+            engine.prepare(songItem, autoPlay = instantPlay)
 
-        // Touch in the global scope. Only a real play should enter the play history; a paused
-        // restore (app startup, leaving the publish preview) is not a listen.
-        if (instantPlay) {
-            scope.launch {
-                try {
-                    val songId = item.id.toLong()
-                    // Touch playing
-                    if (global.isLoggedIn) {
-                        api.playHistoryModule.touch(songId)
-                    } else {
-                        api.playHistoryModule.touchAnonymous(songId)
+            // Touch in the global scope. Only a real play should enter the play history; a paused
+            // restore (app startup, leaving the publish preview) is not a listen.
+            if (instantPlay) {
+                val touchReq = effectiveSource.toTouchReq(
+                    songId = songItem.id.toLong(),
+                    trigger = trigger,
+                )
+                scope.launch {
+                    try {
+                        if (global.isLoggedIn) {
+                            api.playHistoryModule.touch(touchReq)
+                        } else {
+                            api.playHistoryModule.touchAnonymous(touchReq)
+                        }
+                    } catch (e: Throwable) {
+                        if (e is CancellationException) throw e
+                        Logger.e(TAG, "Failed to touch song", e)
                     }
-                } catch (e: Throwable) {
-                    if (e is CancellationException) throw e
-                    Logger.e(TAG, "Failed to touch song", e)
                 }
             }
         }
     }
 
-    private suspend fun playWithRetry(maxAttempts: Int = 5, item: MusicQueueItem, instantPlay: Boolean) {
+    private suspend fun playWithRetry(
+        maxAttempts: Int = 5,
+        item: MusicQueueItem,
+        instantPlay: Boolean,
+        trigger: PlayTrigger,
+        sourceOverride: PlaySource?,
+    ) {
         var attempt = 0
         var delay = 1000L // Start with 1 second delay
         var lastError: Throwable? = null
@@ -280,7 +297,7 @@ class PlayerService(
         try {
             while (attempt < maxAttempts) {
                 try {
-                    play(item, instantPlay, sign)
+                    play(item, instantPlay, sign, trigger, sourceOverride)
                     return
                 } catch (_: CancellationException) {
                     // It's canceled, do not retry anymore
@@ -334,7 +351,7 @@ class PlayerService(
             engine.stop()
             playerState.clear()
         } else {
-            playSongInQueue(next.id)
+            playSongInQueue(next.id, trigger = PlayTrigger.AUTO)
         }
     }
 
@@ -363,7 +380,12 @@ class PlayerService(
         }
     }
 
-    fun playSongInQueue(id: Long, instantPlay: Boolean = true) = scope.launch {
+    fun playSongInQueue(
+        id: Long,
+        instantPlay: Boolean = true,
+        trigger: PlayTrigger = PlayTrigger.MANUAL,
+        sourceOverride: PlaySource? = null,
+    ) = scope.launch {
         previewMutex.withLock {
             clearPreviewState()
         }
@@ -383,14 +405,14 @@ class PlayerService(
         if (song != null) {
             playPrepareJob = scope.launch {
                 Logger.d(TAG, "playSongInQueue: Playing song $song")
-                playWithRetry(5, song, instantPlay)
+                playWithRetry(5, song, instantPlay, trigger, sourceOverride)
                 savePlayerState()
             }
         }
     }
 
     // TODO[refactor](player): Should queue be a builtin feature in player? To make GlobalStore more clear
-    fun queuePrevious() = scope.launch {
+    fun queuePrevious(trigger: PlayTrigger = PlayTrigger.MANUAL) = scope.launch {
         val targetSong = queueMutex.withLock {
             if (musicQueue.isNotEmpty()) {
                 val currentSongId =
@@ -410,11 +432,11 @@ class PlayerService(
             return@withLock null
         }
         targetSong?.let {
-            playSongInQueue(it.id)
+            playSongInQueue(it.id, trigger = trigger)
         }
     }
 
-    fun queueNext() = scope.launch {
+    fun queueNext(trigger: PlayTrigger = PlayTrigger.MANUAL) = scope.launch {
         val targetSong = queueMutex.withLock {
             if (musicQueue.isNotEmpty()) {
                 // Get current song index (including the fetching/buffering)
@@ -436,7 +458,7 @@ class PlayerService(
         }
 
         targetSong?.let {
-            playSongInQueue(it.id)
+            playSongInQueue(it.id, trigger = trigger)
         }
     }
 
@@ -445,7 +467,8 @@ class PlayerService(
     fun insertToQueueWithFetch(
         songDisplayId: String,
         instantPlay: Boolean,
-        append: Boolean
+        append: Boolean,
+        playSource: PlaySource? = null,
     ) {
         if (fetchMetadataJob?.isActive == true) {
             fetchMetadataJob?.cancel()
@@ -465,7 +488,7 @@ class PlayerService(
                     return@launch
                 }
 
-                val item = MusicQueueItem.fromPublicDetail(data)
+                val item = MusicQueueItem.fromPublicDetail(data, playSource)
                 insertToQueue(item, instantPlay, append).join()
             } catch (e: CancellationException) {
                 // Do nothing, it's just cancelled
@@ -500,8 +523,16 @@ class PlayerService(
             val indexInQueue = musicQueue.indexOfFirst { it.id == item.id }
 
             if (indexInQueue != -1) {
-                // If the music was already in the queue, just play it
-                // Or we can reorder it after
+                // If the song is already in the queue, refresh its playSource so re-triggering from
+                // a new entry point attributes this playback to the new entry rather than the old one.
+                if (musicQueue[indexInQueue].playSource != item.playSource) {
+                    musicQueue = musicQueue.toMutableList().apply {
+                        this[indexInQueue] = this[indexInQueue].copy(playSource = item.playSource)
+                    }
+                    shuffledQueue = shuffledQueue.map {
+                        if (it.id == item.id) it.copy(playSource = item.playSource) else it
+                    }
+                }
             } else {
                 // Add to queue
                 val currentPlayingIndex = musicQueue.indexOfFirst { it.id == playerState.songInfo?.id }
@@ -526,13 +557,13 @@ class PlayerService(
 
         if (instantPlay) {
             playerState.hasSong = true
-            playSongInQueue(item.id)
+            playSongInQueue(item.id, trigger = PlayTrigger.MANUAL)
         }
     }
 
     fun playAll(items: List<MusicQueueItem>, filterExplicit: Boolean = global.settings.kidsMode) = scope.launch {
         replaceQueue(if (filterExplicit) items.filter { it.explicit != true } else items)
-        next()
+        next(trigger = PlayTrigger.MANUAL)
     }
 
     suspend fun replaceQueue(items: List<MusicQueueItem>) {
@@ -554,7 +585,7 @@ class PlayerService(
 
             if (currentPlayingIndex == targetIndex) {
                 if (musicQueue.size > 1) {
-                    queueNext()
+                    queueNext(trigger = PlayTrigger.AUTO)
                 } else {
                     engine.stop()
                     playerState.clear()
@@ -577,7 +608,7 @@ class PlayerService(
                 id
             }
             if (resumeSongId != null) {
-                playSongInQueue(resumeSongId, instantPlay = true)
+                playSongInQueue(resumeSongId, instantPlay = true, trigger = PlayTrigger.AUTO)
             } else {
                 engine.stop()
             }
@@ -669,7 +700,7 @@ class PlayerService(
             if (restoreQueueSong) savedId?.let { it to wasPlaying } else null
         }
         songToRestore?.let { (songId, wasPlaying) ->
-            playSongInQueue(songId, instantPlay = wasPlaying)
+            playSongInQueue(songId, instantPlay = wasPlaying, trigger = PlayTrigger.AUTO)
         }
     }
 
@@ -938,9 +969,10 @@ class PlayerService(
         }
     }
 
-    fun previous() = scope.launch {
+    fun previous(trigger: PlayTrigger = PlayTrigger.MANUAL) = scope.launch {
         if (shuffleMode) {
             queueMutex.withLock {
+                if (shuffledQueue.isEmpty()) return@withLock
                 val index = if (shuffleIndex <= 0) {
                     shuffledQueue.lastIndex
                 } else {
@@ -948,7 +980,7 @@ class PlayerService(
                 }
                 val song = shuffledQueue[index]
                 shuffleIndex = index
-                playSongInQueue(song.id)
+                playSongInQueue(song.id, trigger = trigger)
             }
             /*// Play the previously played song, (not a song in music queue)
             val index = if (historyCursor > 0) {
@@ -962,14 +994,15 @@ class PlayerService(
             playSongInQueue(previousSong.songId)*/
         } else {
             // Play previous song in the queue
-            queuePrevious()
+            queuePrevious(trigger = trigger)
         }
     }
 
-    fun next() = scope.launch {
+    fun next(trigger: PlayTrigger = PlayTrigger.MANUAL) = scope.launch {
         Logger.i(TAG, "next clicked")
         if (shuffleMode) {
             queueMutex.withLock {
+                if (shuffledQueue.isEmpty()) return@withLock
                 val index = if (shuffleIndex >= shuffledQueue.lastIndex) {
                     0
                 } else {
@@ -977,7 +1010,7 @@ class PlayerService(
                 }
                 val song = shuffledQueue[index]
                 shuffleIndex = index
-                playSongInQueue(song.id)
+                playSongInQueue(song.id, trigger = trigger)
             }
 
             /*if (historyCursor >= playHistory.lastIndex) {
@@ -993,7 +1026,7 @@ class PlayerService(
                 historyCursor += 1
             }*/
         } else {
-            queueNext()
+            queueNext(trigger = trigger)
         }
     }
 
@@ -1006,10 +1039,10 @@ class PlayerService(
         if (repeatMode) {
             // Just play this song
             playerState.songInfo?.id?.let {
-                playSongInQueue(it).join()
+                playSongInQueue(it, trigger = PlayTrigger.AUTO).join()
             }
         } else {
-            next()
+            next(trigger = PlayTrigger.AUTO)
         }
     }
 
@@ -1053,7 +1086,7 @@ class PlayerService(
         }
 
         val result = try {
-            Json.decodeFromString<PlayerStatePersistence>(data)
+            PersistenceJson.decodeFromString<PlayerStatePersistence>(data)
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             Logger.w(TAG, "Failed to restore music queue", e)
@@ -1069,11 +1102,19 @@ class PlayerService(
     suspend fun savePlayerState() {
         val playingSongId = playerState.songInfo?.id
         val data = PlayerStatePersistence(playingSongId, musicQueue)
-        dataStore.set(PreferencesKeys.PLAYER_MUSIC_QUEUE, Json.encodeToString(data))
+        dataStore.set(PreferencesKeys.PLAYER_MUSIC_QUEUE, PersistenceJson.encodeToString(data))
     }
 
     suspend fun setReplayGainEnabled(enabled: Boolean) {
         engine.setReplayGainEnabled(enabled)
+    }
+
+    companion object {
+        @OptIn(ExperimentalSerializationApi::class)
+        internal val PersistenceJson = Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+        }
     }
 }
 /** The server no longer serves the song: it was deleted or hidden. */

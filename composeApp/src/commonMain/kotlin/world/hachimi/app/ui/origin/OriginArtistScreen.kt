@@ -23,6 +23,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.OriginArtistViewModel
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.fromPublicDetail
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.nav.Navigator
@@ -97,9 +98,10 @@ private fun Content(
 ) {
     val ambientImage = vm.artist?.avatarUrl?.takeIf { it.isNotBlank() }
         ?: vm.songs.firstOrNull()?.coverUrl?.takeIf { it.isNotBlank() }
+    val playSource = PlaySource.origin(null)
     val playAll: () -> Unit = {
         if (vm.songs.isNotEmpty()) {
-            global.player.playAll(vm.songs.map { GlobalStore.MusicQueueItem.fromPublicDetail(it) })
+            global.player.playAll(vm.songs.map { GlobalStore.MusicQueueItem.fromPublicDetail(it, playSource) })
         }
     }
 
@@ -145,7 +147,7 @@ private fun Content(
                             item = song,
                             onClick = {
                                 global.player.insertToQueue(
-                                    GlobalStore.MusicQueueItem.fromPublicDetail(song),
+                                    GlobalStore.MusicQueueItem.fromPublicDetail(song, playSource),
                                     true,
                                     false,
                                 )

@@ -77,7 +77,12 @@ class SongCommentsViewModel(
     fun playSong() {
         val songDisplayId = songDisplayId ?: return
         if (global.player.playerState.songInfo?.displayId != songDisplayId) {
-            global.player.insertToQueueWithFetch(songDisplayId, instantPlay = true, append = false)
+            global.player.insertToQueueWithFetch(
+                songDisplayId = songDisplayId,
+                instantPlay = true,
+                append = false,
+                playSource = PlaySource.Comment,
+            )
         }
         global.expandPlayer()
     }
