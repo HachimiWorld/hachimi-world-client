@@ -54,6 +54,9 @@ class HomeViewModel(
     var recommendTags by mutableStateOf<List<SongModule.TagRecommendItem>>(emptyList())
         private set
 
+    /** Self-contained controller for the interleaved "幕后神人" section. @since 261216 */
+    val creators = HomeCreatorsSectionController(api, global, viewModelScope)
+
     val categoryState = mutableStateMapOf<String, CategoryState>()
 
     var showClaims by mutableStateOf(true)

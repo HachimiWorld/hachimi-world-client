@@ -211,12 +211,14 @@ class FollowViewModel(
         try {
             val resp = api.userModule.unfollow(UserModule.FollowReq(targetUid = target.uid))
             if (resp.ok) {
+                val data = resp.ok()
                 followingItems.removeAll { it.user.uid == target.uid }
                 for (i in followerItems.indices) {
                     if (followerItems[i].user.uid == target.uid) {
                         followerItems[i] = followerItems[i].copy(isMutual = false)
                     }
                 }
+                global.events.send(AppEvent.FollowChanged(target.uid, isFollowing = false, followerCount = data.followerCount))
                 dismissUnfollowDialog()
             } else {
                 global.alert(resp.err().msg)

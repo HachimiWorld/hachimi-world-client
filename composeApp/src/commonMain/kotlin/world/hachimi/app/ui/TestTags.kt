@@ -24,12 +24,16 @@ object TestTags {
     const val HOME_RECENT_SECTION = "home_recent_section"
     const val HOME_RECOMMEND_SECTION = "home_recommend_section"
     const val HOME_WEEKLY_SECTION = "home_weekly_section"
+    /** @since 261216 */
+    const val HOME_CREATORS_SECTION = "home_creators_section"
     /** Segment "更多" for 最近发布 */
     const val HOME_RECENT_MORE = "home_recent_more"
     /** Segment "更多" for 本周热门 */
     const val HOME_WEEKLY_MORE = "home_weekly_more"
 
     const val SONG_CARD = "song_card"
+    /** @since 261216 */
+    const val CREATOR_RECOMMEND_CARD = "creator_recommend_card"
 
     /** The square's moments, and the announcements tab beside them. @since 261119 */
     const val SQUARE_MOMENTS = "square_moments"
