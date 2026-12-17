@@ -77,6 +77,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.api.module.PlaylistModule
 import world.hachimi.app.model.AppEvent
+import world.hachimi.app.model.AuthSource
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.InitializeStatus
 import world.hachimi.app.model.MeViewModel
@@ -143,8 +144,14 @@ fun MeScreen(
         onMessagesClick = { navigator.push(Route.Root.Messages) },
         onSettingsClick = { navigator.push(Route.Root.Settings) },
         onProfileClick = { navigator.push(Route.Root.UserSpace) },
-        onLoginClick = { navigator.push(Route.Auth()) },
-        onRegisterClick = { navigator.push(Route.Auth(false)) },
+        onLoginClick = {
+            global.recordAuthEntry(AuthSource.MeGuest)
+            navigator.push(Route.Auth())
+        },
+        onRegisterClick = {
+            global.recordAuthEntry(AuthSource.MeGuest)
+            navigator.push(Route.Auth(false))
+        },
         onNavigatePrimary = navigator::switchPrimary,
         onRetryPlaylists = playlists::retry,
         onCreatePlaylist = playlists::createPlaylist,

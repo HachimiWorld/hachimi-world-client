@@ -73,6 +73,7 @@ import hachimiworld.composeapp.generated.resources.message_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import world.hachimi.app.api.CoilHeaders
+import world.hachimi.app.model.AuthSource
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.MessageCenterStore
 import world.hachimi.app.model.SearchViewModel
@@ -287,14 +288,20 @@ private fun AuthFooter() {
     } else {
         SubtleButton(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { navigator.push(Route.Auth(false)) },
+            onClick = {
+                global.recordAuthEntry(AuthSource.SideNav)
+                navigator.push(Route.Auth(false))
+            },
         ) {
             Text(stringResource(Res.string.auth_register))
         }
         Spacer(Modifier.height(8.dp))
         AccentButton(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { navigator.push(Route.Auth()) },
+            onClick = {
+                global.recordAuthEntry(AuthSource.SideNav)
+                navigator.push(Route.Auth())
+            },
         ) {
             Text(stringResource(Res.string.auth_login))
         }

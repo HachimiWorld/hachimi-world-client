@@ -129,7 +129,7 @@ private fun AppNavHost(global: GlobalStore) {
                 }
 
                 is Auth -> NavEntry(key) {
-                    AuthScreen(key.initialLogin)
+                    AuthScreen(route = key)
                 }
 
                 is ForgetPassword -> NavEntry(key) {

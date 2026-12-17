@@ -54,7 +54,7 @@ class MomentStore(
     /** Shows the change right away, and takes it back if the server says no. */
     fun toggleLike(item: MomentItem) {
         if (!global.isLoggedIn) {
-            global.alert(Res.string.need_login_message)
+            global.promptLogin(AuthSource.momentLike(item.id))
             return
         }
         val liked = !item.liked

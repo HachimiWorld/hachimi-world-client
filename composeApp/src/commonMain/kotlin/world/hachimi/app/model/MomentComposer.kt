@@ -93,7 +93,7 @@ class MomentComposer(
 
     fun open(share: MomentShare? = null) {
         if (!global.isLoggedIn) {
-            global.alert(Res.string.need_login_message)
+            global.promptLogin(AuthSource.MomentCompose)
             return
         }
         draft?.dispose()

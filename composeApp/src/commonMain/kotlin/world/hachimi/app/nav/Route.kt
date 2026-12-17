@@ -315,7 +315,15 @@ sealed interface Route : NavKey {
 
     @Serializable
     @SerialName("/auth")
-    data class Auth(val initialLogin: Boolean = true) : Route
+    data class Auth(
+        val initialLogin: Boolean = true,
+        /** Optional referral/entry scene from external links (e.g. `website.song_page`). @since 261217 */
+        val source: String? = null,
+        /** Optional referred song ID when opened from a song preview / share URL. @since 261217 */
+        val songId: Long? = null,
+        /** Optional inviter user ID for referral attribution. @since 261217 */
+        val inviterUid: Long? = null,
+    ) : Route
 
     @Serializable
     @SerialName("/forget_password")

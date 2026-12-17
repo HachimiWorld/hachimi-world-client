@@ -493,7 +493,7 @@ class CommentsStore(
 
     private fun requireLogin(): Boolean {
         if (global.isLoggedIn) return true
-        global.alert(Res.string.need_login_message)
+        global.promptLogin(AuthSource.comment(target?.type, target?.id))
         return false
     }
 
