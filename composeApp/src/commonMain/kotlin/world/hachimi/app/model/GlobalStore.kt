@@ -28,6 +28,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.Singleton
+import world.hachimi.app.LEGACY_PLACEHOLDER_DEVICE_INFO
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.AuthError
 import world.hachimi.app.api.AuthenticationListener
@@ -36,6 +37,7 @@ import world.hachimi.app.api.module.AuthModule
 import world.hachimi.app.api.module.SongModule
 import world.hachimi.app.api.ok
 import world.hachimi.app.api.parseJwtWithoutVerification
+import world.hachimi.app.currentDeviceInfo
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.nav.NavigationRequest
 import world.hachimi.app.nav.Route
@@ -133,16 +135,31 @@ class GlobalStore(
         val avatar = dataStore.get(PreferencesKeys.USER_AVATAR)
         val accessToken = dataStore.get(PreferencesKeys.AUTH_ACCESS_TOKEN)
         val refreshToken = dataStore.get(PreferencesKeys.AUTH_REFRESH_TOKEN)
-        // Legacy pre-261217 sessions sent "Desktop Client" when their refresh token was issued
-        val deviceInfo = dataStore.get(PreferencesKeys.AUTH_DEVICE_INFO) ?: "Desktop Client"
+        val storedDeviceInfo = dataStore.get(PreferencesKeys.AUTH_DEVICE_INFO)
+        val latestDeviceInfo = currentDeviceInfo()
+        val fallbacks = listOfNotNull(storedDeviceInfo, LEGACY_PLACEHOLDER_DEVICE_INFO)
+            .distinct()
+            .filter { it != latestDeviceInfo }
 
         if (uid != null && username != null && accessToken != null && refreshToken != null) {
-            api.setToken(accessToken, refreshToken, deviceInfo = deviceInfo)
+            api.setToken(
+                accessToken = accessToken,
+                refreshToken = refreshToken,
+                deviceInfo = latestDeviceInfo,
+                fallbackDeviceInfos = fallbacks,
+            )
             currentJti = extractJti(refreshToken)
             api.setAuthListener(object : AuthenticationListener {
-                override suspend fun onTokenChange(accessToken: String, refreshToken: String) {
+                override suspend fun onTokenChange(
+                    accessToken: String,
+                    refreshToken: String,
+                    acceptedDeviceInfo: String,
+                ) {
                     dataStore.set(PreferencesKeys.AUTH_ACCESS_TOKEN, accessToken)
                     dataStore.set(PreferencesKeys.AUTH_REFRESH_TOKEN, refreshToken)
+                    if (acceptedDeviceInfo != LEGACY_PLACEHOLDER_DEVICE_INFO) {
+                        dataStore.set(PreferencesKeys.AUTH_DEVICE_INFO, acceptedDeviceInfo)
+                    }
                     currentJti = extractJti(refreshToken)
                 }
 

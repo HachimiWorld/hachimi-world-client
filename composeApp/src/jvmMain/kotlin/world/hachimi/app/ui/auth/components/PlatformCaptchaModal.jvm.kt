@@ -1,6 +1,7 @@
 package world.hachimi.app.ui.auth.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,6 +122,18 @@ actual fun PlatformCaptchaModal(
         onCancel = onCancel,
     )
 }
+
+actual val usesInlineCaptcha: Boolean = false
+
+@Composable
+actual fun InlineCaptchaField(
+    controller: InlineCaptchaController,
+    darkTheme: Boolean,
+    modifier: Modifier,
+) = Unit
+
+@Composable
+actual fun PrewarmCaptchaEffect() = Unit
 
 private fun appendQueryParams(baseUrl: String, vararg pairs: Pair<String, String>): String {
     val sep = if ('?' in baseUrl) '&' else '?'

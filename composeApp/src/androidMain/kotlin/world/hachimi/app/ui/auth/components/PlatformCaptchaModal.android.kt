@@ -4,14 +4,14 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.getPlatform
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.ui.design.components.AlertDialog
+import world.hachimi.app.ui.design.components.CircularProgressIndicator
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 
@@ -46,6 +47,7 @@ actual fun PlatformCaptchaModal(
 ) {
     val currentOnVerified by rememberUpdatedState(onVerifiedByPage)
     var webViewFailed by remember(challenge.captchaKey) { mutableStateOf(false) }
+    var webViewLoading by remember(challenge.captchaKey) { mutableStateOf(true) }
     var webViewRef by remember(challenge.captchaKey) { mutableStateOf<WebView?>(null) }
     val embedUrl = remember(challenge.captchaKey, darkTheme) {
         val sep = if ('?' in challenge.url) '&' else '?'
@@ -80,43 +82,61 @@ actual fun PlatformCaptchaModal(
         },
         text = {
             Box(
-                modifier = Modifier.fillMaxWidth().height(160.dp),
+                modifier = Modifier.fillMaxWidth().height(96.dp),
                 contentAlignment = Alignment.Center,
             ) {
+                if (webViewLoading || submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.5.dp,
+                    )
+                }
                 AndroidView(
-                        modifier = Modifier.fillMaxWidth().height(160.dp),
-                        factory = { context ->
-                            try {
-                                val mainHandler = Handler(Looper.getMainLooper())
-                                WebView(context).apply {
-                                    setBackgroundColor(Color.TRANSPARENT)
-                                    settings.javaScriptEnabled = true
-                                    settings.domStorageEnabled = true
-                                    webViewClient = WebViewClient()
-                                    addJavascriptInterface(
-                                        object {
-                                            @JavascriptInterface
-                                            fun onSolved(@Suppress("UNUSED_PARAMETER") captchaKey: String) {
-                                                mainHandler.post { currentOnVerified() }
-                                            }
-
-                                            @JavascriptInterface
-                                            fun onError(detail: String) {
-                                                Logger.w("auth", "Android WebView Turnstile error: $detail")
-                                            }
-                                        },
-                                        "HachimiCaptcha"
-                                    )
-                                    loadUrl(embedUrl)
-                                    webViewRef = this
+                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                    factory = { context ->
+                        try {
+                            val mainHandler = Handler(Looper.getMainLooper())
+                            WebView(context).apply {
+                                setBackgroundColor(Color.TRANSPARENT)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.loadWithOverviewMode = true
+                                settings.useWideViewPort = true
+                                runCatching {
+                                    CookieManager.getInstance().setAcceptCookie(true)
+                                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                 }
-                            } catch (e: Throwable) {
-                                Logger.w("auth", "System WebView unavailable, falling back to Custom Tabs", e)
-                                webViewFailed = true
-                                runCatching { getPlatform().openUrl(challenge.url) }
-                                android.view.View(context)
+                                webViewClient = WebViewClient()
+                                addJavascriptInterface(
+                                    object {
+                                        @JavascriptInterface
+                                        fun onReady() {
+                                            mainHandler.post { webViewLoading = false }
+                                        }
+
+                                        @JavascriptInterface
+                                        fun onSolved(@Suppress("UNUSED_PARAMETER") captchaKey: String) {
+                                            mainHandler.post { currentOnVerified() }
+                                        }
+
+                                        @JavascriptInterface
+                                        fun onError(detail: String) {
+                                            mainHandler.post { webViewLoading = false }
+                                            Logger.w("auth", "Android WebView Turnstile error: $detail")
+                                        }
+                                    },
+                                    "HachimiCaptcha"
+                                )
+                                loadUrl(embedUrl)
+                                webViewRef = this
                             }
-                        },
+                        } catch (e: Throwable) {
+                            Logger.w("auth", "System WebView unavailable, falling back to Custom Tabs", e)
+                            webViewFailed = true
+                            runCatching { getPlatform().openUrl(challenge.url) }
+                            android.view.View(context)
+                        }
+                    },
                 )
             }
         },
@@ -137,3 +157,15 @@ actual fun PlatformCaptchaModal(
         },
     )
 }
+
+actual val usesInlineCaptcha: Boolean = false
+
+@Composable
+actual fun InlineCaptchaField(
+    controller: InlineCaptchaController,
+    darkTheme: Boolean,
+    modifier: Modifier,
+) = Unit
+
+@Composable
+actual fun PrewarmCaptchaEffect() = Unit

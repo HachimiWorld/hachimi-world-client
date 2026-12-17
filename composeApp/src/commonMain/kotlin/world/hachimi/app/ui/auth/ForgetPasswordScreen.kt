@@ -63,8 +63,11 @@ import world.hachimi.app.nav.HandleNavigationRequests
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.ui.auth.components.FormCard
 import world.hachimi.app.ui.auth.components.FormContent
+import world.hachimi.app.ui.auth.components.InlineCaptchaField
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
 import world.hachimi.app.ui.auth.components.PlatformCaptchaModal
+import world.hachimi.app.ui.auth.components.PrewarmCaptchaEffect
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.AlertDialog
@@ -90,43 +93,57 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
     val navigator = LocalNavigator.current
 
     HandleNavigationRequests(vm.navigationRequests, navigator)
+    PrewarmCaptchaEffect()
 
-    ForgetPasswordContent(
-        email = vm.email,
-        onEmailChange = { vm.email = it.singleLined() },
-        password = vm.password,
-        onPasswordChange = { vm.password = it.singleLined() },
-        verifyCode = vm.verifyCode,
-        onVerifyCodeChange = vm::updateVerifyCode,
-        codeRemainSecs = vm.codeRemainSecs,
-        operating = vm.operating,
-        onBack = { navigator.back() },
-        onSendCode = { vm.sendVerifyCode() },
-        onSubmit = { vm.submit() },
-    )
+    val darkTheme = LocalDarkMode.current
 
-    if (vm.showSuccessDialog) {
-        AlertDialog(
-            onDismissRequest = { vm.closeDialog() },
-            confirmButton = {
-                TextButton(onClick = { vm.closeDialog() }) {
-                    Text(stringResource(Res.string.common_ok))
-                }
+    Box(Modifier.fillMaxSize()) {
+        ForgetPasswordContent(
+            email = vm.email,
+            onEmailChange = { vm.email = it.singleLined() },
+            password = vm.password,
+            onPasswordChange = { vm.password = it.singleLined() },
+            verifyCode = vm.verifyCode,
+            onVerifyCodeChange = vm::updateVerifyCode,
+            codeRemainSecs = vm.codeRemainSecs,
+            operating = vm.operating,
+            onBack = { navigator.back() },
+            onSendCode = { vm.sendVerifyCode() },
+            onSubmit = { vm.submit() },
+            captchaReady = vm.inlineCaptcha.isReady,
+            inlineCaptchaSlot = {
+                InlineCaptchaField(
+                    controller = vm.inlineCaptcha,
+                    darkTheme = darkTheme,
+                )
             },
-            title = { Text(stringResource(Res.string.auth_reset_success_title)) },
-            text = { Text(stringResource(Res.string.auth_reset_success_text)) },
         )
-    }
 
-    vm.activeCaptchaChallenge?.let { challenge ->
-        PlatformCaptchaModal(
-            challenge = challenge,
-            darkTheme = LocalDarkMode.current,
-            submitting = vm.submittingCaptchaToken,
-            onSubmitToken = vm::submitCaptchaToken,
-            onVerifiedByPage = vm::onCaptchaVerifiedByPage,
-            onCancel = vm::cancelCaptcha,
-        )
+        if (vm.showSuccessDialog) {
+            AlertDialog(
+                onDismissRequest = { vm.closeDialog() },
+                confirmButton = {
+                    TextButton(onClick = { vm.closeDialog() }) {
+                        Text(stringResource(Res.string.common_ok))
+                    }
+                },
+                title = { Text(stringResource(Res.string.auth_reset_success_title)) },
+                text = { Text(stringResource(Res.string.auth_reset_success_text)) },
+            )
+        }
+
+        if (!usesInlineCaptcha) {
+            vm.activeCaptchaChallenge?.let { challenge ->
+                PlatformCaptchaModal(
+                    challenge = challenge,
+                    darkTheme = darkTheme,
+                    submitting = vm.submittingCaptchaToken,
+                    onSubmitToken = vm::submitCaptchaToken,
+                    onVerifiedByPage = vm::onCaptchaVerifiedByPage,
+                    onCancel = vm::cancelCaptcha,
+                )
+            }
+        }
     }
 }
 
@@ -143,6 +160,8 @@ internal fun ForgetPasswordContent(
     onBack: () -> Unit,
     onSendCode: () -> Unit,
     onSubmit: () -> Unit,
+    captchaReady: Boolean = true,
+    inlineCaptchaSlot: @Composable () -> Unit = {},
 ) {
     val passwordFocusRequester = remember { FocusRequester() }
     val codeFocusRequester = remember { FocusRequester() }
@@ -293,7 +312,8 @@ internal fun ForgetPasswordContent(
                         val canClickSubmit = email.trim().isNotEmpty() &&
                             password.isNotBlank() &&
                             verifyCode.isNotBlank() &&
-                            !operating
+                            !operating &&
+                            captchaReady
                         TextField(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -328,11 +348,13 @@ internal fun ForgetPasswordContent(
                         }
                     }
 
+                    inlineCaptchaSlot()
                     Spacer(Modifier.height(4.dp))
                     val canSubmit = email.trim().isNotEmpty() &&
                         password.isNotBlank() &&
                         verifyCode.isNotBlank() &&
-                        !operating
+                        !operating &&
+                        captchaReady
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(
                             modifier = Modifier.size(width = 112.dp, height = 48.dp),

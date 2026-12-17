@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,8 +86,12 @@ import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.TestTags
 import world.hachimi.app.ui.auth.components.FormContent
+import world.hachimi.app.ui.auth.components.InlineCaptchaField
+import world.hachimi.app.ui.auth.components.LocalAuthPageSettled
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
 import world.hachimi.app.ui.auth.components.PlatformCaptchaModal
+import world.hachimi.app.ui.auth.components.PrewarmCaptchaEffect
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
@@ -118,6 +123,7 @@ fun AuthScreen(
     var isLogin by remember(displayLoginAsInitial) { mutableStateOf(displayLoginAsInitial) }
 
     HandleNavigationRequests(vm.navigationRequests, navigator)
+    PrewarmCaptchaEffect()
 
     val page = when {
         isLogin -> AuthPage.Login
@@ -127,68 +133,90 @@ fun AuthScreen(
         else -> AuthPage.Login
     }
 
-    AuthScreenLayout(
-        page = page,
-        onBack = { navigator.finishAuth() },
-        loginContent = {
-            LoginFormContent(
-                email = vm.email,
-                onEmailChange = { vm.email = it.singleLined() },
-                password = vm.password,
-                onPasswordChange = { vm.password = it.singleLined() },
-                isOperating = vm.isOperating,
-                onForgetPassword = vm::forgetPassword,
-                onToRegister = { isLogin = false },
-                onSubmitLogin = vm::startLogin,
-            )
-        },
-        registerContent = {
-            RegisterFormContent(
-                email = vm.regEmail,
-                onEmailChange = { vm.regEmail = it.singleLined() },
-                password = vm.regPassword,
-                onPasswordChange = { vm.regPassword = it.singleLined() },
-                isOperating = vm.isOperating,
-                onToLogin = { isLogin = true },
-                onNextStep = vm::regNextStep,
-            )
-        },
-        verifyContent = {
-            RegisterVerifyFormContent(
-                code = vm.regCode,
-                onCodeChange = vm::updateRegCode,
-                remainSecs = vm.regCodeRemainSecs,
-                isOperating = vm.isOperating,
-                onResend = vm::regSendEmailCode,
-                onPrevious = { vm.regStep = 0 },
-                onSubmit = vm::regNextStep,
-            )
-        },
-        profileContent = {
-            RegisterProfileFormContent(
-                generatedUsername = vm.generatedUsername,
-                name = vm.name,
-                onNameChange = { vm.name = it.singleLined() },
-                intro = vm.intro,
-                onIntroChange = { vm.intro = it },
-                gender = vm.gender,
-                onGenderChange = { vm.gender = it },
-                isOperating = vm.isOperating,
-                onFinish = vm::finishRegister,
-                onSkip = vm::skipProfile,
-            )
-        },
-    )
+    val darkTheme = LocalDarkMode.current
 
-    vm.activeCaptchaChallenge?.let { challenge ->
-        PlatformCaptchaModal(
-            challenge = challenge,
-            darkTheme = LocalDarkMode.current,
-            submitting = vm.submittingCaptchaToken,
-            onSubmitToken = vm::submitCaptchaToken,
-            onVerifiedByPage = vm::onCaptchaVerifiedByPage,
-            onCancel = vm::cancelCaptcha,
+    Box(Modifier.fillMaxSize()) {
+        AuthScreenLayout(
+            page = page,
+            onBack = { navigator.finishAuth() },
+            loginContent = {
+                LoginFormContent(
+                    email = vm.email,
+                    onEmailChange = { vm.email = it.singleLined() },
+                    password = vm.password,
+                    onPasswordChange = { vm.password = it.singleLined() },
+                    isOperating = vm.isOperating,
+                    onForgetPassword = vm::forgetPassword,
+                    onToRegister = { isLogin = false },
+                    onSubmitLogin = vm::startLogin,
+                    captchaReady = vm.loginInlineCaptcha.isReady,
+                    inlineCaptchaSlot = {
+                        InlineCaptchaField(
+                            controller = vm.loginInlineCaptcha,
+                            darkTheme = darkTheme,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    },
+                )
+            },
+            registerContent = {
+                RegisterFormContent(
+                    email = vm.regEmail,
+                    onEmailChange = { vm.regEmail = it.singleLined() },
+                    password = vm.regPassword,
+                    onPasswordChange = { vm.regPassword = it.singleLined() },
+                    isOperating = vm.isOperating,
+                    onToLogin = { isLogin = true },
+                    onNextStep = vm::regNextStep,
+                )
+            },
+            verifyContent = {
+                RegisterVerifyFormContent(
+                    code = vm.regCode,
+                    onCodeChange = vm::updateRegCode,
+                    remainSecs = vm.regCodeRemainSecs,
+                    isOperating = vm.isOperating,
+                    onResend = vm::regSendEmailCode,
+                    onPrevious = { vm.regStep = 0 },
+                    onSubmit = vm::regNextStep,
+                    captchaReady = vm.registerInlineCaptcha.isReady,
+                    inlineCaptchaSlot = {
+                        InlineCaptchaField(
+                            controller = vm.registerInlineCaptcha,
+                            darkTheme = darkTheme,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    },
+                )
+            },
+            profileContent = {
+                RegisterProfileFormContent(
+                    generatedUsername = vm.generatedUsername,
+                    name = vm.name,
+                    onNameChange = { vm.name = it.singleLined() },
+                    intro = vm.intro,
+                    onIntroChange = { vm.intro = it },
+                    gender = vm.gender,
+                    onGenderChange = { vm.gender = it },
+                    isOperating = vm.isOperating,
+                    onFinish = vm::finishRegister,
+                    onSkip = vm::skipProfile,
+                )
+            },
         )
+
+        if (!usesInlineCaptcha) {
+            vm.activeCaptchaChallenge?.let { challenge ->
+                PlatformCaptchaModal(
+                    challenge = challenge,
+                    darkTheme = darkTheme,
+                    submitting = vm.submittingCaptchaToken,
+                    onSubmitToken = vm::submitCaptchaToken,
+                    onVerifiedByPage = vm::onCaptchaVerifiedByPage,
+                    onCancel = vm::cancelCaptcha,
+                )
+            }
+        }
     }
 }
 
@@ -240,16 +268,18 @@ internal fun AuthScreenLayout(
                     materialSharedAxisX(targetState > initialState, slideDistance)
                 },
             ) { currentPage ->
-                Box(
-                    Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 32.dp, vertical = 24.dp)
-                ) {
-                    when (currentPage) {
-                        AuthPage.Login -> loginContent()
-                        AuthPage.Register -> registerContent()
-                        AuthPage.RegisterVerify -> verifyContent()
-                        AuthPage.RegisterProfile -> profileContent()
+                CompositionLocalProvider(LocalAuthPageSettled provides !transition.isRunning) {
+                    Box(
+                        Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 32.dp, vertical = 24.dp)
+                    ) {
+                        when (currentPage) {
+                            AuthPage.Login -> loginContent()
+                            AuthPage.Register -> registerContent()
+                            AuthPage.RegisterVerify -> verifyContent()
+                            AuthPage.RegisterProfile -> profileContent()
+                        }
                     }
                 }
             }
@@ -267,6 +297,9 @@ internal fun LoginFormContent(
     onForgetPassword: () -> Unit,
     onToRegister: () -> Unit,
     onSubmitLogin: () -> Unit,
+    captchaReady: Boolean = true,
+    hasInlineCaptcha: Boolean = usesInlineCaptcha,
+    inlineCaptchaSlot: @Composable () -> Unit = {},
 ) {
     val autoFillManager = LocalAutofillManager.current
     var emailFocused by remember { mutableStateOf(false) }
@@ -307,7 +340,7 @@ internal fun LoginFormContent(
             Spacer(Modifier.height(18.dp))
 
             var showPassword by remember { mutableStateOf(false) }
-            val canSubmit = !isOperating && email.trim().isNotEmpty() && password.isNotBlank()
+            val canSubmit = !isOperating && email.trim().isNotEmpty() && password.isNotBlank() && captchaReady
             TextField(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -345,7 +378,8 @@ internal fun LoginFormContent(
             ) {
                 Text(stringResource(Res.string.auth_forget_password))
             }
-            Spacer(Modifier.height(24.dp))
+            inlineCaptchaSlot()
+            Spacer(Modifier.height(if (hasInlineCaptcha) 16.dp else 24.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(modifier = Modifier.height(48.dp), onClick = onToRegister) {
                     Text(stringResource(Res.string.auth_register))
@@ -566,6 +600,9 @@ internal fun RegisterVerifyFormContent(
     onResend: () -> Unit,
     onPrevious: () -> Unit,
     onSubmit: () -> Unit,
+    captchaReady: Boolean = true,
+    hasInlineCaptcha: Boolean = usesInlineCaptcha,
+    inlineCaptchaSlot: @Composable () -> Unit = {},
 ) {
     val codeFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -593,7 +630,7 @@ internal fun RegisterVerifyFormContent(
                 ),
                 keyboardActions = KeyboardActions(
                     onDone = {
-                        if (!isOperating && code.isNotBlank()) {
+                        if (!isOperating && code.isNotBlank() && captchaReady) {
                             onSubmit()
                         }
                     }
@@ -612,7 +649,8 @@ internal fun RegisterVerifyFormContent(
                     else stringResource(Res.string.auth_resend_with_seconds, remainSecs)
                 )
             }
-            Spacer(Modifier.height(24.dp))
+            inlineCaptchaSlot()
+            Spacer(Modifier.height(if (hasInlineCaptcha) 16.dp else 24.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
@@ -627,7 +665,7 @@ internal fun RegisterVerifyFormContent(
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = onSubmit,
-                    enabled = code.isNotBlank() && !isOperating,
+                    enabled = code.isNotBlank() && !isOperating && captchaReady,
                 ) {
                     if (isOperating) {
                         CircularProgressIndicator(

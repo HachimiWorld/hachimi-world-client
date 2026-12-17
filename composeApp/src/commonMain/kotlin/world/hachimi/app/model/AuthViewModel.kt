@@ -34,6 +34,8 @@ import world.hachimi.app.nav.Route
 import world.hachimi.app.storage.MyDataStore
 import world.hachimi.app.storage.PreferencesKeys
 import world.hachimi.app.ui.auth.components.ActiveCaptchaChallenge
+import world.hachimi.app.ui.auth.components.InlineCaptchaController
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.auth.extractVerificationCodeInput
 import world.hachimi.app.util.validateEmailPattern
 import world.hachimi.app.util.validatePasswordPattern
@@ -85,6 +87,22 @@ class AuthViewModel(
     private var lastSentCodeEmail: String? = null
     private var lastAutoSubmittedCode: String? = null
     private var reusableRegisterCaptchaKey: String? = null
+    private var pendingAutoRegisterOnCaptcha: Boolean = false
+
+    val loginInlineCaptcha = InlineCaptchaController(
+        scope = viewModelScope,
+        api = api,
+        flow = AuthSource.FLOW_LOGIN,
+        sourceProvider = { authSource?.wireScene },
+    )
+
+    val registerInlineCaptcha = InlineCaptchaController(
+        scope = viewModelScope,
+        api = api,
+        flow = AuthSource.FLOW_REGISTER,
+        sourceProvider = { authSource?.wireScene },
+        onVerified = ::onRegisterInlineCaptchaVerified,
+    )
 
     fun mounted(route: Route.Auth = Route.Auth()) {
         global.rememberInviterUid(route.inviterUid)
@@ -113,6 +131,9 @@ class AuthViewModel(
         lastSentCodeEmail = null
         lastAutoSubmittedCode = null
         reusableRegisterCaptchaKey = null
+        pendingAutoRegisterOnCaptcha = false
+        loginInlineCaptcha.reset()
+        registerInlineCaptcha.reset()
         uid = ""
         generatedUsername = ""
         name = ""
@@ -140,10 +161,24 @@ class AuthViewModel(
             regCode = cleaned
             if (cleaned.length < 6) {
                 lastAutoSubmittedCode = null
+                pendingAutoRegisterOnCaptcha = false
             }
         }
         if (cleaned.length == 6 && !isOperating && activeCaptchaChallenge == null && cleaned != lastAutoSubmittedCode) {
-            lastAutoSubmittedCode = cleaned
+            if (usesInlineCaptcha && !registerInlineCaptcha.isReady) {
+                pendingAutoRegisterOnCaptcha = true
+            } else {
+                pendingAutoRegisterOnCaptcha = false
+                lastAutoSubmittedCode = cleaned
+                regNextStep()
+            }
+        }
+    }
+
+    private fun onRegisterInlineCaptchaVerified() {
+        if (pendingAutoRegisterOnCaptcha && regStep == 1 && regCode.length == 6 && !isOperating) {
+            pendingAutoRegisterOnCaptcha = false
+            lastAutoSubmittedCode = regCode
             regNextStep()
         }
     }
@@ -269,20 +304,31 @@ class AuthViewModel(
         val trimmedEmail = email.trim()
         email = trimmedEmail
         if (trimmedEmail.isBlank() || password.isBlank()) return
+        if (usesInlineCaptcha && !loginInlineCaptcha.isReady) return
 
         viewModelScope.launch {
-            val verifiedKey = obtainVerifiedCaptchaKey(flow = AuthSource.FLOW_LOGIN) ?: return@launch
+            val verifiedKey = if (usesInlineCaptcha) {
+                loginInlineCaptcha.verifiedKey ?: return@launch
+            } else {
+                obtainVerifiedCaptchaKey(flow = AuthSource.FLOW_LOGIN) ?: return@launch
+            }
             doLogin(trimmedEmail, verifiedKey)
         }
     }
 
     private fun register() {
         if (regCode.isBlank()) return
+        if (usesInlineCaptcha && !registerInlineCaptcha.isReady) return
         viewModelScope.launch {
-            // If an unconsumed captcha key is still valid from an immediate OTP-typo retry, reuse it
-            val existingKey = reusableRegisterCaptchaKey?.takeIf { isCaptchaStillPassed(it) }
-            val verifiedKey = existingKey ?: obtainVerifiedCaptchaKey(flow = AuthSource.FLOW_REGISTER) ?: return@launch
-            reusableRegisterCaptchaKey = verifiedKey
+            val verifiedKey = if (usesInlineCaptcha) {
+                registerInlineCaptcha.verifiedKey ?: return@launch
+            } else {
+                // If an unconsumed captcha key is still valid from an immediate OTP-typo retry, reuse it
+                val existingKey = reusableRegisterCaptchaKey?.takeIf { isCaptchaStillPassed(it) }
+                val key = existingKey ?: obtainVerifiedCaptchaKey(flow = AuthSource.FLOW_REGISTER) ?: return@launch
+                reusableRegisterCaptchaKey = key
+                key
+            }
             doRegister(verifiedKey)
         }
     }
@@ -324,12 +370,19 @@ class AuthViewModel(
                 dataStore.set(PreferencesKeys.USER_UID, data.uid)
                 dataStore.set(PreferencesKeys.USER_NAME, finalName)
                 global.setLoginUser(data.uid, finalName, avatarUrl, false)
+                loginInlineCaptcha.reset()
                 navigate(NavigationRequest.FinishAuth)
             } else {
+                if (usesInlineCaptcha) {
+                    loginInlineCaptcha.refresh()
+                }
                 global.alert(resp.err().msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
+            if (usesInlineCaptcha) {
+                loginInlineCaptcha.refresh()
+            }
             Logger.e("auth", "Failed to login", e)
             global.alert(e.message)
         } finally {
@@ -354,6 +407,7 @@ class AuthViewModel(
             )
             if (resp.ok) {
                 reusableRegisterCaptchaKey = null
+                registerInlineCaptcha.reset()
                 val data: AuthModule.RegisterResp = resp.ok()
                 uid = data.uid.toString()
                 generatedUsername = data.generatedUsername
@@ -374,6 +428,9 @@ class AuthViewModel(
                 val err = resp.err()
                 if (err.code == "invalid_captcha") {
                     reusableRegisterCaptchaKey = null
+                    if (usesInlineCaptcha) {
+                        registerInlineCaptcha.refresh()
+                    }
                 }
                 global.alert(err.msg)
             }

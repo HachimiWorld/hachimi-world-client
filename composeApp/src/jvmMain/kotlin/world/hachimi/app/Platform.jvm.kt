@@ -13,6 +13,7 @@ object JVMPlatform : Platform {
     override val platformVersion: String = System.getProperty("java.version")
     override val variant: String = getVariant()
     override val userAgent: String = "HachimiWorld-jvm/${BuildKonfig.VERSION_NAME} (${hostFullName})"
+    override val deviceLabel: String by lazy { resolveJvmDeviceLabel() }
 
     private val appName = BuildKonfig.APP_PACKAGE_NAME
 
@@ -108,3 +109,30 @@ private fun getVariant(): String {
 internal val hostFullName by lazy {
     "${System.getProperty("os.name")}, ${System.getProperty("os.version")}, ${hostArch.id}"
 }
+
+private fun resolveJvmDeviceLabel(): String {
+    return when (hostOs) {
+        OS.MacOS -> {
+            val chip = readMacCpuBrand()
+            if (!chip.isNullOrBlank()) "Mac ($chip)" else "Mac (${hostArch.id})"
+        }
+        OS.Windows -> {
+            val osName = System.getProperty("os.name")?.trim().orEmpty().ifEmpty { "Windows" }
+            "$osName (${hostArch.id})"
+        }
+        OS.Linux -> "Linux (${hostArch.id})"
+        else -> "${System.getProperty("os.name")?.trim().orEmpty().ifEmpty { "Desktop" }} (${hostArch.id})"
+    }
+}
+
+private fun readMacCpuBrand(): String? = runCatching {
+    val process = ProcessBuilder("/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string")
+        .redirectErrorStream(true)
+        .start()
+    val finished = process.waitFor(250, java.util.concurrent.TimeUnit.MILLISECONDS)
+    if (!finished || process.exitValue() != 0) {
+        process.destroyForcibly()
+        return@runCatching null
+    }
+    process.inputStream.bufferedReader().readText().trim().takeIf { it.isNotEmpty() }
+}.getOrNull()

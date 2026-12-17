@@ -30,6 +30,8 @@ import world.hachimi.app.api.ok
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.nav.NavigationRequest
 import world.hachimi.app.ui.auth.components.ActiveCaptchaChallenge
+import world.hachimi.app.ui.auth.components.InlineCaptchaController
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.auth.extractVerificationCodeInput
 import world.hachimi.app.util.validateEmailPattern
 import world.hachimi.app.util.validatePasswordPattern
@@ -65,12 +67,19 @@ class ForgetPasswordViewModel(
     var submittingCaptchaToken by mutableStateOf(false)
         private set
 
+    val inlineCaptcha = InlineCaptchaController(
+        scope = viewModelScope,
+        api = api,
+        flow = AuthSource.FLOW_RESET_PASSWORD,
+    )
+
     fun mounted() {
         startCountdownJob()
     }
 
     fun dispose() {
         cancelCaptcha()
+        inlineCaptcha.reset()
         countdownJob?.cancel()
         countdownJob = null
     }
@@ -121,9 +130,14 @@ class ForgetPasswordViewModel(
             return
         }
         if (verifyCode.isBlank()) return
+        if (usesInlineCaptcha && !inlineCaptcha.isReady) return
 
         viewModelScope.launch {
-            val captchaKey = obtainVerifiedCaptchaKey() ?: return@launch
+            val captchaKey = if (usesInlineCaptcha) {
+                inlineCaptcha.verifiedKey ?: return@launch
+            } else {
+                obtainVerifiedCaptchaKey() ?: return@launch
+            }
             doResetPassword(trimmedEmail, captchaKey)
         }
     }
@@ -141,9 +155,14 @@ class ForgetPasswordViewModel(
                 )
             )
             if (resp.ok) {
+                inlineCaptcha.reset()
                 showSuccessDialog = true
             } else {
-                global.alert(resp.err().msg)
+                val err = resp.err()
+                if (err.code == "invalid_captcha" && usesInlineCaptcha) {
+                    inlineCaptcha.refresh()
+                }
+                global.alert(err.msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e

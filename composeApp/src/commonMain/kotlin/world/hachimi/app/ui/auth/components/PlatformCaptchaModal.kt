@@ -45,6 +45,27 @@ data class ActiveCaptchaChallenge(
  *
  * @since 261217
  */
+/**
+ * True on Web (JS/Wasm), where Turnstile embeds directly inside the auth form card (`size: flexible`)
+ * instead of popping up a separate modal dialog on submit.
+ *
+ * @since 261217
+ */
+expect val usesInlineCaptcha: Boolean
+
+/**
+ * Form-inline Turnstile field rendered directly inside Login / RegisterVerify / ForgetPassword cards
+ * on Web, and a zero-height no-op on native targets.
+ *
+ * @since 261217
+ */
+@Composable
+expect fun InlineCaptchaField(
+    controller: InlineCaptchaController,
+    darkTheme: Boolean,
+    modifier: Modifier = Modifier,
+)
+
 @Composable
 expect fun PlatformCaptchaModal(
     challenge: ActiveCaptchaChallenge,
@@ -54,6 +75,15 @@ expect fun PlatformCaptchaModal(
     onVerifiedByPage: () -> Unit,
     onCancel: () -> Unit,
 )
+
+/**
+ * Pre-warms platform Turnstile resources (e.g. preloading `turnstile/v0/api.js` on Web) when an
+ * auth screen mounts so opening the verification modal has near-zero cold-start latency.
+ *
+ * @since 261217
+ */
+@Composable
+expect fun PrewarmCaptchaEffect()
 
 /**
  * Shared waiting dialog shown when verification runs in the system browser (Desktop loopback or
