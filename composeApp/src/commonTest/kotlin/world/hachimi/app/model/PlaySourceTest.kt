@@ -261,4 +261,16 @@ class PlaySourceTest {
         assertEquals(1, futureDecoded.queue.size)
         assertEquals(PlaySource.playlist(55L), futureDecoded.queue.single().playSource)
     }
+
+    @Test
+    fun homeCreatorsPlaySourceCarriesPositiveProfileUid() {
+        val req = PlaySource.homeCreators(42L).toTouchReq(songId = 99L, trigger = PlayTrigger.MANUAL)
+        assertEquals("home.creators", req.source)
+        assertEquals(42L, req.sourceExtra?.profileUid)
+        assertEquals(PlayTrigger.MANUAL, req.sourceExtra?.trigger)
+
+        val nonPositive = PlaySource.homeCreators(0L).toTouchReq(songId = 99L, trigger = PlayTrigger.AUTO)
+        assertEquals("home.creators", nonPositive.source)
+        assertEquals(null, nonPositive.sourceExtra?.profileUid)
+    }
 }

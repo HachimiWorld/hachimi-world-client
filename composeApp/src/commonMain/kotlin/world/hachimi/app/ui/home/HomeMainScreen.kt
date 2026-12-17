@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +55,10 @@ import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.common_empty
 import hachimiworld.composeapp.generated.resources.common_more
 import hachimiworld.composeapp.generated.resources.common_play_cd
+import hachimiworld.composeapp.generated.resources.follow_cancel
+import hachimiworld.composeapp.generated.resources.follow_unfollow_confirm
+import hachimiworld.composeapp.generated.resources.follow_unfollow_confirm_subtitle
+import hachimiworld.composeapp.generated.resources.follow_unfollow_confirm_title
 import hachimiworld.composeapp.generated.resources.home_recent_title
 import hachimiworld.composeapp.generated.resources.home_recommend_title
 import hachimiworld.composeapp.generated.resources.home_weekly_title
@@ -78,7 +83,9 @@ import world.hachimi.app.ui.home.components.SongCardSkeleton
 import world.hachimi.app.ui.design.components.Button
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.follow.components.UnfollowDialog
 import world.hachimi.app.ui.home.components.AdaptivePullToRefreshBox
+import world.hachimi.app.ui.home.components.CreatorRecommendSection
 import world.hachimi.app.ui.home.components.SongCard
 import world.hachimi.app.ui.home.components.SquareIntroCard
 import world.hachimi.app.ui.util.AdaptiveListSpacing
@@ -100,6 +107,9 @@ fun HomeMainScreen(
     DisposableEffect(vm) {
         vm.mounted()
         onDispose { vm.unmount() }
+    }
+    LaunchedEffect(global.isLoggedIn) {
+        vm.creators.onLoginStateChanged(global.isLoggedIn)
     }
     // The phone has no bar over its pages, so the logo and search open the page and scroll with it
     val phone = LocalWindowSize.current.width < WindowSize.COMPACT
@@ -165,6 +175,17 @@ fun HomeMainScreen(
                 )
             }
 
+            item(key = "creators_section", contentType = "creators_section") {
+                CreatorRecommendSegment(
+                    modifier = Modifier
+                        .fillMaxWidthIn()
+                        .padding(top = AdaptiveListSpacing)
+                        .testTag(TestTags.HOME_CREATORS_SECTION),
+                    vm = vm,
+                    global = global,
+                )
+            }
+
             item(contentType = "hot_section") {
                 Segment(
                     modifier = Modifier
@@ -193,6 +214,19 @@ fun HomeMainScreen(
 
             listTailSpacerItem()
         }
+    }
+
+    vm.creators.unfollowTarget?.let { target ->
+        UnfollowDialog(
+            username = target.user.username,
+            subtitle = stringResource(Res.string.follow_unfollow_confirm_subtitle),
+            confirmText = stringResource(Res.string.follow_unfollow_confirm),
+            cancelText = stringResource(Res.string.follow_cancel),
+            confirmTitle = stringResource(Res.string.follow_unfollow_confirm_title, target.user.username),
+            loading = vm.creators.followLoadingUids[target.user.uid] == true,
+            onConfirm = { vm.creators.confirmUnfollow() },
+            onDismiss = { vm.creators.dismissUnfollowDialog() },
+        )
     }
 }
 
@@ -483,3 +517,55 @@ private fun SongGridSkeleton(cardSize: DpSize) {
 }
 
 private const val SkeletonCardCount = 12
+
+@Composable
+private fun CreatorRecommendSegment(
+    vm: HomeViewModel,
+    global: GlobalStore,
+    modifier: Modifier = Modifier,
+) {
+    val navigator = LocalNavigator.current
+    val playerState = global.player.playerState
+    val playingSongId = if (playerState.fetchingMetadata) {
+        playerState.previewMetadata?.id
+    } else {
+        playerState.songInfo?.id
+    }
+
+    val creators = vm.creators
+    CreatorRecommendSection(
+        status = creators.status,
+        loading = creators.loading,
+        items = creators.items,
+        selfUid = global.userInfo?.uid,
+        followLoadingUids = creators.followLoadingUids,
+        playingSongId = playingSongId,
+        onVisible = creators::mount,
+        onRefresh = creators::refresh,
+        onRetry = creators::retry,
+        onCreatorClick = { item ->
+            navigator.push(Route.Root.PublicUserSpace(item.user.uid))
+        },
+        onFollowClick = { item ->
+            if (!global.isLoggedIn) {
+                navigator.push(Route.Auth())
+            } else if (item.user.isFollowing == true) {
+                creators.showUnfollowDialog(item)
+            } else {
+                creators.follow(item)
+            }
+        },
+        onSongClick = { creator, song ->
+            global.player.insertToQueue(
+                GlobalStore.MusicQueueItem.fromPublicDetail(
+                    song,
+                    PlaySource.homeCreators(creator.user.uid),
+                ),
+                instantPlay = true,
+                append = false,
+            )
+        },
+        modifier = modifier,
+        scrollResetNonce = creators.scrollNonce,
+    )
+}

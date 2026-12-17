@@ -36,7 +36,7 @@ data class PlaySource(
                 tagId = tagId?.takeIf { it > 0 },
                 trigger = trigger,
             )
-            SCENE_USER_SPACE -> AppPlaySourceExtra(
+            SCENE_USER_SPACE, SCENE_HOME_CREATORS -> AppPlaySourceExtra(
                 profileUid = profileUid?.takeIf { it > 0 },
                 trigger = trigger,
             )
@@ -61,6 +61,8 @@ data class PlaySource(
         const val SCENE_HOME_RECOMMEND = "home.recommend"
         const val SCENE_HOME_HOT_WEEKLY = "home.hot_weekly"
         const val SCENE_HOME_RECENT = "home.recent"
+        /** @since 261216 */
+        const val SCENE_HOME_CREATORS = "home.creators"
         const val SCENE_CATEGORY = "category"
         const val SCENE_SEARCH = "search"
         const val SCENE_PLAYLIST = "playlist"
@@ -95,6 +97,12 @@ data class PlaySource(
 
         fun userSpace(profileUid: Long?) = PlaySource(
             scene = SCENE_USER_SPACE,
+            profileUid = profileUid?.takeIf { it > 0 },
+        )
+
+        /** @since 261216 */
+        fun homeCreators(profileUid: Long? = null) = PlaySource(
+            scene = SCENE_HOME_CREATORS,
             profileUid = profileUid?.takeIf { it > 0 },
         )
 

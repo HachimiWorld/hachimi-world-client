@@ -7,5 +7,12 @@
     <string name="home_weekly_subtitle">根据本周的播放量计算</string>
     <string name="home_category_title">风格专区</string>
 
+    <string name="home_creators_title">幕后神人</string>
+    <string name="home_creators_refresh_cd">换一批幕后神人</string>
+    <string name="home_creators_works_count">%1$d 首作品</string>
+    <string name="home_creators_works_followers">%1$d 首作品 · %2$s 粉丝</string>
+    <string name="home_creators_origin_prefix">原曲：%1$s</string>
+    <string name="home_creators_reason_newcomer">新入驻</string>
+
     <string name="home_fetch_tags_failed">获取推荐标签失败: %1$s</string>
 </resources>

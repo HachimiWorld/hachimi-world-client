@@ -49,6 +49,7 @@ import world.hachimi.app.api.module.AuthModule
 import world.hachimi.app.api.module.CommentModule
 import world.hachimi.app.api.module.CommitteeModule
 import world.hachimi.app.api.module.ContributorModule
+import world.hachimi.app.api.module.RecommendModule
 import world.hachimi.app.api.module.FeedModule
 import world.hachimi.app.api.module.MessageModule
 import world.hachimi.app.api.module.MomentModule
@@ -393,6 +394,8 @@ class ApiClient(
     val feedModule by lazy { FeedModule(this) }
     /** @since 261128 */
     val originModule by lazy { OriginModule(this) }
+    /** @since 261216 */
+    val recommendModule by lazy { RecommendModule(this) }
 }
 
 /** Refresh this long before the access token expires, so it doesn't expire while a request is on its way. */
