@@ -13,3 +13,12 @@ interface Platform {
 }
 
 expect fun getPlatform(): Platform
+
+/**
+ * Human-readable client device label recorded on refresh tokens (`device_info`).
+ * @since 261217
+ */
+fun currentDeviceInfo(): String {
+    val p = getPlatform()
+    return "${p.name} (${p.variant})"
+}

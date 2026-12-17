@@ -22,13 +22,29 @@ class AuthModule(
         val expiresIn: Instant,
     )
 
+    /**
+     * Bounded, low-cardinality registration attribution context sent with `/auth/register/email`.
+     * @since 261217
+     */
+    @Serializable
+    data class AppAuthSourceExtra(
+        val songId: Long? = null,
+        val playlistId: Long? = null,
+        val momentId: Long? = null,
+        val postId: Long? = null,
+        val profileUid: Long? = null,
+        val inviterUid: Long? = null,
+    )
+
     @Serializable
     data class LoginReq(
         val email: String,
         val password: String,
         val code: String?,
         val deviceInfo: String,
-        val captchaKey: String
+        val captchaKey: String,
+        /** @since 261217 */
+        val source: String? = null,
     )
 
     @Serializable
@@ -47,7 +63,11 @@ class AuthModule(
         val password: String,
         val code: String,
         val deviceInfo: String,
-        val captchaKey: String
+        val captchaKey: String,
+        /** @since 261217 */
+        val source: String? = null,
+        /** @since 261217 */
+        val sourceExtra: AppAuthSourceExtra? = null,
     )
 
     @Serializable
@@ -62,7 +82,13 @@ class AuthModule(
 
 
     @Serializable
-    data class SendEmailCodeReq(val email: String)
+    data class SendEmailCodeReq(
+        val email: String,
+        /** @since 261217 */
+        val flow: String? = null,
+        /** @since 261217 */
+        val source: String? = null,
+    )
 
     suspend fun sendEmailCode(req: SendEmailCodeReq): WebResult<Unit> =
         client.post("/auth/send_email_code", req, auth = false)
@@ -84,10 +110,44 @@ class AuthModule(
     data class GenerateCaptchaResp(
         val captchaKey: String,
         val url: String,
+        /** @since 261217 */
+        val siteKey: String = "",
+        /** @since 261217 */
+        val alreadyPassed: Boolean = false,
+    )
+
+    /** @since 261217 */
+    @Serializable
+    data class GenerateCaptchaReq(
+        val flow: String? = null,
+        val source: String? = null,
     )
 
     suspend fun generateCaptcha(): WebResult<GenerateCaptchaResp>
         = client.get("/auth/captcha/generate", auth = false)
+
+    /** @since 261217 */
+    suspend fun generateCaptcha(flow: String?, source: String? = null): WebResult<GenerateCaptchaResp>
+        = client.get("/auth/captcha/generate", GenerateCaptchaReq(flow = flow, source = source), auth = false)
+
+    /** @since 261217 */
+    @Serializable
+    data class CaptchaStatusReq(
+        val captchaKey: String,
+    )
+
+    /**
+     * Kept as [String] (not a closed enum) so unknown future backend statuses degrade gracefully.
+     * @since 261217
+     */
+    @Serializable
+    data class CaptchaStatusResp(
+        val status: String = "",
+    )
+
+    /** @since 261217 */
+    suspend fun captchaStatus(captchaKey: String): WebResult<CaptchaStatusResp> =
+        client.get("/auth/captcha/status", CaptchaStatusReq(captchaKey), auth = false)
 
     @Serializable
     data class SubmitCaptchaReq(
@@ -97,6 +157,17 @@ class AuthModule(
 
     suspend fun submitCaptcha(req: SubmitCaptchaReq): WebResult<Unit>
         = client.post("/auth/captcha/submit", req, auth = false)
+
+    companion object {
+        /** @since 261217 */
+        const val CAPTCHA_STATUS_PENDING = "pending"
+        /** @since 261217 */
+        const val CAPTCHA_STATUS_PASSED = "passed"
+        /** @since 261217 */
+        const val CAPTCHA_STATUS_FAILED = "failed"
+        /** @since 261217 */
+        const val CAPTCHA_STATUS_EXPIRED = "expired"
+    }
 
 
     @Serializable

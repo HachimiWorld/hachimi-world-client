@@ -1,38 +1,11 @@
 package world.hachimi.app.ui.auth
 
-import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.auth_almost_there
-import hachimiworld.composeapp.generated.resources.auth_become_god
-import hachimiworld.composeapp.generated.resources.auth_code_placeholder
-import hachimiworld.composeapp.generated.resources.auth_complete_profile_subtitle
-import hachimiworld.composeapp.generated.resources.auth_confirm_password_placeholder
-import hachimiworld.composeapp.generated.resources.auth_email_placeholder
-import hachimiworld.composeapp.generated.resources.auth_finish
-import hachimiworld.composeapp.generated.resources.auth_forget_password
-import hachimiworld.composeapp.generated.resources.auth_gender_female
-import hachimiworld.composeapp.generated.resources.auth_gender_male
-import hachimiworld.composeapp.generated.resources.auth_gender_none
-import hachimiworld.composeapp.generated.resources.auth_intro_placeholder
-import hachimiworld.composeapp.generated.resources.auth_invalid_email
-import hachimiworld.composeapp.generated.resources.auth_login
-import hachimiworld.composeapp.generated.resources.auth_next_step
-import hachimiworld.composeapp.generated.resources.auth_nickname_placeholder
-import hachimiworld.composeapp.generated.resources.auth_one_more_step
-import hachimiworld.composeapp.generated.resources.auth_password_placeholder
-import hachimiworld.composeapp.generated.resources.auth_password_too_short
-import hachimiworld.composeapp.generated.resources.auth_passwords_not_match
-import hachimiworld.composeapp.generated.resources.auth_previous
-import hachimiworld.composeapp.generated.resources.auth_register
-import hachimiworld.composeapp.generated.resources.auth_resend
-import hachimiworld.composeapp.generated.resources.auth_resend_with_seconds
-import hachimiworld.composeapp.generated.resources.auth_skip
-import hachimiworld.composeapp.generated.resources.auth_verification_sent_subtitle
-import hachimiworld.composeapp.generated.resources.auth_welcome_home
-import hachimiworld.composeapp.generated.resources.common_back_cd
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,18 +14,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.SettingsBackupRestore
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,13 +35,47 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.autofill.contentType
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.auth_almost_there
+import hachimiworld.composeapp.generated.resources.auth_become_god
+import hachimiworld.composeapp.generated.resources.auth_code_auto_submit_hint
+import hachimiworld.composeapp.generated.resources.auth_code_placeholder
+import hachimiworld.composeapp.generated.resources.auth_complete_profile_subtitle
+import hachimiworld.composeapp.generated.resources.auth_default_god_name_hint
+import hachimiworld.composeapp.generated.resources.auth_email_placeholder
+import hachimiworld.composeapp.generated.resources.auth_finish
+import hachimiworld.composeapp.generated.resources.auth_forget_password
+import hachimiworld.composeapp.generated.resources.auth_gender_female
+import hachimiworld.composeapp.generated.resources.auth_gender_male
+import hachimiworld.composeapp.generated.resources.auth_gender_none
+import hachimiworld.composeapp.generated.resources.auth_intro_optional_placeholder
+import hachimiworld.composeapp.generated.resources.auth_invalid_email
+import hachimiworld.composeapp.generated.resources.auth_login
+import hachimiworld.composeapp.generated.resources.auth_next_step
+import hachimiworld.composeapp.generated.resources.auth_nickname_placeholder
+import hachimiworld.composeapp.generated.resources.auth_one_more_step
+import hachimiworld.composeapp.generated.resources.auth_password_placeholder
+import hachimiworld.composeapp.generated.resources.auth_password_too_short
+import hachimiworld.composeapp.generated.resources.auth_previous
+import hachimiworld.composeapp.generated.resources.auth_register
+import hachimiworld.composeapp.generated.resources.auth_resend
+import hachimiworld.composeapp.generated.resources.auth_resend_with_seconds
+import hachimiworld.composeapp.generated.resources.auth_skip
+import hachimiworld.composeapp.generated.resources.auth_verification_sent_subtitle
+import hachimiworld.composeapp.generated.resources.auth_welcome_home
+import hachimiworld.composeapp.generated.resources.common_back_cd
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import soup.compose.material.motion.animation.materialSharedAxisX
@@ -75,29 +83,36 @@ import soup.compose.material.motion.animation.rememberSlideDistance
 import world.hachimi.app.model.AuthViewModel
 import world.hachimi.app.nav.HandleNavigationRequests
 import world.hachimi.app.nav.LocalNavigator
+import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.TestTags
-import world.hachimi.app.ui.auth.components.CaptchaDialog
 import world.hachimi.app.ui.auth.components.FormContent
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
+import world.hachimi.app.ui.auth.components.PlatformCaptchaModal
+import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.AccentButton
+import world.hachimi.app.ui.design.components.CircularProgressIndicator
 import world.hachimi.app.ui.design.components.ElevatedCard
 import world.hachimi.app.ui.design.components.HachimiIconButton
 import world.hachimi.app.ui.design.components.Icon
+import world.hachimi.app.ui.design.components.RadioButton
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
 import world.hachimi.app.ui.insets.multiplatformSafeDrawingPadding
+import world.hachimi.app.ui.theme.LocalDarkMode
+import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.util.singleLined
 import world.hachimi.app.util.validateEmailPattern
 import world.hachimi.app.util.validatePasswordPattern
 
 @Composable
 fun AuthScreen(
-    displayLoginAsInitial: Boolean,
-    vm: AuthViewModel = koinViewModel()
+    route: Route.Auth,
+    vm: AuthViewModel = koinViewModel(),
 ) {
-    DisposableEffect(vm) {
-        vm.mounted()
+    val displayLoginAsInitial = route.initialLogin
+    DisposableEffect(vm, route) {
+        vm.mounted(route)
         onDispose { vm.unmount() }
     }
     val navigator = LocalNavigator.current
@@ -105,8 +120,95 @@ fun AuthScreen(
 
     HandleNavigationRequests(vm.navigationRequests, navigator)
 
+    val page = when {
+        isLogin -> AuthPage.Login
+        vm.regStep == 0 -> AuthPage.Register
+        vm.regStep == 1 -> AuthPage.RegisterVerify
+        vm.regStep == 2 -> AuthPage.RegisterProfile
+        else -> AuthPage.Login
+    }
+
+    AuthScreenLayout(
+        page = page,
+        onBack = { navigator.finishAuth() },
+        loginContent = {
+            LoginFormContent(
+                email = vm.email,
+                onEmailChange = { vm.email = it.singleLined() },
+                password = vm.password,
+                onPasswordChange = { vm.password = it.singleLined() },
+                isOperating = vm.isOperating,
+                onForgetPassword = vm::forgetPassword,
+                onToRegister = { isLogin = false },
+                onSubmitLogin = vm::startLogin,
+            )
+        },
+        registerContent = {
+            RegisterFormContent(
+                email = vm.regEmail,
+                onEmailChange = { vm.regEmail = it.singleLined() },
+                password = vm.regPassword,
+                onPasswordChange = { vm.regPassword = it.singleLined() },
+                isOperating = vm.isOperating,
+                onToLogin = { isLogin = true },
+                onNextStep = vm::regNextStep,
+            )
+        },
+        verifyContent = {
+            RegisterVerifyFormContent(
+                code = vm.regCode,
+                onCodeChange = vm::updateRegCode,
+                remainSecs = vm.regCodeRemainSecs,
+                isOperating = vm.isOperating,
+                onResend = vm::regSendEmailCode,
+                onPrevious = { vm.regStep = 0 },
+                onSubmit = vm::regNextStep,
+            )
+        },
+        profileContent = {
+            RegisterProfileFormContent(
+                generatedUsername = vm.generatedUsername,
+                name = vm.name,
+                onNameChange = { vm.name = it.singleLined() },
+                intro = vm.intro,
+                onIntroChange = { vm.intro = it },
+                gender = vm.gender,
+                onGenderChange = { vm.gender = it },
+                isOperating = vm.isOperating,
+                onFinish = vm::finishRegister,
+                onSkip = vm::skipProfile,
+            )
+        },
+    )
+
+    vm.activeCaptchaChallenge?.let { challenge ->
+        PlatformCaptchaModal(
+            challenge = challenge,
+            darkTheme = LocalDarkMode.current,
+            submitting = vm.submittingCaptchaToken,
+            onSubmitToken = vm::submitCaptchaToken,
+            onVerifiedByPage = vm::onCaptchaVerifiedByPage,
+            onCancel = vm::cancelCaptcha,
+        )
+    }
+}
+
+internal enum class AuthPage {
+    Login, Register, RegisterVerify, RegisterProfile
+}
+
+@Composable
+internal fun AuthScreenLayout(
+    page: AuthPage,
+    onBack: () -> Unit,
+    loginContent: @Composable () -> Unit,
+    registerContent: @Composable () -> Unit,
+    verifyContent: @Composable () -> Unit,
+    profileContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        Modifier
+        modifier
             .fillMaxSize()
             .testTag(TestTags.AUTH_SCREEN)
             .multiplatformSafeDrawingPadding()
@@ -116,11 +218,15 @@ fun AuthScreen(
                 .padding(16.dp)
                 .align(Alignment.TopStart)
                 .testTag(TestTags.AUTH_BACK),
-            onClick = { navigator.back() },
-            touchMode = true
+            onClick = onBack,
+            touchMode = true,
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back_cd))
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(Res.string.common_back_cd),
+            )
         }
+
         ElevatedCard(
             Modifier
                 .padding(horizontal = 24.dp, vertical = 24.dp)
@@ -128,220 +234,122 @@ fun AuthScreen(
                 .fillMaxWidth()
                 .align(Alignment.Center)
         ) {
-            val form = when {
-                isLogin -> Form.Login
-                vm.regStep == 0 -> Form.Register
-                vm.regStep == 1 -> Form.RegisterVerify
-                vm.regStep == 2 -> Form.RegisterProfile
-                else -> error("unreachable")
-            }
-
             val slideDistance = rememberSlideDistance()
-
             AnimatedContent(
-                modifier = Modifier,
-                targetState = form,
+                targetState = page,
                 transitionSpec = {
                     materialSharedAxisX(targetState > initialState, slideDistance)
-                }
-            ) { page ->
-                Box(Modifier.padding(horizontal = 32.dp, vertical = 24.dp)) {
-                    when (page) {
-                        Form.Login -> LoginForm(
-                            vm = vm,
-                            toRegister = { isLogin = false }
-                        )
-
-                        Form.Register -> RegisterForm(
-                            vm = vm,
-                            toLogin = { isLogin = true }
-                        )
-
-                        Form.RegisterVerify -> RegisterVerifyForm(vm)
-                        Form.RegisterProfile -> RegisterProfileForm(vm)
+                },
+            ) { currentPage ->
+                Box(
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 32.dp, vertical = 24.dp)
+                ) {
+                    when (currentPage) {
+                        AuthPage.Login -> loginContent()
+                        AuthPage.Register -> registerContent()
+                        AuthPage.RegisterVerify -> verifyContent()
+                        AuthPage.RegisterProfile -> profileContent()
                     }
                 }
             }
         }
     }
-
-    if (vm.showCaptchaDialog) CaptchaDialog(
-        processing = vm.isOperating,
-        onConfirm = { vm.finishCaptcha() }
-    )
-}
-
-private enum class Form {
-    Login, Register, RegisterVerify, RegisterProfile
 }
 
 @Composable
-private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
+internal fun LoginFormContent(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    isOperating: Boolean,
+    onForgetPassword: () -> Unit,
+    onToRegister: () -> Unit,
+    onSubmitLogin: () -> Unit,
+) {
+    val autoFillManager = LocalAutofillManager.current
+    var emailFocused by remember { mutableStateOf(false) }
+    val passwordFocusRequester = remember { FocusRequester() }
+
     FormContent(
         title = { Text(stringResource(Res.string.auth_welcome_home)) },
-        subtitle = {}
+        subtitle = {},
     ) {
-        Column(Modifier) {
+        Column {
             TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.Username),
-                value = vm.email,
-                onValueChange = { vm.email = it.singleLined() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .contentType(ContentType.EmailAddress + ContentType.Username)
+                    .onFocusChanged { emailFocused = it.isFocused },
+                value = email,
+                onValueChange = onEmailChange,
                 placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
                 leadingIcon = { Icon(Icons.Outlined.Mail, null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { passwordFocusRequester.requestFocus() },
                 ),
             )
-            Spacer(Modifier.height(24.dp))
+            EmailDomainChips(
+                email = email,
+                visible = emailFocused || email.contains('@'),
+                onSelectDomain = { completed ->
+                    onEmailChange(completed)
+                    passwordFocusRequester.requestFocus()
+                },
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Spacer(Modifier.height(18.dp))
+
             var showPassword by remember { mutableStateOf(false) }
+            val canSubmit = !isOperating && email.trim().isNotEmpty() && password.isNotBlank()
             TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.Password),
-                value = vm.password,
-                onValueChange = { vm.password = it.singleLined() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(passwordFocusRequester)
+                    .contentType(ContentType.Password),
+                value = password,
+                onValueChange = onPasswordChange,
                 leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                 placeholder = { Text(stringResource(Res.string.auth_password_placeholder)) },
                 trailingIcon = {
                     PasswordToggleButton(
                         showPassword,
-                        onValueChange = { showPassword = it })
+                        onValueChange = { showPassword = it },
+                    )
                 },
                 singleLine = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
+                    imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = {
-                    if (!vm.isOperating && vm.email.isNotBlank() && vm.password.isNotBlank()) {
-                        vm.startLogin()
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (canSubmit) {
+                            autoFillManager?.commit()
+                            onSubmitLogin()
+                        }
                     }
-                })
+                ),
             )
             Spacer(Modifier.height(8.dp))
             TextButton(
                 modifier = Modifier.align(Alignment.End),
-                onClick = { vm.forgetPassword() }
+                onClick = onForgetPassword,
             ) {
                 Text(stringResource(Res.string.auth_forget_password))
             }
             Spacer(Modifier.height(24.dp))
-            Row(Modifier.fillMaxWidth()) {
-                TextButton(modifier = Modifier.height(48.dp), onClick = toRegister) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(modifier = Modifier.height(48.dp), onClick = onToRegister) {
                     Text(stringResource(Res.string.auth_register))
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                AccentButton(
-                    modifier = Modifier.size(width = 112.dp, height = 48.dp),
-                    onClick = { vm.startLogin() },
-                    enabled = !vm.isOperating && vm.email.isNotBlank() && vm.password.isNotBlank(),
-                ) {
-                    Text(stringResource(Res.string.auth_login))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
-    FormContent(
-        title = { Text(stringResource(Res.string.auth_become_god)) },
-        subtitle = {}
-    ) {
-        Column(Modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Compute help texts during composition (avoid calling stringResource from non-composable callbacks)
-            val autoFillManager = LocalAutofillManager.current
-            var showEmailHelp by remember { mutableStateOf(false) }
-            TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.NewUsername),
-                value = vm.regEmail,
-                onValueChange = {
-                    vm.regEmail = it.singleLined()
-                    showEmailHelp = !validateEmailPattern(vm.regEmail)
-                },
-                leadingIcon = { Icon(Icons.Outlined.Mail, null) },
-                placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next
-                ),
-                supportingText = {
-                    Text(if (showEmailHelp) stringResource(Res.string.auth_invalid_email) else "")
-                }
-            )
-            var showPassword by remember { mutableStateOf(false) }
-            var showPasswordHelp by remember { mutableStateOf(false) }
-            TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.NewPassword),
-                value = vm.regPassword,
-                onValueChange = {
-                    vm.regPassword = it.singleLined()
-                    showPasswordHelp = !validatePasswordPattern(vm.regPassword)
-                },
-                leadingIcon = { Icon(Icons.Outlined.Lock, null) },
-                placeholder = { Text(stringResource(Res.string.auth_password_placeholder)) },
-                trailingIcon = {
-                    PasswordToggleButton(
-                        showPassword,
-                        onValueChange = { showPassword = it }
-                    )
-                },
-                singleLine = true,
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Next
-                ),
-                supportingText = {
-                    Text(if (showPasswordHelp) stringResource(Res.string.auth_password_too_short) else "")
-                }
-            )
-            var showRepeatPassword by remember { mutableStateOf(false) }
-            var showRepeatPasswordHelp by remember { mutableStateOf(false) }
-            TextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = vm.regPasswordRepeat,
-                onValueChange = {
-                    vm.regPasswordRepeat = it.singleLined()
-                    showRepeatPasswordHelp = vm.regPasswordRepeat != vm.regPassword
-                },
-                leadingIcon = { Icon(Icons.Outlined.SettingsBackupRestore, null) },
-                placeholder = { Text(stringResource(Res.string.auth_confirm_password_placeholder)) },
-                trailingIcon = {
-                    PasswordToggleButton(
-                        showRepeatPassword,
-                        onValueChange = { showRepeatPassword = it }
-                    )
-                },
-                singleLine = true,
-                visualTransformation = if (showRepeatPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Next
-                ),
-                supportingText = {
-                    Text(if (showRepeatPasswordHelp) stringResource(Res.string.auth_passwords_not_match) else "")
-                }
-            )
-
-            val enabled by remember {
-                derivedStateOf {
-                    vm.regEmail.isNotBlank() && vm.regPassword.isNotBlank()
-                            && vm.regPassword == vm.regPasswordRepeat
-                }
-            }
-
-            Row(Modifier.fillMaxWidth()) {
-                TextButton(
-                    modifier = Modifier.size(width = 112.dp, height = 48.dp),
-                    onClick = toLogin
-                ) {
-                    Text(stringResource(Res.string.auth_login))
                 }
 
                 Spacer(Modifier.weight(1f))
@@ -350,11 +358,19 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = {
                         autoFillManager?.commit()
-                        vm.regNextStep()
+                        onSubmitLogin()
                     },
-                    enabled = enabled && !vm.isOperating,
+                    enabled = canSubmit,
                 ) {
-                    Text(stringResource(Res.string.auth_next_step))
+                    if (isOperating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = HachimiTheme.colorScheme.onSurfaceReverse,
+                        )
+                    } else {
+                        Text(stringResource(Res.string.auth_login))
+                    }
                 }
             }
         }
@@ -362,51 +378,252 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
 }
 
 @Composable
-private fun RegisterVerifyForm(vm: AuthViewModel) {
+internal fun RegisterFormContent(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    isOperating: Boolean,
+    onToLogin: () -> Unit,
+    onNextStep: () -> Unit,
+    forceShowDomainChips: Boolean = false,
+) {
+    val autoFillManager = LocalAutofillManager.current
+    val passwordFocusRequester = remember { FocusRequester() }
+
+    var emailFocused by remember { mutableStateOf(false) }
+    var emailHadFocus by remember { mutableStateOf(false) }
+    var showEmailError by remember { mutableStateOf(false) }
+
+    var passwordFocused by remember { mutableStateOf(false) }
+    var passwordHadFocus by remember { mutableStateOf(false) }
+    var showPasswordError by remember { mutableStateOf(false) }
+    var showPassword by remember { mutableStateOf(false) }
+
+    fun trySubmit() {
+        val emailOk = validateEmailPattern(email)
+        val passwordOk = validatePasswordPattern(password)
+        showEmailError = !emailOk
+        showPasswordError = !passwordOk
+        if (emailOk && passwordOk && !isOperating) {
+            autoFillManager?.commit()
+            onNextStep()
+        }
+    }
+
     FormContent(
-        title = { Text(stringResource(Res.string.auth_almost_there)) },
-        subtitle = { Text(stringResource(Res.string.auth_verification_sent_subtitle)) }
+        title = { Text(stringResource(Res.string.auth_become_god)) },
+        subtitle = {},
     ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column {
                 TextField(
-                    modifier = Modifier.weight(1f),
-                    value = vm.regCode,
-                    onValueChange = { vm.regCode = it.singleLined() },
-                    leadingIcon = { Icon(Icons.Outlined.Security, null) },
-                    placeholder = { Text(stringResource(Res.string.auth_code_placeholder)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .contentType(ContentType.EmailAddress + ContentType.NewUsername)
+                        .onFocusChanged { state ->
+                            if (state.isFocused) {
+                                emailFocused = true
+                                emailHadFocus = true
+                            } else {
+                                emailFocused = false
+                                if (emailHadFocus && email.isNotBlank()) {
+                                    showEmailError = !validateEmailPattern(email)
+                                }
+                            }
+                        },
+                    value = email,
+                    onValueChange = { next ->
+                        onEmailChange(next)
+                        if (showEmailError) {
+                            showEmailError = false
+                        }
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Mail, null) },
+                    placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
                     ),
-                    keyboardActions = KeyboardActions(onDone = {
-                        if (!vm.isOperating && vm.regCode.isNotBlank()) {
-                            vm.regNextStep()
+                    keyboardActions = KeyboardActions(
+                        onNext = { passwordFocusRequester.requestFocus() },
+                    ),
+                    supportingText = if (showEmailError) {
+                        {
+                            Text(
+                                text = stringResource(Res.string.auth_invalid_email),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                         }
-                    })
+                    } else null,
+                )
+                EmailDomainChips(
+                    email = email,
+                    visible = forceShowDomainChips || emailFocused || email.contains('@'),
+                    onSelectDomain = { completed ->
+                        onEmailChange(completed)
+                        showEmailError = false
+                        passwordFocusRequester.requestFocus()
+                    },
+                    modifier = Modifier.padding(top = 6.dp),
                 )
             }
+
+            TextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(passwordFocusRequester)
+                    .contentType(ContentType.NewPassword)
+                    .onFocusChanged { state ->
+                        if (state.isFocused) {
+                            passwordFocused = true
+                            passwordHadFocus = true
+                        } else {
+                            passwordFocused = false
+                            if (passwordHadFocus && password.isNotBlank()) {
+                                showPasswordError = !validatePasswordPattern(password)
+                            }
+                        }
+                    },
+                value = password,
+                onValueChange = { next ->
+                    onPasswordChange(next)
+                    if (showPasswordError) {
+                        showPasswordError = false
+                    }
+                },
+                leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+                placeholder = { Text(stringResource(Res.string.auth_password_placeholder)) },
+                trailingIcon = {
+                    PasswordToggleButton(
+                        showPassword,
+                        onValueChange = { showPassword = it },
+                    )
+                },
+                singleLine = true,
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (email.isNotBlank() && password.isNotBlank()) {
+                            trySubmit()
+                        }
+                    },
+                ),
+                supportingText = if (showPasswordError) {
+                    {
+                        Text(
+                            text = stringResource(Res.string.auth_password_too_short),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                } else null,
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            val canClickNext = email.trim().isNotEmpty() && password.isNotBlank() && !isOperating
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    modifier = Modifier.height(48.dp),
+                    onClick = onToLogin,
+                ) {
+                    Text(stringResource(Res.string.auth_login))
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                AccentButton(
+                    modifier = Modifier.size(width = 112.dp, height = 48.dp),
+                    onClick = ::trySubmit,
+                    enabled = canClickNext,
+                ) {
+                    if (isOperating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = HachimiTheme.colorScheme.onSurfaceReverse,
+                        )
+                    } else {
+                        Text(stringResource(Res.string.auth_next_step))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RegisterVerifyFormContent(
+    code: String,
+    onCodeChange: (String) -> Unit,
+    remainSecs: Int,
+    isOperating: Boolean,
+    onResend: () -> Unit,
+    onPrevious: () -> Unit,
+    onSubmit: () -> Unit,
+) {
+    val codeFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { codeFocusRequester.requestFocus() }
+    }
+
+    FormContent(
+        title = { Text(stringResource(Res.string.auth_almost_there)) },
+        subtitle = { Text(stringResource(Res.string.auth_verification_sent_subtitle)) },
+    ) {
+        Column {
+            TextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(codeFocusRequester)
+                    .contentType(ContentType.SmsOtpCode),
+                value = code,
+                onValueChange = onCodeChange,
+                leadingIcon = { Icon(Icons.Outlined.Security, null) },
+                placeholder = { Text(stringResource(Res.string.auth_code_placeholder)) },
+                supportingText = {
+                    Text(
+                        text = stringResource(Res.string.auth_code_auto_submit_hint),
+                        color = HachimiTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (!isOperating && code.isNotBlank()) {
+                            onSubmit()
+                        }
+                    }
+                ),
+            )
+
             Spacer(Modifier.height(8.dp))
-            val sendCodeEnabled = vm.regCodeRemainSecs < 0
+            val sendCodeEnabled = remainSecs < 0
             TextButton(
                 modifier = Modifier.align(Alignment.End),
-                onClick = { vm.regSendEmailCode() },
-                enabled = sendCodeEnabled && !vm.isOperating
+                onClick = onResend,
+                enabled = sendCodeEnabled && !isOperating,
             ) {
                 Text(
                     if (sendCodeEnabled) stringResource(Res.string.auth_resend)
-                    else stringResource(Res.string.auth_resend_with_seconds, vm.regCodeRemainSecs)
+                    else stringResource(Res.string.auth_resend_with_seconds, remainSecs)
                 )
             }
             Spacer(Modifier.height(24.dp))
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
-                    onClick = { vm.regStep = 0 }
+                    onClick = onPrevious,
+                    enabled = !isOperating,
                 ) {
                     Text(stringResource(Res.string.auth_previous))
                 }
@@ -415,72 +632,338 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
 
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
-                    onClick = { vm.regNextStep() },
-                    enabled = vm.regCode.isNotBlank() && !vm.isOperating
+                    onClick = onSubmit,
+                    enabled = code.isNotBlank() && !isOperating,
                 ) {
-                    Text(stringResource(Res.string.auth_next_step))
+                    if (isOperating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = HachimiTheme.colorScheme.onSurfaceReverse,
+                        )
+                    } else {
+                        Text(stringResource(Res.string.auth_next_step))
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RegisterProfileForm(vm: AuthViewModel) {
+internal fun RegisterProfileFormContent(
+    generatedUsername: String,
+    name: String,
+    onNameChange: (String) -> Unit,
+    intro: String,
+    onIntroChange: (String) -> Unit,
+    gender: Int?,
+    onGenderChange: (Int) -> Unit,
+    isOperating: Boolean,
+    onFinish: () -> Unit,
+    onSkip: () -> Unit,
+) {
     FormContent(
         title = { Text(stringResource(Res.string.auth_one_more_step)) },
-        subtitle = { Text(stringResource(Res.string.auth_complete_profile_subtitle)) }
+        subtitle = { Text(stringResource(Res.string.auth_complete_profile_subtitle)) },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             TextField(
                 modifier = Modifier.fillMaxWidth(),
-                value = vm.name,
-                onValueChange = { vm.name = it.singleLined() },
+                value = name,
+                onValueChange = onNameChange,
                 placeholder = { Text(stringResource(Res.string.auth_nickname_placeholder)) },
+                supportingText = if (generatedUsername.isNotEmpty()) {
+                    {
+                        Text(
+                            text = stringResource(Res.string.auth_default_god_name_hint, generatedUsername),
+                            color = HachimiTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                        )
+                    }
+                } else null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Next
+                    imeAction = ImeAction.Next,
                 ),
             )
+
             TextField(
                 modifier = Modifier.fillMaxWidth(),
-                value = vm.intro,
-                onValueChange = { vm.intro = it },
-                placeholder = { Text(stringResource(Res.string.auth_intro_placeholder)) },
-                maxLines = 4,
-                minLines = 4,
+                value = intro,
+                onValueChange = onIntroChange,
+                placeholder = { Text(stringResource(Res.string.auth_intro_optional_placeholder)) },
+                maxLines = 3,
+                minLines = 2,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Next
+                    imeAction = ImeAction.Default,
                 ),
             )
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = vm.gender == 0, onClick = { vm.gender = 0 })
-                Text(stringResource(Res.string.auth_gender_male))
-
-                RadioButton(selected = vm.gender == 1, onClick = { vm.gender = 1 })
-                Text(stringResource(Res.string.auth_gender_female))
-
-                RadioButton(selected = vm.gender == 2, onClick = { vm.gender = 2 })
-                Text(stringResource(Res.string.auth_gender_none))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RadioButton(
+                    selected = gender == 0,
+                    onClick = { onGenderChange(0) },
+                ) {
+                    Text(stringResource(Res.string.auth_gender_male))
+                }
+                RadioButton(
+                    selected = gender == 1,
+                    onClick = { onGenderChange(1) },
+                ) {
+                    Text(stringResource(Res.string.auth_gender_female))
+                }
+                RadioButton(
+                    selected = gender == 2,
+                    onClick = { onGenderChange(2) },
+                ) {
+                    Text(stringResource(Res.string.auth_gender_none))
+                }
             }
 
-            AccentButton(
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                onClick = { vm.finishRegister() },
-                enabled = vm.name.isNotBlank() && vm.intro.isNotBlank() && vm.gender != null && !vm.isOperating
-            ) {
-                Text(stringResource(Res.string.auth_finish))
-            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AccentButton(
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    onClick = onFinish,
+                    enabled = name.trim().isNotEmpty() && !isOperating,
+                ) {
+                    if (isOperating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = HachimiTheme.colorScheme.onSurfaceReverse,
+                        )
+                    } else {
+                        Text(stringResource(Res.string.auth_finish))
+                    }
+                }
 
-            TextButton(
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                onClick = { vm.skipProfile() }
-            ) {
-                Text(stringResource(Res.string.auth_skip))
+                TextButton(
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    onClick = onSkip,
+                    enabled = !isOperating,
+                ) {
+                    Text(stringResource(Res.string.auth_skip))
+                }
             }
         }
+    }
+}
+
+// ─── Previews ────────────────────────────────────────────────────────
+
+@Preview(widthDp = 420, heightDp = 720, name = "Login · Light")
+@Composable
+private fun LoginLightPreview() {
+    PreviewTheme(darkTheme = false, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.Login,
+            onBack = {},
+            loginContent = {
+                LoginFormContent(
+                    email = "mambo@",
+                    onEmailChange = {},
+                    password = "",
+                    onPasswordChange = {},
+                    isOperating = false,
+                    onForgetPassword = {},
+                    onToRegister = {},
+                    onSubmitLogin = {},
+                )
+            },
+            registerContent = {},
+            verifyContent = {},
+            profileContent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 420, heightDp = 720, name = "Login · Dark")
+@Composable
+private fun LoginDarkPreview() {
+    PreviewTheme(darkTheme = true, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.Login,
+            onBack = {},
+            loginContent = {
+                LoginFormContent(
+                    email = "mambo@qq.com",
+                    onEmailChange = {},
+                    password = "password123",
+                    onPasswordChange = {},
+                    isOperating = false,
+                    onForgetPassword = {},
+                    onToRegister = {},
+                    onSubmitLogin = {},
+                )
+            },
+            registerContent = {},
+            verifyContent = {},
+            profileContent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 420, heightDp = 760, name = "Register · Light (Domain Chips)")
+@Composable
+private fun RegisterLightPreview() {
+    PreviewTheme(darkTheme = false, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.Register,
+            onBack = {},
+            loginContent = {},
+            registerContent = {
+                RegisterFormContent(
+                    email = "hachimi",
+                    onEmailChange = {},
+                    password = "",
+                    onPasswordChange = {},
+                    isOperating = false,
+                    onToLogin = {},
+                    onNextStep = {},
+                    forceShowDomainChips = true,
+                )
+            },
+            verifyContent = {},
+            profileContent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 420, heightDp = 760, name = "Register · Dark")
+@Composable
+private fun RegisterDarkPreview() {
+    PreviewTheme(darkTheme = true, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.Register,
+            onBack = {},
+            loginContent = {},
+            registerContent = {
+                RegisterFormContent(
+                    email = "mambo@q",
+                    onEmailChange = {},
+                    password = "password123",
+                    onPasswordChange = {},
+                    isOperating = false,
+                    onToLogin = {},
+                    onNextStep = {},
+                    forceShowDomainChips = true,
+                )
+            },
+            verifyContent = {},
+            profileContent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 420, heightDp = 720, name = "Verify OTP · Light")
+@Composable
+private fun VerifyLightPreview() {
+    PreviewTheme(darkTheme = false, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.RegisterVerify,
+            onBack = {},
+            loginContent = {},
+            registerContent = {},
+            verifyContent = {
+                RegisterVerifyFormContent(
+                    code = "4829",
+                    onCodeChange = {},
+                    remainSecs = 54,
+                    isOperating = false,
+                    onResend = {},
+                    onPrevious = {},
+                    onSubmit = {},
+                )
+            },
+            profileContent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 420, heightDp = 720, name = "Verify OTP · Dark")
+@Composable
+private fun VerifyDarkPreview() {
+    PreviewTheme(darkTheme = true, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.RegisterVerify,
+            onBack = {},
+            loginContent = {},
+            registerContent = {},
+            verifyContent = {
+                RegisterVerifyFormContent(
+                    code = "482910",
+                    onCodeChange = {},
+                    remainSecs = -1,
+                    isOperating = false,
+                    onResend = {},
+                    onPrevious = {},
+                    onSubmit = {},
+                )
+            },
+            profileContent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 420, heightDp = 780, name = "Profile (只差一步) · Light")
+@Composable
+private fun ProfileLightPreview() {
+    PreviewTheme(darkTheme = false, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.RegisterProfile,
+            onBack = {},
+            loginContent = {},
+            registerContent = {},
+            verifyContent = {},
+            profileContent = {
+                RegisterProfileFormContent(
+                    generatedUsername = "神人04829103",
+                    name = "神人04829103",
+                    onNameChange = {},
+                    intro = "",
+                    onIntroChange = {},
+                    gender = 2,
+                    onGenderChange = {},
+                    isOperating = false,
+                    onFinish = {},
+                    onSkip = {},
+                )
+            },
+        )
+    }
+}
+
+@Preview(widthDp = 420, heightDp = 780, name = "Profile (只差一步) · Dark")
+@Composable
+private fun ProfileDarkPreview() {
+    PreviewTheme(darkTheme = true, background = true) {
+        AuthScreenLayout(
+            page = AuthPage.RegisterProfile,
+            onBack = {},
+            loginContent = {},
+            registerContent = {},
+            verifyContent = {},
+            profileContent = {
+                RegisterProfileFormContent(
+                    generatedUsername = "神人04829103",
+                    name = "神人04829103",
+                    onNameChange = {},
+                    intro = "",
+                    onIntroChange = {},
+                    gender = 2,
+                    onGenderChange = {},
+                    isOperating = false,
+                    onFinish = {},
+                    onSkip = {},
+                )
+            },
+        )
     }
 }

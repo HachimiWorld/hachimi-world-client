@@ -126,6 +126,7 @@ class ApiClient(
     private val authLock = Mutex()
     internal var accessToken: String? = null
     internal var refreshToken: String? = null
+    internal var deviceInfo: String = "Desktop Client"
 
     /**
      * How far the server clock is ahead of the local clock, in seconds. Negative when the local clock is ahead.
@@ -141,9 +142,17 @@ class ApiClient(
      * @param freshlyIssued Whether the tokens were issued by the server just now (e.g. from a login response).
      * Only then can its `iat` tell us how far the local clock is off. Tokens restored from storage are old.
      */
-    fun setToken(accessToken: String?, refreshToken: String?, freshlyIssued: Boolean = false) {
+    fun setToken(
+        accessToken: String?,
+        refreshToken: String?,
+        freshlyIssued: Boolean = false,
+        deviceInfo: String? = null,
+    ) {
         this.accessToken = accessToken
         this.refreshToken = refreshToken
+        if (deviceInfo != null) {
+            this.deviceInfo = deviceInfo
+        }
         if (freshlyIssued && accessToken != null) updateClockOffset(accessToken)
     }
 
@@ -309,7 +318,7 @@ class ApiClient(
                             authModule.rawRefreshToken(
                                 AuthModule.RefreshTokenReq(
                                     refreshToken = refreshToken!!,
-                                    deviceInfo = "Desktop Client" // TODO: Get device infoa
+                                    deviceInfo = deviceInfo,
                                 )
                             )
                         } catch (e: Throwable) {
