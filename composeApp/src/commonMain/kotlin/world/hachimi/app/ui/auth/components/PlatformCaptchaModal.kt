@@ -14,8 +14,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.auth_captcha_auto_message
-import hachimiworld.composeapp.generated.resources.auth_captcha_reopen
+import hachimiworld.composeapp.generated.resources.auth_captcha_message
+import hachimiworld.composeapp.generated.resources.auth_captcha_open_browser
 import hachimiworld.composeapp.generated.resources.auth_captcha_title
 import hachimiworld.composeapp.generated.resources.common_cancel
 import org.jetbrains.compose.resources.stringResource
@@ -65,8 +65,8 @@ expect fun PlatformCaptchaModal(
 internal fun AutoWaitingCaptchaDialog(
     onReopen: () -> Unit,
     onCancel: () -> Unit,
-    message: String = stringResource(Res.string.auth_captcha_auto_message),
-    reopenLabel: String = stringResource(Res.string.auth_captcha_reopen),
+    message: String = stringResource(Res.string.auth_captcha_message),
+    reopenLabel: String = stringResource(Res.string.auth_captcha_open_browser),
 ) {
     AlertDialog(
         onDismissRequest = onCancel,

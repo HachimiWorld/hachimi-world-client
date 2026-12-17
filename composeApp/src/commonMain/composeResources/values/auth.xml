@@ -8,10 +8,7 @@
     <string name="auth_forget_captcha_failed">Captcha verification failed, please try again later</string>
     <string name="auth_captcha_title">Please complete verification</string>
     <string name="auth_captcha_message">Please complete the captcha in the opened browser page.</string>
-    <string name="auth_captcha_auto_message">Complete verification in the opened browser page. This screen will continue automatically.</string>
-    <string name="auth_captcha_inline_message">Complete the verification below to continue automatically.</string>
     <string name="auth_captcha_open_browser">Open in browser</string>
-    <string name="auth_captcha_reopen">Reopen verification page</string>
     <string name="auth_captcha_help_label">No popup?</string>
     <string name="auth_captcha_help_message">For Safari: open Settings > App > Safari and disable "Block Pop-ups", or use Chrome; on desktop check if blocked by security software.</string>
     <string name="auth_captcha_confirm">I've completed it, continue</string>
@@ -29,17 +26,14 @@
     <string name="auth_passwords_not_match">Passwords do not match</string>
     <string name="auth_almost_there">Almost there</string>
     <string name="auth_verification_sent_subtitle">Verification code has been sent to your email. If you don't receive it, check your spam folder.</string>
-    <string name="auth_code_placeholder">6-digit code</string>
-    <string name="auth_code_auto_submit_hint">Submits automatically once all 6 digits are entered</string>
+    <string name="auth_code_placeholder">Verification code</string>
     <string name="auth_resend">Resend</string>
     <string name="auth_resend_with_seconds">Resend (%1$d s)</string>
     <string name="auth_previous">Previous</string>
     <string name="auth_one_more_step">One more step</string>
     <string name="auth_complete_profile_subtitle">Complete your profile</string>
-    <string name="auth_default_god_name_hint">Assigned default nickname %1$s. Keep it or change it below.</string>
     <string name="auth_nickname_placeholder">Nickname</string>
     <string name="auth_intro_placeholder">Tell us about yourself</string>
-    <string name="auth_intro_optional_placeholder">Tell us about yourself (optional)</string>
     <string name="auth_gender_male">Male</string>
     <string name="auth_gender_female">Female</string>
     <string name="auth_gender_none">No gender</string>
@@ -52,7 +46,7 @@
 
     <string name="auth_new_password_placeholder">New password</string>
 
-    <string name="auth_verify_code_placeholder">6-digit code</string>
+    <string name="auth_verify_code_placeholder">Verification code</string>
     <string name="auth_send">Send</string>
     <string name="auth_resend_seconds">Resend (%1$d s)</string>
 

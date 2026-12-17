@@ -26,6 +26,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -145,20 +146,25 @@ internal fun ForgetPasswordContent(
 ) {
     val passwordFocusRequester = remember { FocusRequester() }
     val codeFocusRequester = remember { FocusRequester() }
+    val currentEmail by rememberUpdatedState(email)
+    val currentPassword by rememberUpdatedState(password)
 
     var emailFocused by remember { mutableStateOf(false) }
     var emailHadFocus by remember { mutableStateOf(false) }
-    var showEmailError by remember { mutableStateOf(false) }
+    var emailValidationArmed by remember { mutableStateOf(false) }
 
     var passwordHadFocus by remember { mutableStateOf(false) }
-    var showPasswordError by remember { mutableStateOf(false) }
+    var passwordValidationArmed by remember { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
+
+    val showEmailError = emailValidationArmed && !validateEmailPattern(email)
+    val showPasswordError = passwordValidationArmed && !validatePasswordPattern(password)
 
     fun trySubmit() {
         val emailOk = validateEmailPattern(email)
         val passwordOk = validatePasswordPattern(password)
-        showEmailError = !emailOk
-        showPasswordError = !passwordOk
+        emailValidationArmed = !emailOk
+        passwordValidationArmed = !passwordOk
         if (emailOk && passwordOk && verifyCode.isNotBlank() && !operating) {
             onSubmit()
         }
@@ -197,15 +203,15 @@ internal fun ForgetPasswordContent(
                                         emailHadFocus = true
                                     } else {
                                         emailFocused = false
-                                        if (emailHadFocus && email.isNotBlank()) {
-                                            showEmailError = !validateEmailPattern(email)
+                                        if (emailHadFocus && currentEmail.isNotBlank()) {
+                                            emailValidationArmed = true
                                         }
                                     }
                                 },
                             value = email,
                             onValueChange = { next ->
                                 onEmailChange(next)
-                                if (showEmailError) showEmailError = false
+                                emailValidationArmed = false
                             },
                             leadingIcon = { Icon(Icons.Outlined.Mail, null) },
                             placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
@@ -231,7 +237,7 @@ internal fun ForgetPasswordContent(
                             visible = emailFocused || email.contains('@'),
                             onSelectDomain = { completed ->
                                 onEmailChange(completed)
-                                showEmailError = false
+                                emailValidationArmed = false
                                 passwordFocusRequester.requestFocus()
                             },
                             modifier = Modifier.padding(top = 6.dp),
@@ -246,14 +252,14 @@ internal fun ForgetPasswordContent(
                             .onFocusChanged { state ->
                                 if (state.isFocused) {
                                     passwordHadFocus = true
-                                } else if (passwordHadFocus && password.isNotBlank()) {
-                                    showPasswordError = !validatePasswordPattern(password)
+                                } else if (passwordHadFocus && currentPassword.isNotBlank()) {
+                                    passwordValidationArmed = true
                                 }
                             },
                         value = password,
                         onValueChange = { next ->
                             onPasswordChange(next)
-                            if (showPasswordError) showPasswordError = false
+                            passwordValidationArmed = false
                         },
                         leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                         placeholder = { Text(stringResource(Res.string.auth_new_password_placeholder)) },

@@ -5,7 +5,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.auth_captcha_inline_message
 import hachimiworld.composeapp.generated.resources.auth_captcha_open_browser
 import hachimiworld.composeapp.generated.resources.auth_captcha_title
 import hachimiworld.composeapp.generated.resources.common_cancel
@@ -31,20 +30,25 @@ actual fun PlatformCaptchaModal(
     onCancel: () -> Unit,
 ) {
     val title = stringResource(Res.string.auth_captcha_title)
-    val subtitle = stringResource(Res.string.auth_captcha_inline_message)
     val fallbackLabel = stringResource(Res.string.auth_captcha_open_browser)
     val cancelLabel = stringResource(Res.string.common_cancel)
 
     val currentOnSubmitToken by rememberUpdatedState(onSubmitToken)
     val currentOnCancel by rememberUpdatedState(onCancel)
 
-    DisposableEffect(challenge.captchaKey, challenge.siteKey, darkTheme) {
+    DisposableEffect(
+        challenge.captchaKey,
+        challenge.siteKey,
+        darkTheme,
+        title,
+        fallbackLabel,
+        cancelLabel,
+    ) {
         mountInlineTurnstileModal(
             siteKey = challenge.siteKey,
             fallbackUrl = challenge.url,
             theme = if (darkTheme) "dark" else "light",
             title = title,
-            subtitle = subtitle,
             fallbackLabel = fallbackLabel,
             cancelLabel = cancelLabel,
             onToken = { token -> currentOnSubmitToken(token) },
@@ -62,7 +66,6 @@ private fun mountInlineTurnstileModal(
     fallbackUrl: String,
     theme: String,
     title: String,
-    subtitle: String,
     fallbackLabel: String,
     cancelLabel: String,
     onToken: (String) -> Unit,
@@ -90,11 +93,7 @@ private fun mountInlineTurnstileModal(
 
         var heading = document.createElement("div");
         heading.textContent = title;
-        heading.style.cssText = "font-size:20px;font-weight:600;line-height:28px;margin-bottom:8px;";
-
-        var desc = document.createElement("div");
-        desc.textContent = subtitle;
-        desc.style.cssText = "font-size:14px;line-height:20px;color:" + mutedColor + ";margin-bottom:16px;";
+        heading.style.cssText = "font-size:20px;font-weight:600;line-height:28px;margin-bottom:16px;";
 
         var widgetHost = document.createElement("div");
         widgetHost.style.cssText = "min-height:68px;display:flex;align-items:center;justify-content:center;overflow:hidden;";
@@ -121,7 +120,6 @@ private fun mountInlineTurnstileModal(
         footer.appendChild(fallbackAnchor);
         footer.appendChild(cancelBtn);
         card.appendChild(heading);
-        card.appendChild(desc);
         card.appendChild(widgetHost);
         card.appendChild(statusLine);
         card.appendChild(footer);
@@ -137,7 +135,17 @@ private fun mountInlineTurnstileModal(
 
         var renderWidget = function () {
             if (!document.body.contains(overlay)) return;
-            if (typeof window.turnstile === "undefined" || !siteKey) {
+            if (!siteKey) {
+                widgetHost.innerHTML = "";
+                var frame = document.createElement("iframe");
+                var sep = fallbackUrl.indexOf("?") >= 0 ? "&" : "?";
+                frame.src = fallbackUrl + sep + "embed=1&theme=" + encodeURIComponent(theme);
+                frame.style.cssText = "width:100%;height:150px;border:none;border-radius:12px;background:transparent;";
+                widgetHost.appendChild(frame);
+                showFallback("");
+                return;
+            }
+            if (typeof window.turnstile === "undefined") {
                 showFallback("");
                 return;
             }

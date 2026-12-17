@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,17 +51,15 @@ import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_almost_there
 import hachimiworld.composeapp.generated.resources.auth_become_god
-import hachimiworld.composeapp.generated.resources.auth_code_auto_submit_hint
 import hachimiworld.composeapp.generated.resources.auth_code_placeholder
 import hachimiworld.composeapp.generated.resources.auth_complete_profile_subtitle
-import hachimiworld.composeapp.generated.resources.auth_default_god_name_hint
 import hachimiworld.composeapp.generated.resources.auth_email_placeholder
 import hachimiworld.composeapp.generated.resources.auth_finish
 import hachimiworld.composeapp.generated.resources.auth_forget_password
 import hachimiworld.composeapp.generated.resources.auth_gender_female
 import hachimiworld.composeapp.generated.resources.auth_gender_male
 import hachimiworld.composeapp.generated.resources.auth_gender_none
-import hachimiworld.composeapp.generated.resources.auth_intro_optional_placeholder
+import hachimiworld.composeapp.generated.resources.auth_intro_placeholder
 import hachimiworld.composeapp.generated.resources.auth_invalid_email
 import hachimiworld.composeapp.generated.resources.auth_login
 import hachimiworld.composeapp.generated.resources.auth_next_step
@@ -390,21 +389,26 @@ internal fun RegisterFormContent(
 ) {
     val autoFillManager = LocalAutofillManager.current
     val passwordFocusRequester = remember { FocusRequester() }
+    val currentEmail by rememberUpdatedState(email)
+    val currentPassword by rememberUpdatedState(password)
 
     var emailFocused by remember { mutableStateOf(false) }
     var emailHadFocus by remember { mutableStateOf(false) }
-    var showEmailError by remember { mutableStateOf(false) }
+    var emailValidationArmed by remember { mutableStateOf(false) }
 
     var passwordFocused by remember { mutableStateOf(false) }
     var passwordHadFocus by remember { mutableStateOf(false) }
-    var showPasswordError by remember { mutableStateOf(false) }
+    var passwordValidationArmed by remember { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
+
+    val showEmailError = emailValidationArmed && !validateEmailPattern(email)
+    val showPasswordError = passwordValidationArmed && !validatePasswordPattern(password)
 
     fun trySubmit() {
         val emailOk = validateEmailPattern(email)
         val passwordOk = validatePasswordPattern(password)
-        showEmailError = !emailOk
-        showPasswordError = !passwordOk
+        emailValidationArmed = !emailOk
+        passwordValidationArmed = !passwordOk
         if (emailOk && passwordOk && !isOperating) {
             autoFillManager?.commit()
             onNextStep()
@@ -427,17 +431,15 @@ internal fun RegisterFormContent(
                                 emailHadFocus = true
                             } else {
                                 emailFocused = false
-                                if (emailHadFocus && email.isNotBlank()) {
-                                    showEmailError = !validateEmailPattern(email)
+                                if (emailHadFocus && currentEmail.isNotBlank()) {
+                                    emailValidationArmed = true
                                 }
                             }
                         },
                     value = email,
                     onValueChange = { next ->
                         onEmailChange(next)
-                        if (showEmailError) {
-                            showEmailError = false
-                        }
+                        emailValidationArmed = false
                     },
                     leadingIcon = { Icon(Icons.Outlined.Mail, null) },
                     placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
@@ -463,7 +465,7 @@ internal fun RegisterFormContent(
                     visible = forceShowDomainChips || emailFocused || email.contains('@'),
                     onSelectDomain = { completed ->
                         onEmailChange(completed)
-                        showEmailError = false
+                        emailValidationArmed = false
                         passwordFocusRequester.requestFocus()
                     },
                     modifier = Modifier.padding(top = 6.dp),
@@ -481,17 +483,15 @@ internal fun RegisterFormContent(
                             passwordHadFocus = true
                         } else {
                             passwordFocused = false
-                            if (passwordHadFocus && password.isNotBlank()) {
-                                showPasswordError = !validatePasswordPattern(password)
+                            if (passwordHadFocus && currentPassword.isNotBlank()) {
+                                passwordValidationArmed = true
                             }
                         }
                     },
                 value = password,
                 onValueChange = { next ->
                     onPasswordChange(next)
-                    if (showPasswordError) {
-                        showPasswordError = false
-                    }
+                    passwordValidationArmed = false
                 },
                 leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                 placeholder = { Text(stringResource(Res.string.auth_password_placeholder)) },
@@ -586,12 +586,6 @@ internal fun RegisterVerifyFormContent(
                 onValueChange = onCodeChange,
                 leadingIcon = { Icon(Icons.Outlined.Security, null) },
                 placeholder = { Text(stringResource(Res.string.auth_code_placeholder)) },
-                supportingText = {
-                    Text(
-                        text = stringResource(Res.string.auth_code_auto_submit_hint),
-                        color = HachimiTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
@@ -674,15 +668,6 @@ internal fun RegisterProfileFormContent(
                 value = name,
                 onValueChange = onNameChange,
                 placeholder = { Text(stringResource(Res.string.auth_nickname_placeholder)) },
-                supportingText = if (generatedUsername.isNotEmpty()) {
-                    {
-                        Text(
-                            text = stringResource(Res.string.auth_default_god_name_hint, generatedUsername),
-                            color = HachimiTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                        )
-                    }
-                } else null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
@@ -694,7 +679,7 @@ internal fun RegisterProfileFormContent(
                 modifier = Modifier.fillMaxWidth(),
                 value = intro,
                 onValueChange = onIntroChange,
-                placeholder = { Text(stringResource(Res.string.auth_intro_optional_placeholder)) },
+                placeholder = { Text(stringResource(Res.string.auth_intro_placeholder)) },
                 maxLines = 3,
                 minLines = 2,
                 keyboardOptions = KeyboardOptions(

@@ -22,17 +22,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.auth_captcha_inline_message
 import hachimiworld.composeapp.generated.resources.auth_captcha_open_browser
 import hachimiworld.composeapp.generated.resources.auth_captcha_title
 import hachimiworld.composeapp.generated.resources.common_cancel
 import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.getPlatform
 import world.hachimi.app.logging.Logger
-import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
@@ -82,23 +79,11 @@ actual fun PlatformCaptchaModal(
             Text(stringResource(Res.string.auth_captcha_title))
         },
         text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Box(
+                modifier = Modifier.fillMaxWidth().height(160.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = stringResource(Res.string.auth_captcha_inline_message),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = HachimiTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(160.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AndroidView(
+                AndroidView(
                         modifier = Modifier.fillMaxWidth().height(160.dp),
                         factory = { context ->
                             try {
@@ -132,8 +117,7 @@ actual fun PlatformCaptchaModal(
                                 android.view.View(context)
                             }
                         },
-                    )
-                }
+                )
             }
         },
         dismissButton = {

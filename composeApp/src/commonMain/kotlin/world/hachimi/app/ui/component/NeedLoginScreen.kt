@@ -24,8 +24,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.auth_become_god
 import hachimiworld.composeapp.generated.resources.auth_login
+import hachimiworld.composeapp.generated.resources.auth_register
 import hachimiworld.composeapp.generated.resources.need_login_message
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -111,7 +111,7 @@ internal fun NeedLoginContent(
                     shape = CircleShape,
                     modifier = Modifier.widthIn(min = 104.dp),
                 ) {
-                    Text(stringResource(Res.string.auth_become_god), fontWeight = FontWeight.Medium)
+                    Text(stringResource(Res.string.auth_register), fontWeight = FontWeight.Medium)
                 }
             }
         }

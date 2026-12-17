@@ -1,7 +1,5 @@
 package world.hachimi.app.ui.auth.components
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -9,13 +7,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.UIKitView
 import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.auth_captcha_inline_message
 import hachimiworld.composeapp.generated.resources.auth_captcha_open_browser
 import hachimiworld.composeapp.generated.resources.auth_captcha_title
 import hachimiworld.composeapp.generated.resources.common_cancel
@@ -35,7 +30,6 @@ import platform.WebKit.WKWebViewConfiguration
 import platform.darwin.NSObject
 import world.hachimi.app.getPlatform
 import world.hachimi.app.logging.Logger
-import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
@@ -102,23 +96,10 @@ actual fun PlatformCaptchaModal(
             Text(stringResource(Res.string.auth_captcha_title))
         },
         text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(Res.string.auth_captcha_inline_message),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = HachimiTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(12.dp))
-                UIKitView(
-                    factory = { webView },
-                    modifier = Modifier.fillMaxWidth().height(160.dp),
-                )
-            }
+            UIKitView(
+                factory = { webView },
+                modifier = Modifier.fillMaxWidth().height(160.dp),
+            )
         },
         dismissButton = {
             TextButton(onClick = onCancel) {
