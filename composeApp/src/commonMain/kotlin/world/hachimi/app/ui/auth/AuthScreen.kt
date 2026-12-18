@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -76,9 +77,13 @@ import world.hachimi.app.model.AuthViewModel
 import world.hachimi.app.nav.HandleNavigationRequests
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.ui.TestTags
-import world.hachimi.app.ui.auth.components.CaptchaDialog
 import world.hachimi.app.ui.auth.components.FormContent
+import world.hachimi.app.ui.auth.components.InlineCaptchaField
+import world.hachimi.app.ui.auth.components.LocalAuthPageSettled
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
+import world.hachimi.app.ui.auth.components.PlatformCaptchaDialog
+import world.hachimi.app.ui.auth.components.PrewarmCaptchaEffect
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.ElevatedCard
 import world.hachimi.app.ui.design.components.HachimiIconButton
@@ -87,6 +92,7 @@ import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
 import world.hachimi.app.ui.insets.multiplatformSafeDrawingPadding
+import world.hachimi.app.ui.theme.LocalDarkMode
 import world.hachimi.app.util.singleLined
 import world.hachimi.app.util.validateEmailPattern
 import world.hachimi.app.util.validatePasswordPattern
@@ -104,6 +110,8 @@ fun AuthScreen(
     var isLogin by remember(displayLoginAsInitial) { mutableStateOf(displayLoginAsInitial) }
 
     HandleNavigationRequests(vm.navigationRequests, navigator)
+    PrewarmCaptchaEffect()
+    val darkTheme = LocalDarkMode.current
 
     Box(
         Modifier
@@ -145,30 +153,39 @@ fun AuthScreen(
                     materialSharedAxisX(targetState > initialState, slideDistance)
                 }
             ) { page ->
-                Box(Modifier.padding(horizontal = 32.dp, vertical = 24.dp)) {
-                    when (page) {
-                        Form.Login -> LoginForm(
-                            vm = vm,
-                            toRegister = { isLogin = false }
-                        )
+                CompositionLocalProvider(LocalAuthPageSettled provides !transition.isRunning) {
+                    Box(Modifier.padding(horizontal = 32.dp, vertical = 24.dp)) {
+                        when (page) {
+                            Form.Login -> LoginForm(
+                                vm = vm,
+                                darkTheme = darkTheme,
+                                toRegister = { isLogin = false }
+                            )
 
-                        Form.Register -> RegisterForm(
-                            vm = vm,
-                            toLogin = { isLogin = true }
-                        )
+                            Form.Register -> RegisterForm(
+                                vm = vm,
+                                toLogin = { isLogin = true }
+                            )
 
-                        Form.RegisterVerify -> RegisterVerifyForm(vm)
-                        Form.RegisterProfile -> RegisterProfileForm(vm)
+                            Form.RegisterVerify -> RegisterVerifyForm(vm, darkTheme = darkTheme)
+                            Form.RegisterProfile -> RegisterProfileForm(vm)
+                        }
                     }
                 }
             }
         }
     }
 
-    if (vm.showCaptchaDialog) CaptchaDialog(
-        processing = vm.isOperating,
-        onConfirm = { vm.finishCaptcha() }
-    )
+    if (!usesInlineCaptcha) {
+        vm.activeCaptchaChallenge?.let { challenge ->
+            PlatformCaptchaDialog(
+                challenge = challenge,
+                darkTheme = darkTheme,
+                onVerifiedByPage = vm::onCaptchaVerifiedByPage,
+                onCancel = vm::cancelCaptcha,
+            )
+        }
+    }
 }
 
 private enum class Form {
@@ -176,7 +193,7 @@ private enum class Form {
 }
 
 @Composable
-private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
+private fun LoginForm(vm: AuthViewModel, darkTheme: Boolean, toRegister: () -> Unit) {
     FormContent(
         title = { Text(stringResource(Res.string.auth_welcome_home)) },
         subtitle = {}
@@ -214,7 +231,7 @@ private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(onDone = {
-                    if (!vm.isOperating && vm.email.isNotBlank() && vm.password.isNotBlank()) {
+                    if (!vm.isOperating && vm.loginInlineCaptcha.isReady && vm.email.isNotBlank() && vm.password.isNotBlank()) {
                         vm.startLogin()
                     }
                 })
@@ -226,6 +243,11 @@ private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
             ) {
                 Text(stringResource(Res.string.auth_forget_password))
             }
+            InlineCaptchaField(
+                controller = vm.loginInlineCaptcha,
+                darkTheme = darkTheme,
+                modifier = Modifier.padding(top = 8.dp),
+            )
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth()) {
                 TextButton(modifier = Modifier.height(48.dp), onClick = toRegister) {
@@ -237,7 +259,7 @@ private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = { vm.startLogin() },
-                    enabled = !vm.isOperating && vm.email.isNotBlank() && vm.password.isNotBlank(),
+                    enabled = !vm.isOperating && vm.loginInlineCaptcha.isReady && vm.email.isNotBlank() && vm.password.isNotBlank(),
                 ) {
                     Text(stringResource(Res.string.auth_login))
                 }
@@ -362,7 +384,7 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
 }
 
 @Composable
-private fun RegisterVerifyForm(vm: AuthViewModel) {
+private fun RegisterVerifyForm(vm: AuthViewModel, darkTheme: Boolean) {
     FormContent(
         title = { Text(stringResource(Res.string.auth_almost_there)) },
         subtitle = { Text(stringResource(Res.string.auth_verification_sent_subtitle)) }
@@ -384,7 +406,7 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
                         imeAction = ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(onDone = {
-                        if (!vm.isOperating && vm.regCode.isNotBlank()) {
+                        if (!vm.isOperating && vm.registerInlineCaptcha.isReady && vm.regCode.isNotBlank()) {
                             vm.regNextStep()
                         }
                     })
@@ -402,6 +424,11 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
                     else stringResource(Res.string.auth_resend_with_seconds, vm.regCodeRemainSecs)
                 )
             }
+            InlineCaptchaField(
+                controller = vm.registerInlineCaptcha,
+                darkTheme = darkTheme,
+                modifier = Modifier.padding(top = 8.dp),
+            )
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth()) {
                 TextButton(
@@ -416,7 +443,7 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = { vm.regNextStep() },
-                    enabled = vm.regCode.isNotBlank() && !vm.isOperating
+                    enabled = vm.regCode.isNotBlank() && !vm.isOperating && vm.registerInlineCaptcha.isReady
                 ) {
                     Text(stringResource(Res.string.auth_next_step))
                 }

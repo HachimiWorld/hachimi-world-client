@@ -84,10 +84,30 @@ class AuthModule(
     data class GenerateCaptchaResp(
         val captchaKey: String,
         val url: String,
+        /** @since 261217 */
+        val siteKey: String = "",
+        /** @since 261217 */
+        val alreadyPassed: Boolean = false,
     )
 
     suspend fun generateCaptcha(): WebResult<GenerateCaptchaResp>
         = client.get("/auth/captcha/generate", auth = false)
+
+    /** @since 261217 */
+    @Serializable
+    data class CaptchaStatusReq(
+        val captchaKey: String,
+    )
+
+    /** @since 261217 */
+    @Serializable
+    data class CaptchaStatusResp(
+        val status: String,
+    )
+
+    /** @since 261217 */
+    suspend fun captchaStatus(captchaKey: String): WebResult<CaptchaStatusResp>
+        = client.get("/auth/captcha/status", CaptchaStatusReq(captchaKey), auth = false)
 
     @Serializable
     data class SubmitCaptchaReq(
@@ -206,4 +226,13 @@ class AuthModule(
     /** @since 261105 */
     suspend fun cancelEmailChange(): WebResult<Unit> =
         client.post("/auth/email/cancel_change", EmptyReq())
+
+    companion object {
+        /** @since 261217 */
+        const val CAPTCHA_STATUS_PASSED = "passed"
+        /** @since 261217 */
+        const val CAPTCHA_STATUS_FAILED = "failed"
+        /** @since 261217 */
+        const val CAPTCHA_STATUS_EXPIRED = "expired"
+    }
 }

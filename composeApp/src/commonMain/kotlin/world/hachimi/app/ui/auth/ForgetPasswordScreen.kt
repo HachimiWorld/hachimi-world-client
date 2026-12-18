@@ -56,10 +56,13 @@ import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.ForgetPasswordViewModel
 import world.hachimi.app.nav.HandleNavigationRequests
 import world.hachimi.app.nav.LocalNavigator
-import world.hachimi.app.ui.auth.components.CaptchaDialog
 import world.hachimi.app.ui.auth.components.FormCard
 import world.hachimi.app.ui.auth.components.FormContent
+import world.hachimi.app.ui.auth.components.InlineCaptchaField
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
+import world.hachimi.app.ui.auth.components.PlatformCaptchaDialog
+import world.hachimi.app.ui.auth.components.PrewarmCaptchaEffect
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.HachimiIconButton
@@ -68,6 +71,7 @@ import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
 import world.hachimi.app.ui.insets.multiplatformSafeDrawingPadding
+import world.hachimi.app.ui.theme.LocalDarkMode
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.util.singleLined
 import world.hachimi.app.util.validatePasswordPattern
@@ -81,6 +85,8 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
     val navigator = LocalNavigator.current
 
     HandleNavigationRequests(vm.navigationRequests, navigator)
+    PrewarmCaptchaEffect()
+    val darkTheme = LocalDarkMode.current
 
     Box(Modifier.fillMaxSize().multiplatformSafeDrawingPadding()) {
         HachimiIconButton(
@@ -200,7 +206,7 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                                 imeAction = ImeAction.Next
                             ),
                             keyboardActions = KeyboardActions(onDone = {
-                                if (enabled && !vm.operating) {
+                                if (enabled && !vm.operating && vm.inlineCaptcha.isReady) {
                                     vm.submit()
                                 }
                             })
@@ -219,6 +225,10 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                             )
                         }
                     }
+                    InlineCaptchaField(
+                        controller = vm.inlineCaptcha,
+                        darkTheme = darkTheme,
+                    )
                     Row(Modifier.fillMaxWidth()) {
                         TextButton(
                             modifier = Modifier.size(width = 112.dp, height = 48.dp),
@@ -232,7 +242,7 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                         AccentButton(
                             modifier = Modifier.size(width = 112.dp, height = 48.dp),
                             onClick = { vm.submit() },
-                            enabled = enabled && !vm.operating
+                            enabled = enabled && !vm.operating && vm.inlineCaptcha.isReady
                         ) {
                             Text(stringResource(Res.string.common_ok))
                         }
@@ -250,10 +260,16 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                     text = { Text(stringResource(Res.string.auth_reset_success_text)) }
                 )
 
-                if (vm.showCaptchaDialog) CaptchaDialog(
-                    processing = vm.operating,
-                    onConfirm = { vm.captchaContinue() }
-                )
+                if (!usesInlineCaptcha) {
+                    vm.activeCaptchaChallenge?.let { challenge ->
+                        PlatformCaptchaDialog(
+                            challenge = challenge,
+                            darkTheme = darkTheme,
+                            onVerifiedByPage = vm::onCaptchaVerifiedByPage,
+                            onCancel = vm::cancelCaptcha,
+                        )
+                    }
+                }
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.auth_forget_captcha_failed
 import hachimiworld.composeapp.generated.resources.auth_invalid_email
 import hachimiworld.composeapp.generated.resources.auth_password_too_short
 import kotlinx.coroutines.CancellationException
@@ -26,12 +27,14 @@ import world.hachimi.app.api.err
 import world.hachimi.app.api.module.AuthModule
 import world.hachimi.app.api.module.UserModule
 import world.hachimi.app.api.ok
-import world.hachimi.app.getPlatform
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.nav.NavigationRequest
 import world.hachimi.app.nav.Route
 import world.hachimi.app.storage.MyDataStore
 import world.hachimi.app.storage.PreferencesKeys
+import world.hachimi.app.ui.auth.components.ActiveCaptchaChallenge
+import world.hachimi.app.ui.auth.components.InlineCaptchaController
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.util.validateEmailPattern
 import world.hachimi.app.util.validatePasswordPattern
 import kotlin.coroutines.Continuation
@@ -71,13 +74,26 @@ class AuthViewModel(
     var intro by mutableStateOf("")
     var gender by mutableStateOf<Int?>(null)
 
-    var showCaptchaDialog by mutableStateOf(false)
+    var activeCaptchaChallenge by mutableStateOf<ActiveCaptchaChallenge?>(null)
+        private set
+    private var reusableRegisterCaptchaKey: String? = null
+
+    val loginInlineCaptcha = InlineCaptchaController(
+        scope = viewModelScope,
+        api = api,
+    )
+
+    val registerInlineCaptcha = InlineCaptchaController(
+        scope = viewModelScope,
+        api = api,
+    )
 
     fun mounted() {
         startCountdownJob()
     }
 
     fun unmount() {
+        cancelCaptcha()
         clearInput()
         countdownJob?.cancel()
         countdownJob = null
@@ -91,6 +107,9 @@ class AuthViewModel(
         regPassword = ""
         regPasswordRepeat = ""
         regCode = ""
+        reusableRegisterCaptchaKey = null
+        loginInlineCaptcha.reset()
+        registerInlineCaptcha.reset()
     }
 
     private var countdownJob: Job? = null
@@ -182,7 +201,7 @@ class AuthViewModel(
         navigate(NavigationRequest.Replace(listOf(Route.Root.Home.Main)))
     }
 
-    private suspend fun doLogin() {
+    private suspend fun doLogin(captchaKey: String) {
         try {
             isOperating = true
             val resp = api.authModule.loginEmail(
@@ -191,7 +210,7 @@ class AuthViewModel(
                     password = password,
                     code = null,
                     deviceInfo = "Desktop Client",
-                    captchaKey = captchaKey!!
+                    captchaKey = captchaKey
                 )
             )
             if (resp.ok) {
@@ -212,12 +231,19 @@ class AuthViewModel(
                 dataStore.set(PreferencesKeys.USER_UID, profileData.uid)
                 dataStore.set(PreferencesKeys.USER_NAME, profileData.username)
                 global.setLoginUser(data.uid, data.username, profileData.avatarUrl, false)
+                loginInlineCaptcha.reset()
                 navigate(NavigationRequest.Replace(listOf(Route.Root.Home.Main)))
             } else {
+                if (usesInlineCaptcha) {
+                    loginInlineCaptcha.refresh()
+                }
                 global.alert(resp.err().msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
+            if (usesInlineCaptcha) {
+                loginInlineCaptcha.refresh()
+            }
             Logger.e("auth", "Failed to login", e)
             global.alert(e.message)
         } finally {
@@ -225,7 +251,7 @@ class AuthViewModel(
         }
     }
 
-    private suspend fun doRegister() = withContext(Dispatchers.Default) {
+    private suspend fun doRegister(captchaKey: String) = withContext(Dispatchers.Default) {
         try {
             isOperating = true
             val resp = api.authModule.registerEmail(
@@ -234,10 +260,12 @@ class AuthViewModel(
                     password = regPassword,
                     code = regCode,
                     deviceInfo = "Desktop Client", // TODO
-                    captchaKey = captchaKey!!
+                    captchaKey = captchaKey
                 )
             )
             if (resp.ok) {
+                reusableRegisterCaptchaKey = null
+                registerInlineCaptcha.reset()
                 val data: AuthModule.RegisterResp = resp.ok()
                 uid = data.uid.toString()
                 name = data.generatedUsername
@@ -256,7 +284,14 @@ class AuthViewModel(
                 dataStore.set(PreferencesKeys.USER_NAME, data.generatedUsername)
                 global.setLoginUser(data.uid, data.generatedUsername, null, false)
             } else {
-                global.alert(resp.err().msg)
+                val err = resp.err()
+                if (err.code == "invalid_captcha") {
+                    reusableRegisterCaptchaKey = null
+                    if (usesInlineCaptcha) {
+                        registerInlineCaptcha.refresh()
+                    }
+                }
+                global.alert(err.msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
@@ -267,65 +302,127 @@ class AuthViewModel(
         }
     }
 
-    private var captchaKey: String? = null
+    private var captchaCont: Continuation<Boolean>? = null
+    private var captchaPollJob: Job? = null
 
-    private suspend fun generateCaptcha() {
+    private suspend fun obtainVerifiedCaptchaKey(): String? {
         isOperating = true
-        captchaKey = null
-
-        try {
+        val generated = try {
             val resp = api.authModule.generateCaptcha()
-            if (resp.ok) {
-                val data = resp.ok()
-                captchaKey = data.captchaKey
-                try {
-                    getPlatform().openUrl(data.url)
-                } catch (e: Throwable) {
-                    if (e is CancellationException) throw e
-                    Logger.e("auth", "Failed to open captcha url", e)
-                    return
-                }
-            } else {
-                val err = resp.err()
-                global.alert(err.msg)
+            if (!resp.ok) {
+                global.alert(resp.err().msg)
+                return null
             }
+            resp.ok()
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
-            Logger.e("auth", "Failed to generate captcha captcha", e)
-            global.alert(e.message)
+            Logger.e("auth", "Failed to generate captcha", e)
+            global.alert(Res.string.auth_forget_captcha_failed)
+            return null
         } finally {
             isOperating = false
         }
+
+        if (generated.alreadyPassed) {
+            return generated.captchaKey
+        }
+
+        val challenge = ActiveCaptchaChallenge(
+            captchaKey = generated.captchaKey,
+            url = generated.url,
+            siteKey = generated.siteKey,
+        )
+
+        val passed = try {
+            activeCaptchaChallenge = challenge
+            startCaptchaStatusPolling(challenge.captchaKey)
+            suspendCancellableCoroutine<Boolean> { cont ->
+                captchaCont = cont
+            }
+        } finally {
+            captchaPollJob?.cancel()
+            captchaPollJob = null
+            captchaCont = null
+            activeCaptchaChallenge = null
+        }
+
+        return if (passed) challenge.captchaKey else null
     }
 
-    private var captchaCont: Continuation<Unit>? = null
-
-    private suspend fun waitForCaptcha() {
-        suspendCancellableCoroutine<Unit> { cont ->
-            showCaptchaDialog = true
-            captchaCont = cont
+    private fun startCaptchaStatusPolling(captchaKey: String) {
+        captchaPollJob?.cancel()
+        captchaPollJob = viewModelScope.launch(Dispatchers.Default) {
+            while (isActive && activeCaptchaChallenge?.captchaKey == captchaKey) {
+                delay(1500)
+                try {
+                    val resp = api.authModule.captchaStatus(captchaKey)
+                    if (!resp.ok) continue
+                    when (resp.ok().status) {
+                        AuthModule.CAPTCHA_STATUS_PASSED -> {
+                            resolveCaptcha(true)
+                            break
+                        }
+                        AuthModule.CAPTCHA_STATUS_EXPIRED -> {
+                            resolveCaptcha(false)
+                            break
+                        }
+                    }
+                } catch (e: Throwable) {
+                    if (e is CancellationException) throw e
+                }
+            }
         }
     }
 
-    fun finishCaptcha() {
-        captchaCont?.resume(Unit)
+    private suspend fun isCaptchaStillPassed(key: String): Boolean {
+        return try {
+            val resp = api.authModule.captchaStatus(key)
+            resp.ok && resp.ok().status == AuthModule.CAPTCHA_STATUS_PASSED
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun resolveCaptcha(passed: Boolean) {
+        val cont = captchaCont ?: return
+        captchaCont = null
+        cont.resume(passed)
+    }
+
+    fun onCaptchaVerifiedByPage() {
+        resolveCaptcha(true)
+    }
+
+    fun cancelCaptcha() {
+        resolveCaptcha(false)
     }
 
     fun startLogin() {
+        if (isOperating) return
+        if (usesInlineCaptcha && !loginInlineCaptcha.isReady) return
         viewModelScope.launch {
-            generateCaptcha()
-            waitForCaptcha()
-            doLogin()
-            showCaptchaDialog = false
+            val verifiedKey = if (usesInlineCaptcha) {
+                loginInlineCaptcha.verifiedKey ?: return@launch
+            } else {
+                obtainVerifiedCaptchaKey() ?: return@launch
+            }
+            doLogin(verifiedKey)
         }
     }
 
     private fun register() {
+        if (isOperating) return
+        if (usesInlineCaptcha && !registerInlineCaptcha.isReady) return
         viewModelScope.launch {
-            generateCaptcha()
-            waitForCaptcha()
-            doRegister()
-            showCaptchaDialog = false
+            val verifiedKey = if (usesInlineCaptcha) {
+                registerInlineCaptcha.verifiedKey ?: return@launch
+            } else {
+                val existingKey = reusableRegisterCaptchaKey?.takeIf { isCaptchaStillPassed(it) }
+                val key = existingKey ?: obtainVerifiedCaptchaKey() ?: return@launch
+                reusableRegisterCaptchaKey = key
+                key
+            }
+            doRegister(verifiedKey)
         }
     }
 
