@@ -1,0 +1,110 @@
+<resources>
+    <string name="artwork_tab_analytics">播放数据</string>
+
+    <string name="analytics_range_7d">近 7 天</string>
+    <string name="analytics_range_30d">近 30 天</string>
+    <string name="analytics_range_all">全部时间</string>
+
+    <string name="analytics_scope_overview">统计范围：名下 %1$d 首作品（公开 %2$d 首） · 北京时间</string>
+    <string name="analytics_scope_song">单曲统计 · 北京时间</string>
+    <string name="analytics_refresh">刷新</string>
+
+    <string name="analytics_kpi_plays_period">周期播放</string>
+    <string name="analytics_kpi_plays_lifetime">历史累计播放</string>
+    <string name="analytics_kpi_plays_sub_period">累计 %1$s · 日均 %2$s</string>
+    <string name="analytics_kpi_plays_sub_all">日均 %1$s 次</string>
+    <string name="analytics_kpi_listeners">独立听众</string>
+    <string name="analytics_kpi_listeners_sub">登录 %1$s · 匿名 %2$s</string>
+    <string name="analytics_kpi_listeners_all_hint">仅近 7/30 天支持跨日去重</string>
+    <string name="analytics_kpi_likes_period">新增红心</string>
+    <string name="analytics_kpi_likes_all">累计获赞红心</string>
+    <string name="analytics_kpi_likes_sub">累计 %1$s · 赞播比 %2$s</string>
+    <string name="analytics_kpi_comments_period">新增评论</string>
+    <string name="analytics_kpi_comments_all">累计收到评论</string>
+    <string name="analytics_kpi_comments_sub">累计 %1$s 条（不含自评）</string>
+
+    <string name="analytics_trend_title">播放趋势</string>
+    <string name="analytics_trend_granularity_day">按日统计</string>
+    <string name="analytics_trend_granularity_week">按周统计</string>
+    <string name="analytics_trend_granularity_month">按月统计</string>
+    <string name="analytics_trend_peak">峰值 %1$s</string>
+    <string name="analytics_trend_tooltip">播放 %1$s · 红心 +%2$s</string>
+    <string name="analytics_trend_hint">滑过曲线查看明细</string>
+
+    <string name="analytics_channels_title">播放渠道与触发方式</string>
+    <string name="analytics_channels_sub">总播放 %1$s 次</string>
+    <string name="analytics_channels_empty">当前周期暂无播放记录</string>
+    <string name="analytics_trigger_title">主动点播 vs 自动连播</string>
+    <string name="analytics_trigger_sample">样本 %1$s 次</string>
+    <string name="analytics_trigger_pending">新版本客户端放量中，暂未采集到点播/连播标签</string>
+    <string name="analytics_trigger_manual">主动点播</string>
+    <string name="analytics_trigger_auto">队列连播</string>
+
+    <string name="analytics_scenes_title">播放细分来源</string>
+    <string name="analytics_scenes_sub">已识别入口按相对强度对比，未细分项完整计入总数</string>
+    <string name="analytics_scenes_empty">当前周期暂无来源明细</string>
+    <string name="analytics_scenes_expand">展开全部 (%1$d)</string>
+    <string name="analytics_scenes_collapse">收起</string>
+
+    <string name="analytics_web_ref_title">官网试听外部引流</string>
+    <string name="analytics_playlists_title">热门来源歌单</string>
+    <string name="analytics_playlists_sub">仅展示公开歌单，私密歌单已脱敏聚合</string>
+    <string name="analytics_playlists_private_total">私密歌单合计 %1$s 次</string>
+    <string name="analytics_playlists_item_plays">带来 %1$s 次播放</string>
+
+    <string name="analytics_songs_title">单曲表现明细</string>
+    <string name="analytics_songs_sub">点击作品查看单曲统计</string>
+    <string name="analytics_sort_period">周期播放</string>
+    <string name="analytics_sort_lifetime">总播放</string>
+    <string name="analytics_sort_likes">红心</string>
+    <string name="analytics_song_unpublished_badge">未公开</string>
+    <string name="analytics_song_row_sub">+%1$s 红心 · 总 %2$s</string>
+
+    <string name="analytics_empty_title">还没有已发布的作品</string>
+    <string name="analytics_empty_body">发布你的第一首作品后，这里会记录作品的播放趋势、红心反馈与听众来源。</string>
+    <string name="analytics_empty_action">去发布作品</string>
+    <string name="analytics_period_empty_hint">当前时间段暂无播放记录，可以切换到「全部时间」查看历史累计。</string>
+
+    <!-- Channels -->
+    <string name="analytics_channel_app">App 站内</string>
+    <string name="analytics_channel_web_preview">官网试听</string>
+    <string name="analytics_channel_vrchat">VRChat 唱片行</string>
+    <string name="analytics_channel_radio">FM 电台</string>
+    <string name="analytics_channel_other">其他渠道</string>
+
+    <!-- Scenes -->
+    <string name="analytics_scene_home_recommend">首页 · 推荐</string>
+    <string name="analytics_scene_home_hot_weekly">首页 · 本周热门</string>
+    <string name="analytics_scene_home_recent">首页 · 最新投稿</string>
+    <string name="analytics_scene_home_creators">首页 · 幕后神人</string>
+    <string name="analytics_scene_category">分类标签</string>
+    <string name="analytics_scene_search">搜索结果</string>
+    <string name="analytics_scene_playlist">歌单播放</string>
+    <string name="analytics_scene_queue">播放队列</string>
+    <string name="analytics_scene_share">分享链接</string>
+    <string name="analytics_scene_recent_play">最近播放</string>
+    <string name="analytics_scene_likes">红心喜欢</string>
+    <string name="analytics_scene_user_space">个人空间</string>
+    <string name="analytics_scene_moment">动态广场</string>
+    <string name="analytics_scene_comment">评论区</string>
+    <string name="analytics_scene_origin">原曲关联</string>
+    <string name="analytics_scene_app_unattributed">站内常规 / 未细分</string>
+    <string name="analytics_scene_app_other">站内其他</string>
+    <string name="analytics_scene_web_song_page">官网单曲试听</string>
+    <string name="analytics_scene_web_other">官网其他</string>
+    <string name="analytics_scene_vrchat_hot">VRChat 热榜槽位</string>
+    <string name="analytics_scene_vrchat_recommend">VRChat 推荐槽位</string>
+    <string name="analytics_scene_vrchat_recent">VRChat 新曲槽位</string>
+    <string name="analytics_scene_vrchat_random">VRChat 随机点歌</string>
+    <string name="analytics_scene_vrchat_queue">VRChat 点歌队列</string>
+    <string name="analytics_scene_vrchat_other">VRChat 其他</string>
+    <string name="analytics_scene_radio_other">FM 电台其他</string>
+    <string name="analytics_scene_other">其他来源</string>
+
+    <!-- Web Referrers -->
+    <string name="analytics_ref_bilibili">B 站引流</string>
+    <string name="analytics_ref_search">搜索引擎</string>
+    <string name="analytics_ref_social">社交分享</string>
+    <string name="analytics_ref_direct">直接打开</string>
+    <string name="analytics_ref_other">其他外链</string>
+</resources>

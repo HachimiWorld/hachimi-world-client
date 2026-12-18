@@ -59,6 +59,7 @@ import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.component.DevelopingPage
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.component.TitleStyle
+import world.hachimi.app.ui.creation.analytics.SongAnalyticsTabContent
 import world.hachimi.app.ui.creation.publish.components.FormItem
 import world.hachimi.app.ui.creation.publish.components.JmidTextField
 import world.hachimi.app.ui.design.components.AccentButton
@@ -85,6 +86,7 @@ private enum class Tab(
 @Composable
 fun ArtworkDetailScreen(
     songId: Long,
+    initialTab: Int = 0,
     vm: ArtworkDetailViewModel = koinViewModel()
 ) {
     val navigator = LocalNavigator.current
@@ -105,10 +107,12 @@ fun ArtworkDetailScreen(
             Modifier
                 .fillMaxSize()
                 .fillMaxWidthIn()
-                .padding(AdaptiveScreenMargin)
-                .listTailPadding()
+                .padding(horizontal = AdaptiveScreenMargin)
         ) {
-            val pagerState = rememberPagerState(pageCount = { Tab.entries.size })
+            val pagerState = rememberPagerState(
+                initialPage = initialTab.coerceIn(0, Tab.entries.lastIndex),
+                pageCount = { Tab.entries.size },
+            )
             val scope = rememberCoroutineScope()
 
             if (vm.detail?.isHidden == true) {
@@ -143,7 +147,7 @@ fun ArtworkDetailScreen(
             HorizontalPager(pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) {
                 when (it) {
                     0 -> DetailTab()
-                    1 -> StatisticsTab()
+                    1 -> StatisticsTab(songId)
                     2 -> HistoryTab()
                 }
             }
@@ -163,8 +167,8 @@ private fun DetailTab(vm: ArtworkDetailViewModel = koinViewModel()) {
 }
 
 @Composable
-private fun StatisticsTab() {
-    DevelopingPage()
+private fun StatisticsTab(songId: Long) {
+    SongAnalyticsTabContent(songId = songId)
 }
 
 @Composable

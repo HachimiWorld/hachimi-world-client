@@ -388,7 +388,7 @@ private fun secondaryNavEntry(key: Route.Root, global: GlobalStore): NavEntry<Na
             if (global.isLoggedIn) ReviewHistoryScreen(key.reviewId) else NeedLoginScreen()
         }
         is Route.Root.CreationCenter.ArtworkDetail -> NavEntry(key) {
-            if (global.isLoggedIn) ArtworkDetailScreen(key.songId) else NeedLoginScreen()
+            if (global.isLoggedIn) ArtworkDetailScreen(key.songId, key.initialTab) else NeedLoginScreen()
         }
 
         Route.Root.ContributorCenter.ReviewList -> NavEntry(key) {
