@@ -2,9 +2,11 @@ package world.hachimi.app.ui.auth
 
 import world.hachimi.app.formatAndroidDeviceLabel
 import world.hachimi.app.formatAppleDeviceLabel
+import world.hachimi.app.getPlatform
 import world.hachimi.app.parseWebBrowserDeviceLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class DeviceLabelTest {
     @Test
@@ -54,5 +56,13 @@ class DeviceLabelTest {
             "Edge (Windows)",
             parseWebBrowserDeviceLabel("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0"),
         )
+    }
+
+    @Test
+    fun currentPlatformDeviceLabelIsHumanReadableAndWithinServerLimit() {
+        val label = getPlatform().deviceLabel
+        assertTrue(label.isNotBlank(), "deviceLabel must not be blank")
+        assertTrue(label.length <= 128, "deviceLabel must fit server 128-char limit: $label")
+        assertTrue(label != "Desktop Client", "deviceLabel should use real platform label instead of legacy placeholder")
     }
 }
