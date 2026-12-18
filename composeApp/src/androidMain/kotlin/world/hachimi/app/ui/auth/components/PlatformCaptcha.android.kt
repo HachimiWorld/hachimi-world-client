@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,20 +45,9 @@ actual fun PlatformCaptchaDialog(
     val currentOnVerified by rememberUpdatedState(onVerifiedByPage)
     var webViewFailed by remember(challenge.captchaKey) { mutableStateOf(false) }
     var webViewLoading by remember(challenge.captchaKey) { mutableStateOf(true) }
-    var webViewRef by remember(challenge.captchaKey) { mutableStateOf<WebView?>(null) }
     val embedUrl = remember(challenge.captchaKey, darkTheme) {
         val sep = if ('?' in challenge.url) '&' else '?'
         "${challenge.url}${sep}embed=1&theme=${if (darkTheme) "dark" else "light"}"
-    }
-
-    DisposableEffect(challenge.captchaKey) {
-        onDispose {
-            runCatching {
-                webViewRef?.stopLoading()
-                webViewRef?.destroy()
-                webViewRef = null
-            }
-        }
     }
 
     if (webViewFailed) {
@@ -126,13 +114,20 @@ actual fun PlatformCaptchaDialog(
                                     "HachimiCaptcha"
                                 )
                                 loadUrl(embedUrl)
-                                webViewRef = this
                             }
                         } catch (e: Throwable) {
                             Logger.w("auth", "System WebView unavailable, falling back to Custom Tabs", e)
                             webViewFailed = true
                             runCatching { getPlatform().openUrl(challenge.url) }
                             android.view.View(context)
+                        }
+                    },
+                    onRelease = { view ->
+                        runCatching {
+                            (view as? WebView)?.apply {
+                                stopLoading()
+                                destroy()
+                            }
                         }
                     },
                 )

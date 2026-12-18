@@ -64,35 +64,38 @@ actual fun PlatformCaptchaDialog(
                 try {
                     while (isActive && !serverSocket.isClosed) {
                         val socket = serverSocket.accept()
-                        socket.use { client ->
-                            client.soTimeout = 3_000
-                            val requestLine = BufferedReader(
-                                InputStreamReader(client.getInputStream(), Charsets.UTF_8)
-                            ).readLine().orEmpty()
+                        val matched = runCatching {
+                            socket.use { client ->
+                                client.soTimeout = 3_000
+                                val requestLine = BufferedReader(
+                                    InputStreamReader(client.getInputStream(), Charsets.UTF_8)
+                                ).readLine().orEmpty()
 
-                            val matched = requestLine.startsWith("GET /captcha/callback?") &&
-                                requestLine.contains("nonce=$nonce")
+                                val isValidCallback = requestLine.startsWith("GET /captcha/callback?") &&
+                                    requestLine.contains("nonce=$nonce")
 
-                            val statusLine = if (matched) "HTTP/1.1 200 OK" else "HTTP/1.1 400 Bad Request"
-                            val body = if (matched) "ok" else "no"
-                            val rawResp = buildString {
-                                append(statusLine).append("\r\n")
-                                append("Access-Control-Allow-Origin: *\r\n")
-                                append("Content-Type: text/plain; charset=utf-8\r\n")
-                                append("Content-Length: ${body.length}\r\n")
-                                append("Connection: close\r\n\r\n")
-                                append(body)
-                            }
-                            client.getOutputStream().write(rawResp.toByteArray(Charsets.UTF_8))
-                            client.getOutputStream().flush()
-
-                            if (matched) {
-                                bringDesktopWindowToFront()
-                                withContext(Dispatchers.Main) {
-                                    currentOnVerified()
+                                val statusLine = if (isValidCallback) "HTTP/1.1 200 OK" else "HTTP/1.1 400 Bad Request"
+                                val body = if (isValidCallback) "ok" else "no"
+                                val rawResp = buildString {
+                                    append(statusLine).append("\r\n")
+                                    append("Access-Control-Allow-Origin: *\r\n")
+                                    append("Content-Type: text/plain; charset=utf-8\r\n")
+                                    append("Content-Length: ${body.length}\r\n")
+                                    append("Connection: close\r\n\r\n")
+                                    append(body)
                                 }
-                                break
+                                client.getOutputStream().write(rawResp.toByteArray(Charsets.UTF_8))
+                                client.getOutputStream().flush()
+                                isValidCallback
                             }
+                        }.getOrDefault(false)
+
+                        if (matched) {
+                            bringDesktopWindowToFront()
+                            withContext(Dispatchers.Main) {
+                                currentOnVerified()
+                            }
+                            break
                         }
                     }
                 } catch (_: Throwable) {

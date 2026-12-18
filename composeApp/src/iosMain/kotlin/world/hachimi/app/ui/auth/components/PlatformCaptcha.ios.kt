@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,7 +21,6 @@ import hachimiworld.composeapp.generated.resources.auth_captcha_title
 import hachimiworld.composeapp.generated.resources.common_cancel
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import platform.CoreGraphics.CGRectZero
 import platform.Foundation.NSDictionary

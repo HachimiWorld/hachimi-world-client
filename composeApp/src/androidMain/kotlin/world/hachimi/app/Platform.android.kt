@@ -16,7 +16,7 @@ private val ANDROID_MARKET_NAME_PROPS = listOf(
     "ro.config.marketing_name",
 )
 
-class AndroidPlatform : Platform {
+object AndroidPlatform : Platform {
     override val name: String = "Android"
     override val platformVersion: String = Build.VERSION.SDK_INT.toString()
     override val variant: String = "${BuildKonfig.BUILD_TYPE}-android"
@@ -61,4 +61,4 @@ fun initializeGlobalContext(context: Context) {
     applicationContext = context
 }
 
-actual fun getPlatform(): Platform = AndroidPlatform()
+actual fun getPlatform(): Platform = AndroidPlatform

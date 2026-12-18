@@ -262,7 +262,7 @@ private fun registerPostMessageListener(
         var msgHandler = function (e) {
             var d = e && e.data;
             if (!d || d.type !== "hachimi-captcha") return;
-            if (d.captchaKey && expectedCaptchaKey && d.captchaKey !== expectedCaptchaKey) return;
+            if (d.captchaKey !== expectedCaptchaKey) return;
             if (d.status === "ready") {
                 onIframeReady();
             } else if (d.status === "passed") {
@@ -375,10 +375,12 @@ private fun mountInlineTurnstileIntoElement(
             } else {
                 script.addEventListener("load", doRender, { once: true });
                 script.addEventListener("error", function () {
+                    if (script.parentNode) script.parentNode.removeChild(script);
                     if (!host.__hachimiDisposed) onError();
                 }, { once: true });
                 setTimeout(function () {
                     if (!host.__hachimiDisposed && typeof window.turnstile === "undefined") {
+                        if (script.parentNode) script.parentNode.removeChild(script);
                         onError();
                     }
                 }, 6000);

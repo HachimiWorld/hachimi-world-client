@@ -12,7 +12,7 @@ import platform.UIKit.UIDevice
 import platform.posix.uname
 import platform.posix.utsname
 
-class IOSPlatform : Platform {
+object IOSPlatform : Platform {
     override val name: String = "ios"
     override val platformVersion: String = UIDevice.currentDevice.systemVersion
     override val variant: String = "${BuildKonfig.BUILD_TYPE}-ios"
@@ -65,4 +65,4 @@ private fun readIosMachineIdentifier(): String? {
     return raw
 }
 
-actual fun getPlatform(): Platform = IOSPlatform()
+actual fun getPlatform(): Platform = IOSPlatform
