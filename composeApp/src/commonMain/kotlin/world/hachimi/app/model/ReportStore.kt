@@ -48,7 +48,7 @@ class ReportStore(
 
     fun open(type: String, id: Long) {
         if (!global.isLoggedIn) {
-            global.alert(Res.string.need_login_message)
+            global.promptLogin(AuthSource.report(type, id))
             return
         }
         reason = null

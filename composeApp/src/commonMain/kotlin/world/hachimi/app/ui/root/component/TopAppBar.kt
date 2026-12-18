@@ -77,6 +77,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.getPlatform
+import world.hachimi.app.model.AuthSource
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.MessageCenterStore
 import world.hachimi.app.nav.LocalNavigator
@@ -135,11 +136,13 @@ fun ExpandedTopAppBar(
                 )
             } else {
                 AccentButton(onClick = {
+                    global.recordAuthEntry(AuthSource.TopBar)
                     navigator.push(Route.Auth())
                 }) {
                     Text(stringResource(Res.string.auth_login))
                 }
                 SubtleButton(onClick = {
+                    global.recordAuthEntry(AuthSource.TopBar)
                     navigator.push(Route.Auth(false))
                 }) {
                     Text(stringResource(Res.string.auth_register))

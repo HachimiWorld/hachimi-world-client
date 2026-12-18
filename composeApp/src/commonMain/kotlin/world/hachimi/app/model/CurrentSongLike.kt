@@ -59,7 +59,7 @@ class CurrentSongLike(
     fun toggleLike() {
         val songId = currentSongId ?: return
         if (!global.isLoggedIn) {
-            global.alert(Res.string.need_login_message)
+            global.promptLogin(AuthSource.songLike(songId))
             return
         }
         if (likeLoading || likeOperating) {

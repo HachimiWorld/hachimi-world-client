@@ -2,10 +2,13 @@ package world.hachimi.app.model
 
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_auth_token_invalid
+import hachimiworld.composeapp.generated.resources.auth_login
 import hachimiworld.composeapp.generated.resources.common_unknown_error
 import hachimiworld.composeapp.generated.resources.global_error_check_min_api_failed
+import hachimiworld.composeapp.generated.resources.need_login_message
 import hachimiworld.composeapp.generated.resources.player_load_failed
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,13 +28,16 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.Singleton
+import world.hachimi.app.LEGACY_PLACEHOLDER_DEVICE_INFO
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.AuthError
 import world.hachimi.app.api.AuthenticationListener
 import world.hachimi.app.api.err
+import world.hachimi.app.api.module.AuthModule
 import world.hachimi.app.api.module.SongModule
 import world.hachimi.app.api.ok
 import world.hachimi.app.api.parseJwtWithoutVerification
+import world.hachimi.app.currentDeviceInfo
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.nav.NavigationRequest
 import world.hachimi.app.nav.Route
@@ -129,14 +135,31 @@ class GlobalStore(
         val avatar = dataStore.get(PreferencesKeys.USER_AVATAR)
         val accessToken = dataStore.get(PreferencesKeys.AUTH_ACCESS_TOKEN)
         val refreshToken = dataStore.get(PreferencesKeys.AUTH_REFRESH_TOKEN)
+        val storedDeviceInfo = dataStore.get(PreferencesKeys.AUTH_DEVICE_INFO)
+        val latestDeviceInfo = currentDeviceInfo()
+        val fallbacks = listOfNotNull(storedDeviceInfo, LEGACY_PLACEHOLDER_DEVICE_INFO)
+            .distinct()
+            .filter { it != latestDeviceInfo }
 
         if (uid != null && username != null && accessToken != null && refreshToken != null) {
-            api.setToken(accessToken, refreshToken)
+            api.setToken(
+                accessToken = accessToken,
+                refreshToken = refreshToken,
+                deviceInfo = latestDeviceInfo,
+                fallbackDeviceInfos = fallbacks,
+            )
             currentJti = extractJti(refreshToken)
             api.setAuthListener(object : AuthenticationListener {
-                override suspend fun onTokenChange(accessToken: String, refreshToken: String) {
+                override suspend fun onTokenChange(
+                    accessToken: String,
+                    refreshToken: String,
+                    acceptedDeviceInfo: String,
+                ) {
                     dataStore.set(PreferencesKeys.AUTH_ACCESS_TOKEN, accessToken)
                     dataStore.set(PreferencesKeys.AUTH_REFRESH_TOKEN, refreshToken)
+                    if (acceptedDeviceInfo != LEGACY_PLACEHOLDER_DEVICE_INFO) {
+                        dataStore.set(PreferencesKeys.AUTH_DEVICE_INFO, acceptedDeviceInfo)
+                    }
                     currentJti = extractJti(refreshToken)
                 }
 
@@ -146,6 +169,7 @@ class GlobalStore(
                         is AuthError.RefreshTokenError -> {
                             logoutInternal(navigateHome = false)
                             alert(Res.string.auth_auth_token_invalid)
+                            recordAuthEntry(AuthSource.TokenExpired)
                             replaceAppRoutes(Route.Root.Home.Main, Route.Auth())
                         }
 
@@ -185,6 +209,7 @@ class GlobalStore(
         dataStore.delete(PreferencesKeys.USER_AVATAR)
         dataStore.delete(PreferencesKeys.AUTH_ACCESS_TOKEN)
         dataStore.delete(PreferencesKeys.AUTH_REFRESH_TOKEN)
+        dataStore.delete(PreferencesKeys.AUTH_DEVICE_INFO)
         isLoggedIn = false
         userInfo = null
         currentJti = null
@@ -212,6 +237,62 @@ class GlobalStore(
                 if (e is CancellationException) throw e
                 // Fallback to a simple unknown error message if getString isn't available on the platform
                 alert("Unknown Error")
+            }
+        }
+    }
+
+    private var pendingAuthSource: AuthSource? = null
+    /** Preserves an inviter UID from an external referral URL across in-session browsing before signup. */
+    var sessionInviterUid: Long? = null
+        private set
+
+    /** Records a strongly typed [AuthSource] touchpoint before navigating to [Route.Auth]. @since 261217 */
+    fun recordAuthEntry(source: AuthSource) {
+        pendingAuthSource = source
+        source.inviterUid?.takeIf { it > 0 }?.let { sessionInviterUid = it }
+    }
+
+    /** Records an inviter UID received on an incoming [Route.Auth] URL so browsing first doesn't drop referral credit. @since 261217 */
+    fun rememberInviterUid(inviterUid: Long?) {
+        inviterUid?.takeIf { it > 0 }?.let { sessionInviterUid = it }
+    }
+
+    /** Reads and resets the last recorded in-app [AuthSource]. @since 261217 */
+    fun consumeAuthSource(): AuthSource? {
+        val source = pendingAuthSource
+        pendingAuthSource = null
+        return source
+    }
+
+    /** Pushes [Route.Auth] from non-Composable stores while recording [source]. @since 261217 */
+    fun openAuth(initialLogin: Boolean = true, source: AuthSource? = null) {
+        if (source != null) {
+            recordAuthEntry(source)
+        }
+        requestAppNavigation(NavigationRequest.Push(Route.Auth(initialLogin = initialLogin)))
+    }
+
+    /**
+     * Shows a calm login prompt toast with an actionable button that navigates straight to [Route.Auth],
+     * preserving the user's underlying screen so they return right here after signing in.
+     *
+     * @since 261217
+     */
+    fun promptLogin(source: AuthSource) {
+        scope.launch {
+            try {
+                val msg = org.jetbrains.compose.resources.getString(Res.string.need_login_message)
+                val action = org.jetbrains.compose.resources.getString(Res.string.auth_login)
+                val result = snackbarHostState.showSnackbar(
+                    message = msg,
+                    actionLabel = action,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    openAuth(initialLogin = true, source = source)
+                }
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                alert(Res.string.need_login_message)
             }
         }
     }

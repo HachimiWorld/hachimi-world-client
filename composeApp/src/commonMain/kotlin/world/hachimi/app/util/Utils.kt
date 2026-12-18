@@ -60,12 +60,12 @@ fun isValidHttpsUrl(content: String): Boolean {
 
 @Stable
 fun validateEmailPattern(string: String): Boolean {
-    return string.matches(Regex("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"))
+    return string.trim().matches(Regex("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"))
 }
 
 @Stable
 fun validatePasswordPattern(string: String): Boolean {
-    return string.length >= 6
+    return string.length >= 8
 }
 
 /**

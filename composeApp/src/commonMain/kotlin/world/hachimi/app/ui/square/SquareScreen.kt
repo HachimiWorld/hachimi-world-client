@@ -60,6 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.api.module.PostModule
+import world.hachimi.app.model.AuthSource
 import world.hachimi.app.model.EventsListViewModel
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.InitializeStatus
@@ -243,7 +244,10 @@ private fun MomentsFeed(
     val momentComposer = koinInject<MomentComposer>()
     val create = {
         if (global.isLoggedIn) momentComposer.open()
-        else navigator.push(Route.Auth(false))
+        else {
+            global.recordAuthEntry(AuthSource.MomentCompose)
+            navigator.push(Route.Auth(false))
+        }
     }
 
     Box(modifier) {
