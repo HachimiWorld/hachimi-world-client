@@ -30,7 +30,7 @@ internal val LocalAuthPageSettled = compositionLocalOf { true }
  * State holder for a form-inline Cloudflare Turnstile widget on Web ([usesInlineCaptcha] == `true`).
  *
  * On native targets ([usesInlineCaptcha] == `false`), [isReady] is always `true` and no network
- * requests are issued until form submission opens [PlatformCaptchaModal].
+ * requests are issued until form submission opens [PlatformCaptchaDialog].
  *
  * @since 261217
  */

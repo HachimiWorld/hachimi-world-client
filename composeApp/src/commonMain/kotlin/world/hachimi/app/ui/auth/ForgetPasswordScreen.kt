@@ -65,7 +65,7 @@ import world.hachimi.app.ui.auth.components.FormCard
 import world.hachimi.app.ui.auth.components.FormContent
 import world.hachimi.app.ui.auth.components.InlineCaptchaField
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
-import world.hachimi.app.ui.auth.components.PlatformCaptchaModal
+import world.hachimi.app.ui.auth.components.PlatformCaptchaDialog
 import world.hachimi.app.ui.auth.components.PrewarmCaptchaEffect
 import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.design.HachimiTheme
@@ -134,11 +134,9 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
 
         if (!usesInlineCaptcha) {
             vm.activeCaptchaChallenge?.let { challenge ->
-                PlatformCaptchaModal(
+                PlatformCaptchaDialog(
                     challenge = challenge,
                     darkTheme = darkTheme,
-                    submitting = vm.submittingCaptchaToken,
-                    onSubmitToken = vm::submitCaptchaToken,
                     onVerifiedByPage = vm::onCaptchaVerifiedByPage,
                     onCancel = vm::cancelCaptcha,
                 )

@@ -23,11 +23,9 @@ import java.net.ServerSocket
 import java.security.SecureRandom
 
 @Composable
-actual fun PlatformCaptchaModal(
+actual fun PlatformCaptchaDialog(
     challenge: ActiveCaptchaChallenge,
     darkTheme: Boolean,
-    submitting: Boolean,
-    onSubmitToken: (String) -> Unit,
     onVerifiedByPage: () -> Unit,
     onCancel: () -> Unit,
 ) {

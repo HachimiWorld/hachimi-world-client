@@ -1,24 +1,15 @@
 package world.hachimi.app.ui.auth.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,17 +20,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.HtmlElementView
-import androidx.compose.ui.zIndex
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_captcha_open_browser
-import hachimiworld.composeapp.generated.resources.auth_captcha_title
-import hachimiworld.composeapp.generated.resources.common_cancel
 import hachimiworld.composeapp.generated.resources.reload_retry
 import kotlinx.browser.document
 import org.jetbrains.compose.resources.stringResource
@@ -49,8 +34,6 @@ import world.hachimi.app.getPlatform
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
-import world.hachimi.app.ui.design.components.ElevatedCard
-import world.hachimi.app.ui.design.components.LocalTextStyle
 import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
@@ -211,152 +194,18 @@ internal fun InlineCaptchaFallbackBar(
     }
 }
 
-/**
- * Modal fallback (kept for API completeness if any caller invokes [PlatformCaptchaModal] directly on Web).
- */
 @Composable
-actual fun PlatformCaptchaModal(
+actual fun PlatformCaptchaDialog(
     challenge: ActiveCaptchaChallenge,
     darkTheme: Boolean,
-    submitting: Boolean,
-    onSubmitToken: (String) -> Unit,
     onVerifiedByPage: () -> Unit,
     onCancel: () -> Unit,
-) {
-    val currentOnSubmitToken by rememberUpdatedState(onSubmitToken)
-    val currentOnVerifiedByPage by rememberUpdatedState(onVerifiedByPage)
-    val currentOnCancel by rememberUpdatedState(onCancel)
-
-    var widgetLoading by remember(challenge.captchaKey, challenge.siteKey, darkTheme) {
-        mutableStateOf(true)
-    }
-    var showFallbackButton by remember(challenge.captchaKey) {
-        mutableStateOf(challenge.siteKey.isBlank())
-    }
-
-    DisposableEffect(challenge.captchaKey) {
-        val cleanupKeyListener = registerEscapeAndPostMessageListeners(
-            expectedCaptchaKey = challenge.captchaKey,
-            onEscape = { currentOnCancel() },
-            onIframeReady = { widgetLoading = false },
-            onIframePassed = { currentOnVerifiedByPage() },
-        )
-        onDispose {
-            cleanupKeyListener()
-        }
-    }
-
-    WebCaptchaModalCard(
-        loading = widgetLoading || submitting,
-        showFallbackButton = showFallbackButton,
-        onOpenBrowser = {
-            runCatching { getPlatform().openUrl(challenge.url) }
-                .onFailure { Logger.w("auth", "Failed to open fallback captcha tab", it) }
-        },
-        onCancel = { currentOnCancel() },
-        widgetSlot = {
-            key(challenge.captchaKey, challenge.siteKey, darkTheme) {
-                HtmlElementView(
-                    factory = {
-                        (document.createElement("div") as HTMLDivElement).also { container ->
-                            mountInlineTurnstileIntoElement(
-                                host = container,
-                                siteKey = challenge.siteKey,
-                                fallbackUrl = challenge.url,
-                                theme = if (darkTheme) "dark" else "light",
-                                containerWidthPx = 300,
-                                onReady = { widgetLoading = false },
-                                onToken = { token -> currentOnSubmitToken(token) },
-                                onExpired = {},
-                                onError = {
-                                    widgetLoading = false
-                                    showFallbackButton = true
-                                },
-                            )
-                        }
-                    },
-                    modifier = Modifier.size(width = 300.dp, height = 65.dp),
-                    onRelease = { container ->
-                        unmountTurnstileFromElement(container)
-                    },
-                )
-            }
-        },
-    )
-}
+) = Unit
 
 @Composable
 actual fun PrewarmCaptchaEffect() {
     LaunchedEffect(Unit) {
         prewarmTurnstileScript()
-    }
-}
-
-@Composable
-internal fun WebCaptchaModalCard(
-    loading: Boolean,
-    showFallbackButton: Boolean,
-    onOpenBrowser: () -> Unit,
-    onCancel: () -> Unit,
-    widgetSlot: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .zIndex(100f)
-            .background(Color.Black.copy(alpha = 0.45f))
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { onCancel() })
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        ElevatedCard(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .defaultMinSize(minWidth = 320.dp)
-                .widthIn(min = 320.dp, max = 368.dp)
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = {})
-                },
-            color = HachimiTheme.colorScheme.surface.compositeOver(HachimiTheme.colorScheme.background),
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.titleLarge) {
-                    Text(stringResource(Res.string.auth_captcha_title))
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(72.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.5.dp,
-                        )
-                    }
-                    widgetSlot()
-                }
-
-                Row(
-                    modifier = Modifier.align(Alignment.End).padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
-                    TextButton(onClick = onCancel) {
-                        Text(stringResource(Res.string.common_cancel))
-                    }
-                    if (showFallbackButton) {
-                        TextButton(onClick = onOpenBrowser) {
-                            Text(stringResource(Res.string.auth_captcha_open_browser))
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -422,40 +271,6 @@ private fun registerPostMessageListener(
         };
         window.addEventListener("message", msgHandler);
         return function () {
-            window.removeEventListener("message", msgHandler);
-        };
-    }
-    """
-)
-
-@OptIn(ExperimentalWasmJsInterop::class)
-private fun registerEscapeAndPostMessageListeners(
-    expectedCaptchaKey: String,
-    onEscape: () -> Unit,
-    onIframeReady: () -> Unit,
-    onIframePassed: () -> Unit,
-): () -> Unit = js(
-    """
-    {
-        var keyHandler = function (e) {
-            if (e && e.key === "Escape") {
-                onEscape();
-            }
-        };
-        var msgHandler = function (e) {
-            var d = e && e.data;
-            if (!d || d.type !== "hachimi-captcha") return;
-            if (d.captchaKey && expectedCaptchaKey && d.captchaKey !== expectedCaptchaKey) return;
-            if (d.status === "ready") {
-                onIframeReady();
-            } else if (d.status === "passed") {
-                onIframePassed();
-            }
-        };
-        window.addEventListener("keydown", keyHandler);
-        window.addEventListener("message", msgHandler);
-        return function () {
-            window.removeEventListener("keydown", keyHandler);
             window.removeEventListener("message", msgHandler);
         };
     }

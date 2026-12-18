@@ -44,11 +44,9 @@ import world.hachimi.app.ui.design.components.TextButton
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun PlatformCaptchaModal(
+actual fun PlatformCaptchaDialog(
     challenge: ActiveCaptchaChallenge,
     darkTheme: Boolean,
-    submitting: Boolean,
-    onSubmitToken: (String) -> Unit,
     onVerifiedByPage: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -112,7 +110,7 @@ actual fun PlatformCaptchaModal(
                 modifier = Modifier.fillMaxWidth().height(96.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (webViewLoading || submitting) {
+                if (webViewLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
                         strokeWidth = 2.5.dp,

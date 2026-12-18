@@ -27,7 +27,7 @@ import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.theme.PreviewTheme
 
 /**
- * Active Turnstile challenge state shared across multiplatform verification modals.
+ * Active Turnstile challenge state shared across inline Web widgets and native verification dialogs.
  * @since 261217
  */
 data class ActiveCaptchaChallenge(
@@ -37,17 +37,8 @@ data class ActiveCaptchaChallenge(
 )
 
 /**
- * Platform-optimal Turnstile verification modal:
- * - Web (JS/Wasm): inline DOM Turnstile widget card (eliminates `window.open` / Safari popup blocking).
- * - Android: in-app `android.webkit.WebView` card (100% FOSS / F-Droid compatible) + JS bridge.
- * - iOS: in-app `WKWebView` card + `WKScriptMessageHandler` (never leaves the app for Safari).
- * - Desktop (JVM): `127.0.0.1` ephemeral loopback callback + background server status polling.
- *
- * @since 261217
- */
-/**
  * True on Web (JS/Wasm), where Turnstile embeds directly inside the auth form card (`size: flexible`)
- * instead of popping up a separate modal dialog on submit.
+ * instead of popping up a separate dialog on submit.
  *
  * @since 261217
  */
@@ -66,19 +57,26 @@ expect fun InlineCaptchaField(
     modifier: Modifier = Modifier,
 )
 
+/**
+ * Platform-optimal Turnstile verification dialog for native targets (`!usesInlineCaptcha`):
+ * - Android: in-app `android.webkit.WebView` dialog (100% FOSS / F-Droid compatible) + JS bridge.
+ * - iOS: in-app `WKWebView` dialog + `WKScriptMessageHandler` (never leaves the app for Safari).
+ * - Desktop (JVM): `127.0.0.1` ephemeral loopback callback + background server status polling.
+ * - Web (JS/Wasm): no-op (Web renders [InlineCaptchaField] directly inside the form card).
+ *
+ * @since 261217
+ */
 @Composable
-expect fun PlatformCaptchaModal(
+expect fun PlatformCaptchaDialog(
     challenge: ActiveCaptchaChallenge,
     darkTheme: Boolean,
-    submitting: Boolean,
-    onSubmitToken: (String) -> Unit,
     onVerifiedByPage: () -> Unit,
     onCancel: () -> Unit,
 )
 
 /**
  * Pre-warms platform Turnstile resources (e.g. preloading `turnstile/v0/api.js` on Web) when an
- * auth screen mounts so opening the verification modal has near-zero cold-start latency.
+ * auth screen mounts so verification has near-zero cold-start latency.
  *
  * @since 261217
  */

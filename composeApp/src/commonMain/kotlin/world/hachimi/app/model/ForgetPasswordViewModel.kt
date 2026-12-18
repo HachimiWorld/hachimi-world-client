@@ -64,9 +64,6 @@ class ForgetPasswordViewModel(
 
     var activeCaptchaChallenge by mutableStateOf<ActiveCaptchaChallenge?>(null)
         private set
-    var submittingCaptchaToken by mutableStateOf(false)
-        private set
-
     val inlineCaptcha = InlineCaptchaController(
         scope = viewModelScope,
         api = api,
@@ -220,7 +217,6 @@ class ForgetPasswordViewModel(
             captchaPollJob = null
             captchaCont = null
             activeCaptchaChallenge = null
-            submittingCaptchaToken = false
         }
 
         return if (passed) challenge.captchaKey else null
@@ -240,33 +236,6 @@ class ForgetPasswordViewModel(
                 } catch (e: Throwable) {
                     if (e is CancellationException) throw e
                 }
-            }
-        }
-    }
-
-    fun submitCaptchaToken(token: String) {
-        val challenge = activeCaptchaChallenge ?: return
-        if (submittingCaptchaToken) return
-        viewModelScope.launch(Dispatchers.Default) {
-            submittingCaptchaToken = true
-            try {
-                val resp = api.authModule.submitCaptcha(
-                    AuthModule.SubmitCaptchaReq(
-                        captchaKey = challenge.captchaKey,
-                        token = token,
-                    )
-                )
-                if (resp.ok) {
-                    resolveCaptcha(true)
-                } else {
-                    global.alert(resp.err().msg)
-                }
-            } catch (e: Throwable) {
-                if (e is CancellationException) throw e
-                Logger.e(TAG, "Failed to submit captcha token", e)
-                global.alert(Res.string.auth_forget_captcha_failed)
-            } finally {
-                submittingCaptchaToken = false
             }
         }
     }

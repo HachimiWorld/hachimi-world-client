@@ -80,9 +80,6 @@ class AuthViewModel(
 
     var activeCaptchaChallenge by mutableStateOf<ActiveCaptchaChallenge?>(null)
         private set
-    var submittingCaptchaToken by mutableStateOf(false)
-        private set
-
     private var authSource: AuthSource? = null
     private var lastSentCodeEmail: String? = null
     private var lastAutoSubmittedCode: String? = null
@@ -485,7 +482,6 @@ class AuthViewModel(
             captchaPollJob = null
             captchaCont = null
             activeCaptchaChallenge = null
-            submittingCaptchaToken = false
         }
 
         return if (passed) challenge.captchaKey else null
@@ -505,33 +501,6 @@ class AuthViewModel(
                 } catch (e: Throwable) {
                     if (e is CancellationException) throw e
                 }
-            }
-        }
-    }
-
-    fun submitCaptchaToken(token: String) {
-        val challenge = activeCaptchaChallenge ?: return
-        if (submittingCaptchaToken) return
-        viewModelScope.launch(Dispatchers.Default) {
-            submittingCaptchaToken = true
-            try {
-                val resp = api.authModule.submitCaptcha(
-                    AuthModule.SubmitCaptchaReq(
-                        captchaKey = challenge.captchaKey,
-                        token = token,
-                    )
-                )
-                if (resp.ok) {
-                    resolveCaptcha(true)
-                } else {
-                    global.alert(resp.err().msg)
-                }
-            } catch (e: Throwable) {
-                if (e is CancellationException) throw e
-                Logger.e("auth", "Failed to submit inline captcha token", e)
-                global.alert(Res.string.auth_forget_captcha_failed)
-            } finally {
-                submittingCaptchaToken = false
             }
         }
     }
