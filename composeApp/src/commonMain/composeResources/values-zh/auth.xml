@@ -10,6 +10,7 @@
     <string name="auth_captcha_message">请在打开的浏览器页面中完成人机验证。</string>
     <string name="auth_captcha_open_browser">在浏览器中打开</string>
     <string name="auth_captcha_loading">正在加载人机验证……</string>
+    <string name="auth_captcha_load_failed">人机验证加载失败</string>
     <string name="auth_err_invalid_captcha">人机验证已失效，请重新验证</string>
     <string name="auth_err_captcha_failed">人机验证未通过，请重试</string>
     <string name="auth_err_invalid_verify_code">验证码错误或已过期</string>

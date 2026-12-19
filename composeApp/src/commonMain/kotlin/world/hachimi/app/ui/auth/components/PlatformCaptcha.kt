@@ -1,26 +1,33 @@
 package world.hachimi.app.ui.auth.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.auth_captcha_load_failed
 import hachimiworld.composeapp.generated.resources.auth_captcha_loading
 import hachimiworld.composeapp.generated.resources.auth_captcha_message
 import hachimiworld.composeapp.generated.resources.auth_captcha_open_browser
@@ -31,7 +38,8 @@ import org.jetbrains.compose.resources.stringResource
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
-import world.hachimi.app.ui.design.components.Surface
+import world.hachimi.app.ui.design.components.Icon
+import world.hachimi.app.ui.design.components.SubtleButton
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.theme.PreviewTheme
@@ -94,8 +102,8 @@ expect fun PlatformCaptchaDialog(
 expect fun PrewarmCaptchaEffect()
 
 /**
- * Calm card-framed loading placeholder shown inside the `65dp` inline captcha slot while
- * Turnstile initializes, explaining why submission is waiting without an abrupt bare spinner.
+ * Borderless recessed loading field matching `TextField` inside `ElevatedCard`, shown in the
+ * `65dp` inline captcha slot while Turnstile initializes.
  *
  * @since 261217
  */
@@ -109,8 +117,7 @@ internal fun InlineCaptchaLoadingPlaceholder(
             .fillMaxWidth()
             .height(65.dp)
             .clip(shape)
-            .background(HachimiTheme.colorScheme.onSurface.copy(alpha = 0.04f))
-            .border(1.dp, HachimiTheme.colorScheme.outline.copy(alpha = 0.5f), shape)
+            .background(HachimiTheme.colorScheme.background)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -129,7 +136,8 @@ internal fun InlineCaptchaLoadingPlaceholder(
 }
 
 /**
- * Inline fallback bar shown when the embedded Turnstile widget fails to load or initialize.
+ * Inline fallback card matching the `65dp` recessed field footprint when Turnstile fails to load,
+ * pairing a calm failure message and browser escape hatch on the left with a primary retry button.
  *
  * @since 261217
  */
@@ -140,28 +148,58 @@ internal fun InlineCaptchaFallbackBar(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    val shape = RoundedCornerShape(8.dp)
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = HachimiTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+            .height(65.dp)
+            .clip(shape)
+            .background(HachimiTheme.colorScheme.background)
+            .padding(start = 16.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            Text(
+                text = stringResource(Res.string.auth_captcha_load_failed),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = HachimiTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (hasBrowserUrl) {
-                TextButton(onClick = onOpenBrowser) {
-                    Text(stringResource(Res.string.auth_captcha_open_browser))
-                }
+                Text(
+                    text = stringResource(Res.string.auth_captcha_open_browser),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .clickable(onClick = onOpenBrowser, role = Role.Button),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = HachimiTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            TextButton(onClick = onRetry) {
-                Text(stringResource(Res.string.reload_retry))
-            }
+        }
+        SubtleButton(
+            onClick = onRetry,
+            modifier = Modifier.height(36.dp),
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+                tint = HachimiTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(Res.string.reload_retry))
         }
     }
 }

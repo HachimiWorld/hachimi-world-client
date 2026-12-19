@@ -10,6 +10,7 @@
     <string name="auth_captcha_message">Please complete the captcha in the opened browser page.</string>
     <string name="auth_captcha_open_browser">Open in browser</string>
     <string name="auth_captcha_loading">Loading verification…</string>
+    <string name="auth_captcha_load_failed">Verification failed to load</string>
     <string name="auth_err_invalid_captcha">Captcha verification expired, please verify again</string>
     <string name="auth_err_captcha_failed">Captcha verification failed, please try again</string>
     <string name="auth_err_invalid_verify_code">Invalid or expired verification code</string>
