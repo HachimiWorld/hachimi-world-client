@@ -45,6 +45,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import world.hachimi.app.LEGACY_PLACEHOLDER_DEVICE_INFO
 import world.hachimi.app.api.module.AuthModule
 import world.hachimi.app.api.module.CommentModule
 import world.hachimi.app.api.module.CommitteeModule
@@ -126,6 +127,8 @@ class ApiClient(
     private val authLock = Mutex()
     internal var accessToken: String? = null
     internal var refreshToken: String? = null
+    internal var deviceInfo: String = LEGACY_PLACEHOLDER_DEVICE_INFO
+    internal var fallbackDeviceInfos: List<String> = emptyList()
 
     /**
      * How far the server clock is ahead of the local clock, in seconds. Negative when the local clock is ahead.
@@ -141,9 +144,19 @@ class ApiClient(
      * @param freshlyIssued Whether the tokens were issued by the server just now (e.g. from a login response).
      * Only then can its `iat` tell us how far the local clock is off. Tokens restored from storage are old.
      */
-    fun setToken(accessToken: String?, refreshToken: String?, freshlyIssued: Boolean = false) {
+    fun setToken(
+        accessToken: String?,
+        refreshToken: String?,
+        freshlyIssued: Boolean = false,
+        deviceInfo: String? = null,
+        fallbackDeviceInfos: List<String> = emptyList(),
+    ) {
         this.accessToken = accessToken
         this.refreshToken = refreshToken
+        if (deviceInfo != null) {
+            this.deviceInfo = deviceInfo
+        }
+        this.fallbackDeviceInfos = fallbackDeviceInfos
         if (freshlyIssued && accessToken != null) updateClockOffset(accessToken)
     }
 
@@ -305,29 +318,68 @@ class ApiClient(
                     if (needsRefresh) {
                         Logger.d(TAG, "Access token expired or about to expire, refreshing token")
 
-                        val resp = try {
-                            authModule.rawRefreshToken(
-                                AuthModule.RefreshTokenReq(
-                                    refreshToken = refreshToken!!,
-                                    deviceInfo = "Desktop Client" // TODO: Get device infoa
-                                )
-                            )
-                        } catch (e: Throwable) {
-                            if (e is CancellationException) throw e
-                            Logger.e(TAG, "refreshToken: Error requesting to refreshing token", e)
-                            error("Error requesting to refreshing token: ${e.message}")
+                        val currentRefreshToken = refreshToken!!
+                        val candidates = buildList {
+                            add(deviceInfo)
+                            for (fb in fallbackDeviceInfos) {
+                                if (fb.isNotBlank() && fb !in this) add(fb)
+                            }
                         }
 
+                        var lastHttpResp: HttpResponse? = null
+                        var lastDecodedResult: WebResult<AuthModule.TokenPair>? = null
+                        var acceptedCandidate: String = deviceInfo
+
+                        for ((index, candidateDevice) in candidates.withIndex()) {
+                            val resp = try {
+                                authModule.rawRefreshToken(
+                                    AuthModule.RefreshTokenReq(
+                                        refreshToken = currentRefreshToken,
+                                        deviceInfo = candidateDevice,
+                                    )
+                                )
+                            } catch (e: Throwable) {
+                                if (e is CancellationException) throw e
+                                Logger.e(TAG, "refreshToken: Error requesting to refreshing token", e)
+                                error("Error requesting to refreshing token: ${e.message}")
+                            }
+
+                            lastHttpResp = resp
+                            if (resp.status != HttpStatusCode.OK) {
+                                break
+                            }
+
+                            val reqId = resp.headers["X-Request-Id"] ?: "unknown"
+                            val decoded = checkAndDecode<AuthModule.TokenPair>(resp, "refresh_token", reqId)
+                            lastDecodedResult = decoded
+                            if (decoded.ok) {
+                                acceptedCandidate = candidateDevice
+                                break
+                            }
+
+                            // Rolling-deploy compatibility: if a newly upgraded client talks to an older
+                            // server replica that still enforces exact `"Desktop Client"` equality, fall
+                            // back to the legacy stored/placeholder device string without dropping login.
+                            val shouldTryNext = decoded.err().code == "inconsistent_device" && index < candidates.lastIndex
+                            if (!shouldTryNext) {
+                                break
+                            }
+                            Logger.i(TAG, "refreshToken: Server rejected deviceInfo '$candidateDevice' with inconsistent_device, retrying fallback")
+                        }
+
+                        val resp = lastHttpResp!!
                         val requestId = resp.headers["X-Request-Id"] ?: "unknown"
                         if (resp.status == HttpStatusCode.OK) {
-                            val result = checkAndDecode<AuthModule.TokenPair>(resp, "refresh_token", requestId)
+                            val result = lastDecodedResult!!
 
                             if (result.ok) {
                                 val data = result.ok()
                                 accessToken = data.accessToken
                                 refreshToken = data.refreshToken
+                                deviceInfo = acceptedCandidate
+                                fallbackDeviceInfos = fallbackDeviceInfos.filter { it != acceptedCandidate }
                                 updateClockOffset(data.accessToken)
-                                authListener.onTokenChange(data.accessToken, data.refreshToken)
+                                authListener.onTokenChange(data.accessToken, data.refreshToken, acceptedCandidate)
                             } else {
                                 val data = result.err()
                                 Logger.w(TAG, "refreshToken: Refreshing token returns error: ${data.code}, ${data.msg}")
@@ -422,7 +474,7 @@ internal fun shouldRefreshAccessToken(
 internal fun clockOffsetSeconds(issuedAt: Long, localNow: Instant): Long = issuedAt - localNow.epochSeconds
 
 interface AuthenticationListener {
-    suspend fun onTokenChange(accessToken: String, refreshToken: String)
+    suspend fun onTokenChange(accessToken: String, refreshToken: String, acceptedDeviceInfo: String)
     suspend fun onAuthenticationError(err: AuthError)
 }
 
@@ -475,7 +527,7 @@ sealed class AuthError {
 }
 
 object DefaultAuthenticationListener : AuthenticationListener {
-    override suspend fun onTokenChange(accessToken: String, refreshToken: String) {
+    override suspend fun onTokenChange(accessToken: String, refreshToken: String, acceptedDeviceInfo: String) {
 
     }
 

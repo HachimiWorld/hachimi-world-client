@@ -27,6 +27,7 @@ import world.hachimi.app.api.err
 import world.hachimi.app.api.module.AuthModule
 import world.hachimi.app.api.module.UserModule
 import world.hachimi.app.api.ok
+import world.hachimi.app.currentDeviceInfo
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.nav.NavigationRequest
 import world.hachimi.app.nav.Route
@@ -209,12 +210,13 @@ class AuthViewModel(
     private suspend fun doLogin(captchaKey: String) {
         try {
             isOperating = true
+            val devInfo = currentDeviceInfo()
             val resp = api.authModule.loginEmail(
                 AuthModule.LoginReq(
                     email = email,
                     password = password,
                     code = null,
-                    deviceInfo = "Desktop Client",
+                    deviceInfo = devInfo,
                     captchaKey = captchaKey
                 )
             )
@@ -222,9 +224,15 @@ class AuthViewModel(
                 val data = resp.ok()
 
                 // Set token
-                api.setToken(data.token.accessToken, data.token.refreshToken, freshlyIssued = true)
+                api.setToken(
+                    accessToken = data.token.accessToken,
+                    refreshToken = data.token.refreshToken,
+                    freshlyIssued = true,
+                    deviceInfo = devInfo,
+                )
                 dataStore.set(PreferencesKeys.AUTH_ACCESS_TOKEN, data.token.accessToken)
                 dataStore.set(PreferencesKeys.AUTH_REFRESH_TOKEN, data.token.refreshToken)
+                dataStore.set(PreferencesKeys.AUTH_DEVICE_INFO, devInfo)
 
                 val profile = api.userModule.profile(data.uid)
                 if (!profile.ok) {
@@ -261,12 +269,13 @@ class AuthViewModel(
     private suspend fun doRegister(captchaKey: String) = withContext(Dispatchers.Default) {
         try {
             isOperating = true
+            val devInfo = currentDeviceInfo()
             val resp = api.authModule.registerEmail(
                 AuthModule.RegisterReq(
                     email = regEmail,
                     password = regPassword,
                     code = regCode.trim(),
-                    deviceInfo = "Desktop Client", // TODO
+                    deviceInfo = devInfo,
                     captchaKey = captchaKey
                 )
             )
@@ -280,11 +289,17 @@ class AuthViewModel(
                 regStep = 2
 
                 // Set token to the api client
-                api.setToken(data.token.accessToken, data.token.refreshToken, freshlyIssued = true)
+                api.setToken(
+                    accessToken = data.token.accessToken,
+                    refreshToken = data.token.refreshToken,
+                    freshlyIssued = true,
+                    deviceInfo = devInfo,
+                )
 
                 // Save token
                 dataStore.set(PreferencesKeys.AUTH_ACCESS_TOKEN, data.token.accessToken)
                 dataStore.set(PreferencesKeys.AUTH_REFRESH_TOKEN, data.token.refreshToken)
+                dataStore.set(PreferencesKeys.AUTH_DEVICE_INFO, devInfo)
 
                 // Set login user status
                 dataStore.set(PreferencesKeys.USER_UID, data.uid)
