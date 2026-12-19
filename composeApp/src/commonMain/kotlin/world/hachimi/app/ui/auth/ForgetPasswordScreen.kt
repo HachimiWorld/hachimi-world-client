@@ -18,14 +18,18 @@ import hachimiworld.composeapp.generated.resources.common_back_cd
 import hachimiworld.composeapp.generated.resources.common_ok
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -88,22 +92,25 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
     PrewarmCaptchaEffect()
     val darkTheme = LocalDarkMode.current
 
-    Box(Modifier.fillMaxSize().multiplatformSafeDrawingPadding()) {
-        HachimiIconButton(
-            modifier = Modifier.padding(16.dp).align(Alignment.TopStart),
-            onClick = { navigator.back() },
-            touchMode = true
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back_cd))
-        }
-
-        FormCard(
+    BoxWithConstraints(Modifier.fillMaxSize().multiplatformSafeDrawingPadding()) {
+        val viewportHeight = maxHeight
+        Box(
             Modifier
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-                .widthIn(max = 512.dp)
-                .fillMaxWidth()
-                .align(Alignment.Center)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = viewportHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                FormCard(
+                    Modifier
+                        .padding(horizontal = 24.dp, vertical = 64.dp)
+                        .widthIn(max = 512.dp)
+                        .fillMaxWidth()
+                ) {
             FormContent(
                 title = { Text(stringResource(Res.string.auth_forget_title)) },
                 subtitle = { Text(stringResource(Res.string.auth_forget_subtitle)) },
@@ -242,7 +249,8 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                         AccentButton(
                             modifier = Modifier.size(width = 112.dp, height = 48.dp),
                             onClick = { vm.submit() },
-                            enabled = enabled && !vm.operating && vm.inlineCaptcha.isReady
+                            enabled = enabled && vm.inlineCaptcha.isReady && !vm.sendingCode,
+                            loading = vm.operating && !vm.sendingCode,
                         ) {
                             Text(stringResource(Res.string.common_ok))
                         }
@@ -271,6 +279,15 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                     }
                 }
             }
+        }
+            }
+        }
+        HachimiIconButton(
+            modifier = Modifier.padding(16.dp).align(Alignment.TopStart),
+            onClick = { navigator.back() },
+            touchMode = true
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back_cd))
         }
     }
 }

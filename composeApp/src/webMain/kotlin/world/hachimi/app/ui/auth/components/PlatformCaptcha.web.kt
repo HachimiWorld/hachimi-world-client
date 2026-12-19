@@ -1,14 +1,8 @@
 package world.hachimi.app.ui.auth.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,24 +14,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.HtmlElementView
-import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.auth_captcha_open_browser
-import hachimiworld.composeapp.generated.resources.reload_retry
 import kotlinx.browser.document
-import org.jetbrains.compose.resources.stringResource
 import org.w3c.dom.HTMLDivElement
 import org.w3c.dom.HTMLElement
 import world.hachimi.app.getPlatform
 import world.hachimi.app.logging.Logger
-import world.hachimi.app.ui.design.HachimiTheme
-import world.hachimi.app.ui.design.components.CircularProgressIndicator
-import world.hachimi.app.ui.design.components.Surface
-import world.hachimi.app.ui.design.components.Text
-import world.hachimi.app.ui.design.components.TextButton
-import world.hachimi.app.ui.theme.PreviewTheme
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.js
 import kotlin.math.roundToInt
@@ -121,10 +104,7 @@ actual fun InlineCaptchaField(
         val useFlexibleWidth = containerWidthDp >= 300
 
         if (!settled || challenge == null || widgetLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                strokeWidth = 2.2.dp,
-            )
+            InlineCaptchaLoadingPlaceholder()
         }
 
         if (settled && challenge != null) {
@@ -167,39 +147,6 @@ actual fun InlineCaptchaField(
 }
 
 @Composable
-internal fun InlineCaptchaFallbackBar(
-    hasBrowserUrl: Boolean,
-    onOpenBrowser: () -> Unit,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(56.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = HachimiTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        ) {
-            if (hasBrowserUrl) {
-                TextButton(onClick = onOpenBrowser) {
-                    Text(stringResource(Res.string.auth_captcha_open_browser))
-                }
-            }
-            TextButton(onClick = onRetry) {
-                Text(stringResource(Res.string.reload_retry))
-            }
-        }
-    }
-}
-
-@Composable
 actual fun PlatformCaptchaDialog(
     challenge: ActiveCaptchaChallenge,
     darkTheme: Boolean,
@@ -211,32 +158,6 @@ actual fun PlatformCaptchaDialog(
 actual fun PrewarmCaptchaEffect() {
     LaunchedEffect(Unit) {
         prewarmTurnstileScript()
-    }
-}
-
-@Preview(widthDp = 420, name = "InlineCaptchaFallbackBar · Light")
-@Composable
-private fun InlineCaptchaFallbackBarLightPreview() {
-    PreviewTheme(darkTheme = false, background = true) {
-        InlineCaptchaFallbackBar(
-            hasBrowserUrl = true,
-            onOpenBrowser = {},
-            onRetry = {},
-            modifier = Modifier.padding(16.dp),
-        )
-    }
-}
-
-@Preview(widthDp = 420, name = "InlineCaptchaFallbackBar · Dark")
-@Composable
-private fun InlineCaptchaFallbackBarDarkPreview() {
-    PreviewTheme(darkTheme = true, background = true) {
-        InlineCaptchaFallbackBar(
-            hasBrowserUrl = true,
-            onOpenBrowser = {},
-            onRetry = {},
-            modifier = Modifier.padding(16.dp),
-        )
     }
 }
 
@@ -297,17 +218,17 @@ private fun mountInlineTurnstileIntoElement(
     """
     {
         host.innerHTML = "";
-        host.style.cssText = "width:100%;height:65px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent;";
+        host.style.cssText = "width:100%;height:65px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent;opacity:0;transition:opacity 160ms ease;";
         host.__hachimiDisposed = false;
         host.__hachimiWidgetId = null;
 
         var inner = document.createElement("div");
         var isFlexible = containerWidthPx >= 300;
         if (isFlexible) {
-            inner.style.cssText = "width:100%;height:65px;background:transparent;";
+            inner.style.cssText = "flex:1 1 auto;width:100%;height:65px;background:transparent;";
         } else {
             var scale = Math.max(0.6, containerWidthPx / 300.0);
-            inner.style.cssText = "width:300px;height:65px;transform:scale(" + scale + ");transform-origin:left center;background:transparent;";
+            inner.style.cssText = "flex:0 0 300px;width:300px;height:65px;transform:scale(" + scale + ");transform-origin:left center;background:transparent;";
             host.style.justifyContent = "flex-start";
         }
         host.appendChild(inner);
@@ -316,7 +237,15 @@ private fun mountInlineTurnstileIntoElement(
         var markReady = function () {
             if (readyNotified || host.__hachimiDisposed) return;
             readyNotified = true;
-            onReady();
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    if (host.__hachimiDisposed) return;
+                    host.style.opacity = "1";
+                    setTimeout(function () {
+                        if (!host.__hachimiDisposed) onReady();
+                    }, 180);
+                });
+            });
         };
 
         if (!siteKey) {
@@ -324,9 +253,19 @@ private fun mountInlineTurnstileIntoElement(
             var sep = fallbackUrl.indexOf("?") >= 0 ? "&" : "?";
             frame.src = fallbackUrl + sep + "embed=1&theme=" + encodeURIComponent(theme);
             frame.style.cssText = "width:100%;height:65px;border:none;background:transparent;";
+            frame.addEventListener("load", function () { markReady(); }, { once: true });
             inner.appendChild(frame);
             return;
         }
+
+        var cfMsgHandler = function (e) {
+            if (e && e.origin === "https://challenges.cloudflare.com") {
+                window.removeEventListener("message", cfMsgHandler);
+                markReady();
+            }
+        };
+        host.__hachimiCfMsgHandler = cfMsgHandler;
+        window.addEventListener("message", cfMsgHandler);
 
         var doRender = function () {
             if (host.__hachimiDisposed) return;
@@ -358,6 +297,7 @@ private fun mountInlineTurnstileIntoElement(
                         onError();
                     }
                 });
+                setTimeout(markReady, 1500);
             } catch (e) {
                 onError();
             }
@@ -400,6 +340,10 @@ private fun unmountTurnstileFromElement(host: HTMLElement): Unit = js(
     """
     {
         host.__hachimiDisposed = true;
+        if (host.__hachimiCfMsgHandler) {
+            window.removeEventListener("message", host.__hachimiCfMsgHandler);
+            host.__hachimiCfMsgHandler = null;
+        }
         try {
             if (typeof window.turnstile !== "undefined" && host.__hachimiWidgetId != null) {
                 window.turnstile.remove(host.__hachimiWidgetId);

@@ -49,6 +49,8 @@ class ForgetPasswordViewModel(
 
     var operating by mutableStateOf(false)
         private set
+    var sendingCode by mutableStateOf(false)
+        private set
     var email by mutableStateOf("")
     var password by mutableStateOf("")
     var passwordRepeat by mutableStateOf("")
@@ -78,18 +80,21 @@ class ForgetPasswordViewModel(
     fun sendVerifyCode() = viewModelScope.launch {
         try {
             operating = true
+            sendingCode = true
             val resp = api.authModule.sendEmailCode(AuthModule.SendEmailCodeReq(email))
             if (resp.ok) {
                 codeRemainSecs = 60
             } else {
                 val err = resp.err()
-                global.alert(err.msg)
+                val message = authErrorMessage(err.code)
+                if (message != null) global.alert(message) else global.alert(err.msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             Logger.e(TAG, "Failed to send verify code", e)
             global.alert(Res.string.auth_forget_send_code_failed)
         } finally {
+            sendingCode = false
             operating = false
         }
     }
@@ -113,7 +118,7 @@ class ForgetPasswordViewModel(
             val resp = api.authModule.resetPassword(
                 AuthModule.ResetPasswordReq(
                     email = email,
-                    code = verifyCode,
+                    code = verifyCode.trim(),
                     newPassword = password,
                     logoutAllDevices = false,
                     captchaKey = captchaKey,
@@ -127,7 +132,8 @@ class ForgetPasswordViewModel(
                 if (err.code == "invalid_captcha" && usesInlineCaptcha) {
                     inlineCaptcha.refresh()
                 }
-                global.alert(err.msg)
+                val message = authErrorMessage(err.code)
+                if (message != null) global.alert(message) else global.alert(err.msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
@@ -151,7 +157,9 @@ class ForgetPasswordViewModel(
         val generated = try {
             val resp = api.authModule.generateCaptcha()
             if (!resp.ok) {
-                global.alert(resp.err().msg)
+                val err = resp.err()
+                val message = authErrorMessage(err.code)
+                if (message != null) global.alert(message) else global.alert(err.msg)
                 return null
             }
             resp.ok()

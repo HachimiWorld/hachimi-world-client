@@ -32,15 +32,19 @@ import hachimiworld.composeapp.generated.resources.common_back_cd
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -53,6 +57,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,12 +118,70 @@ fun AuthScreen(
     PrewarmCaptchaEffect()
     val darkTheme = LocalDarkMode.current
 
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .testTag(TestTags.AUTH_SCREEN)
             .multiplatformSafeDrawingPadding()
     ) {
+        val viewportHeight = maxHeight
+        Box(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = viewportHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                ElevatedCard(
+                    Modifier
+                        .padding(horizontal = 24.dp, vertical = 64.dp)
+                        .widthIn(max = 512.dp)
+                        .fillMaxWidth()
+                ) {
+                    val form = when {
+                        isLogin -> Form.Login
+                        vm.regStep == 0 -> Form.Register
+                        vm.regStep == 1 -> Form.RegisterVerify
+                        vm.regStep == 2 -> Form.RegisterProfile
+                        else -> error("unreachable")
+                    }
+
+                    val slideDistance = rememberSlideDistance()
+
+                    AnimatedContent(
+                        modifier = Modifier,
+                        targetState = form,
+                        transitionSpec = {
+                            materialSharedAxisX(targetState > initialState, slideDistance)
+                        }
+                    ) { page ->
+                        CompositionLocalProvider(LocalAuthPageSettled provides !transition.isRunning) {
+                            Box(Modifier.padding(horizontal = 32.dp, vertical = 24.dp)) {
+                                when (page) {
+                                    Form.Login -> LoginForm(
+                                        vm = vm,
+                                        darkTheme = darkTheme,
+                                        toRegister = { isLogin = false }
+                                    )
+
+                                    Form.Register -> RegisterForm(
+                                        vm = vm,
+                                        toLogin = { isLogin = true }
+                                    )
+
+                                    Form.RegisterVerify -> RegisterVerifyForm(vm, darkTheme = darkTheme)
+                                    Form.RegisterProfile -> RegisterProfileForm(vm)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         HachimiIconButton(
             modifier = Modifier
                 .padding(16.dp)
@@ -128,51 +191,6 @@ fun AuthScreen(
             touchMode = true
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back_cd))
-        }
-        ElevatedCard(
-            Modifier
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-                .widthIn(max = 512.dp)
-                .fillMaxWidth()
-                .align(Alignment.Center)
-        ) {
-            val form = when {
-                isLogin -> Form.Login
-                vm.regStep == 0 -> Form.Register
-                vm.regStep == 1 -> Form.RegisterVerify
-                vm.regStep == 2 -> Form.RegisterProfile
-                else -> error("unreachable")
-            }
-
-            val slideDistance = rememberSlideDistance()
-
-            AnimatedContent(
-                modifier = Modifier,
-                targetState = form,
-                transitionSpec = {
-                    materialSharedAxisX(targetState > initialState, slideDistance)
-                }
-            ) { page ->
-                CompositionLocalProvider(LocalAuthPageSettled provides !transition.isRunning) {
-                    Box(Modifier.padding(horizontal = 32.dp, vertical = 24.dp)) {
-                        when (page) {
-                            Form.Login -> LoginForm(
-                                vm = vm,
-                                darkTheme = darkTheme,
-                                toRegister = { isLogin = false }
-                            )
-
-                            Form.Register -> RegisterForm(
-                                vm = vm,
-                                toLogin = { isLogin = true }
-                            )
-
-                            Form.RegisterVerify -> RegisterVerifyForm(vm, darkTheme = darkTheme)
-                            Form.RegisterProfile -> RegisterProfileForm(vm)
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -259,7 +277,8 @@ private fun LoginForm(vm: AuthViewModel, darkTheme: Boolean, toRegister: () -> U
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = { vm.startLogin() },
-                    enabled = !vm.isOperating && vm.loginInlineCaptcha.isReady && vm.email.isNotBlank() && vm.password.isNotBlank(),
+                    enabled = vm.loginInlineCaptcha.isReady && vm.email.isNotBlank() && vm.password.isNotBlank(),
+                    loading = vm.isOperating,
                 ) {
                     Text(stringResource(Res.string.auth_login))
                 }
@@ -374,7 +393,8 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
                         autoFillManager?.commit()
                         vm.regNextStep()
                     },
-                    enabled = enabled && !vm.isOperating,
+                    enabled = enabled,
+                    loading = vm.isOperating,
                 ) {
                     Text(stringResource(Res.string.auth_next_step))
                 }
@@ -385,6 +405,20 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
 
 @Composable
 private fun RegisterVerifyForm(vm: AuthViewModel, darkTheme: Boolean) {
+    // Auto-submit once both the 6-digit email code and captcha are ready (in either order),
+    // deduplicated by (code, verifiedKey) so a failed attempt never loops.
+    var lastAutoSubmitted by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    val normalizedCode = vm.regCode.trim()
+    val captchaVerifiedKey = vm.registerInlineCaptcha.verifiedKey
+    LaunchedEffect(normalizedCode, vm.registerInlineCaptcha.isReady, captchaVerifiedKey, vm.isOperating) {
+        if (vm.isOperating || !vm.registerInlineCaptcha.isReady) return@LaunchedEffect
+        if (normalizedCode.length != 6 || !normalizedCode.all(Char::isDigit)) return@LaunchedEffect
+        val attempt = normalizedCode to captchaVerifiedKey
+        if (attempt == lastAutoSubmitted) return@LaunchedEffect
+        lastAutoSubmitted = attempt
+        vm.regNextStep()
+    }
+
     FormContent(
         title = { Text(stringResource(Res.string.auth_almost_there)) },
         subtitle = { Text(stringResource(Res.string.auth_verification_sent_subtitle)) }
@@ -443,7 +477,8 @@ private fun RegisterVerifyForm(vm: AuthViewModel, darkTheme: Boolean) {
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = { vm.regNextStep() },
-                    enabled = vm.regCode.isNotBlank() && !vm.isOperating && vm.registerInlineCaptcha.isReady
+                    enabled = vm.regCode.isNotBlank() && vm.registerInlineCaptcha.isReady && !vm.isSendingEmailCode,
+                    loading = vm.isOperating && !vm.isSendingEmailCode,
                 ) {
                     Text(stringResource(Res.string.auth_next_step))
                 }
@@ -497,7 +532,8 @@ private fun RegisterProfileForm(vm: AuthViewModel) {
             AccentButton(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 onClick = { vm.finishRegister() },
-                enabled = vm.name.isNotBlank() && vm.intro.isNotBlank() && vm.gender != null && !vm.isOperating
+                enabled = vm.name.isNotBlank() && vm.intro.isNotBlank() && vm.gender != null,
+                loading = vm.isOperating,
             ) {
                 Text(stringResource(Res.string.auth_finish))
             }

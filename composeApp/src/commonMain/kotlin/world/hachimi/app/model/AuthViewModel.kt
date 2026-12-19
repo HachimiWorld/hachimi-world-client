@@ -54,6 +54,8 @@ class AuthViewModel(
 
     var isOperating by mutableStateOf(false)
         private set
+    var isSendingEmailCode by mutableStateOf(false)
+        private set
 
     var email by mutableStateOf("")
     var password by mutableStateOf("")
@@ -127,11 +129,13 @@ class AuthViewModel(
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 isOperating = true
+                isSendingEmailCode = true
 
                 val result = api.authModule.sendEmailCode(AuthModule.SendEmailCodeReq(email = regEmail))
                 if (!result.ok) {
                     val errData = result.err()
-                    global.alert(errData.msg)
+                    val message = authErrorMessage(errData.code)
+                    if (message != null) global.alert(message) else global.alert(errData.msg)
                     return@launch
                 }
                 regCodeRemainSecs = 60
@@ -140,6 +144,7 @@ class AuthViewModel(
                 Logger.e("auth", "Failed to send email code", e)
                 global.alert(e.message)
             } finally {
+                isSendingEmailCode = false
                 isOperating = false
             }
         }
@@ -237,7 +242,9 @@ class AuthViewModel(
                 if (usesInlineCaptcha) {
                     loginInlineCaptcha.refresh()
                 }
-                global.alert(resp.err().msg)
+                val err = resp.err()
+                val message = authErrorMessage(err.code)
+                if (message != null) global.alert(message) else global.alert(err.msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
@@ -258,7 +265,7 @@ class AuthViewModel(
                 AuthModule.RegisterReq(
                     email = regEmail,
                     password = regPassword,
-                    code = regCode,
+                    code = regCode.trim(),
                     deviceInfo = "Desktop Client", // TODO
                     captchaKey = captchaKey
                 )
@@ -291,7 +298,8 @@ class AuthViewModel(
                         registerInlineCaptcha.refresh()
                     }
                 }
-                global.alert(err.msg)
+                val message = authErrorMessage(err.code)
+                if (message != null) global.alert(message) else global.alert(err.msg)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
@@ -310,7 +318,9 @@ class AuthViewModel(
         val generated = try {
             val resp = api.authModule.generateCaptcha()
             if (!resp.ok) {
-                global.alert(resp.err().msg)
+                val err = resp.err()
+                val message = authErrorMessage(err.code)
+                if (message != null) global.alert(message) else global.alert(err.msg)
                 return null
             }
             resp.ok()
