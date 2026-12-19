@@ -8,9 +8,18 @@
     <string name="auth_forget_captcha_failed">Captcha verification failed, please try again later</string>
     <string name="auth_captcha_title">Please complete verification</string>
     <string name="auth_captcha_message">Please complete the captcha in the opened browser page.</string>
-    <string name="auth_captcha_help_label">No popup?</string>
-    <string name="auth_captcha_help_message">For Safari: open Settings > App > Safari and disable "Block Pop-ups", or use Chrome; on desktop check if blocked by security software.</string>
-    <string name="auth_captcha_confirm">I've completed it, continue</string>
+    <string name="auth_captcha_open_browser">Open in browser</string>
+    <string name="auth_captcha_loading">Loading verification…</string>
+    <string name="auth_captcha_load_failed">Verification failed to load</string>
+    <string name="auth_err_invalid_captcha">Captcha verification expired, please verify again</string>
+    <string name="auth_err_captcha_failed">Captcha verification failed, please try again</string>
+    <string name="auth_err_invalid_verify_code">Invalid or expired verification code</string>
+    <string name="auth_err_email_existed">This email is already registered</string>
+    <string name="auth_err_invalid_password">Password must be at least 8 characters</string>
+    <string name="auth_err_password_not_match">Incorrect email or password</string>
+    <string name="auth_err_invalid_user">Account not found for this email</string>
+    <string name="auth_err_too_many_requests">Too many requests, please try again later</string>
+    <string name="auth_err_2fa_required">Two-factor authentication is required</string>
 
     <!-- New auth UI strings for AuthScreen -->
     <string name="auth_welcome_home">Welcome back</string>

@@ -18,14 +18,18 @@ import hachimiworld.composeapp.generated.resources.common_back_cd
 import hachimiworld.composeapp.generated.resources.common_ok
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -56,10 +60,13 @@ import org.koin.compose.viewmodel.koinViewModel
 import world.hachimi.app.model.ForgetPasswordViewModel
 import world.hachimi.app.nav.HandleNavigationRequests
 import world.hachimi.app.nav.LocalNavigator
-import world.hachimi.app.ui.auth.components.CaptchaDialog
 import world.hachimi.app.ui.auth.components.FormCard
 import world.hachimi.app.ui.auth.components.FormContent
+import world.hachimi.app.ui.auth.components.InlineCaptchaField
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
+import world.hachimi.app.ui.auth.components.PlatformCaptchaDialog
+import world.hachimi.app.ui.auth.components.PrewarmCaptchaEffect
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.HachimiIconButton
@@ -68,6 +75,7 @@ import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
 import world.hachimi.app.ui.insets.multiplatformSafeDrawingPadding
+import world.hachimi.app.ui.theme.LocalDarkMode
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.util.singleLined
 import world.hachimi.app.util.validatePasswordPattern
@@ -81,23 +89,28 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
     val navigator = LocalNavigator.current
 
     HandleNavigationRequests(vm.navigationRequests, navigator)
+    PrewarmCaptchaEffect()
+    val darkTheme = LocalDarkMode.current
 
-    Box(Modifier.fillMaxSize().multiplatformSafeDrawingPadding()) {
-        HachimiIconButton(
-            modifier = Modifier.padding(16.dp).align(Alignment.TopStart),
-            onClick = { navigator.back() },
-            touchMode = true
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back_cd))
-        }
-
-        FormCard(
+    BoxWithConstraints(Modifier.fillMaxSize().multiplatformSafeDrawingPadding()) {
+        val viewportHeight = maxHeight
+        Box(
             Modifier
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-                .widthIn(max = 512.dp)
-                .fillMaxWidth()
-                .align(Alignment.Center)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = viewportHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                FormCard(
+                    Modifier
+                        .padding(horizontal = 24.dp, vertical = 64.dp)
+                        .widthIn(max = 512.dp)
+                        .fillMaxWidth()
+                ) {
             FormContent(
                 title = { Text(stringResource(Res.string.auth_forget_title)) },
                 subtitle = { Text(stringResource(Res.string.auth_forget_subtitle)) },
@@ -200,7 +213,7 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                                 imeAction = ImeAction.Next
                             ),
                             keyboardActions = KeyboardActions(onDone = {
-                                if (enabled && !vm.operating) {
+                                if (enabled && !vm.operating && vm.inlineCaptcha.isReady) {
                                     vm.submit()
                                 }
                             })
@@ -219,6 +232,10 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                             )
                         }
                     }
+                    InlineCaptchaField(
+                        controller = vm.inlineCaptcha,
+                        darkTheme = darkTheme,
+                    )
                     Row(Modifier.fillMaxWidth()) {
                         TextButton(
                             modifier = Modifier.size(width = 112.dp, height = 48.dp),
@@ -232,7 +249,8 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                         AccentButton(
                             modifier = Modifier.size(width = 112.dp, height = 48.dp),
                             onClick = { vm.submit() },
-                            enabled = enabled && !vm.operating
+                            enabled = enabled && vm.inlineCaptcha.isReady && !vm.sendingCode,
+                            loading = vm.operating && !vm.sendingCode,
                         ) {
                             Text(stringResource(Res.string.common_ok))
                         }
@@ -250,11 +268,26 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                     text = { Text(stringResource(Res.string.auth_reset_success_text)) }
                 )
 
-                if (vm.showCaptchaDialog) CaptchaDialog(
-                    processing = vm.operating,
-                    onConfirm = { vm.captchaContinue() }
-                )
+                if (!usesInlineCaptcha) {
+                    vm.activeCaptchaChallenge?.let { challenge ->
+                        PlatformCaptchaDialog(
+                            challenge = challenge,
+                            darkTheme = darkTheme,
+                            onVerifiedByPage = vm::onCaptchaVerifiedByPage,
+                            onCancel = vm::cancelCaptcha,
+                        )
+                    }
+                }
             }
+        }
+            }
+        }
+        HachimiIconButton(
+            modifier = Modifier.padding(16.dp).align(Alignment.TopStart),
+            onClick = { navigator.back() },
+            touchMode = true
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back_cd))
         }
     }
 }
