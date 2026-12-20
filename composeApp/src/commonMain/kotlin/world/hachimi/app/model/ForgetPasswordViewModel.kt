@@ -81,7 +81,7 @@ class ForgetPasswordViewModel(
         try {
             operating = true
             sendingCode = true
-            val resp = api.authModule.sendEmailCode(AuthModule.SendEmailCodeReq(email))
+            val resp = api.authModule.sendEmailCode(AuthModule.SendEmailCodeReq(email.trim()))
             if (resp.ok) {
                 codeRemainSecs = 60
             } else {
@@ -117,7 +117,7 @@ class ForgetPasswordViewModel(
             operating = true
             val resp = api.authModule.resetPassword(
                 AuthModule.ResetPasswordReq(
-                    email = email,
+                    email = email.trim(),
                     code = verifyCode.trim(),
                     newPassword = password,
                     logoutAllDevices = false,

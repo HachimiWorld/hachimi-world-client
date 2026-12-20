@@ -14,6 +14,7 @@
     <string name="auth_err_invalid_captcha">Captcha verification expired, please verify again</string>
     <string name="auth_err_captcha_failed">Captcha verification failed, please try again</string>
     <string name="auth_err_invalid_verify_code">Invalid or expired verification code</string>
+    <string name="auth_err_disposable_email">Disposable email addresses are not supported</string>
     <string name="auth_err_email_existed">This email is already registered</string>
     <string name="auth_err_invalid_password">Password must be at least 8 characters</string>
     <string name="auth_err_password_not_match">Incorrect email or password</string>
@@ -27,10 +28,10 @@
     <string name="auth_email_placeholder">Email</string>
     <string name="auth_password_placeholder">Password</string>
     <string name="auth_forget_password">Forgot password?</string>
-    <string name="auth_confirm_password_placeholder">Confirm password</string>
+    <string name="auth_confirm_password_placeholder">Confirm Password</string>
     <string name="auth_next_step">Next</string>
     <string name="auth_invalid_email">Invalid email address</string>
-    <string name="auth_password_too_short">Password must be at least 6 characters</string>
+    <string name="auth_password_too_short">Password must be at least 8 characters</string>
     <string name="auth_passwords_not_match">Passwords do not match</string>
     <string name="auth_almost_there">Almost there</string>
     <string name="auth_verification_sent_subtitle">Verification code has been sent to your email. If you don't receive it, check your spam folder.</string>

@@ -67,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.autofill.contentType
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
@@ -217,8 +218,12 @@ private fun LoginForm(vm: AuthViewModel, darkTheme: Boolean, toRegister: () -> U
         subtitle = {}
     ) {
         Column(Modifier) {
+            var emailFocused by remember { mutableStateOf(false) }
             TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.Username),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .contentType(ContentType.Username)
+                    .onFocusChanged { emailFocused = it.isFocused },
                 value = vm.email,
                 onValueChange = { vm.email = it.singleLined() },
                 placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
@@ -228,6 +233,12 @@ private fun LoginForm(vm: AuthViewModel, darkTheme: Boolean, toRegister: () -> U
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next
                 ),
+            )
+            EmailDomainChips(
+                email = vm.email,
+                visible = emailFocused,
+                onSelectDomain = { vm.email = it },
+                modifier = Modifier.padding(top = 6.dp),
             )
             Spacer(Modifier.height(24.dp))
             var showPassword by remember { mutableStateOf(false) }
@@ -293,36 +304,72 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
         title = { Text(stringResource(Res.string.auth_become_god)) },
         subtitle = {}
     ) {
-        Column(Modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Compute help texts during composition (avoid calling stringResource from non-composable callbacks)
+        Column(Modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val autoFillManager = LocalAutofillManager.current
-            var showEmailHelp by remember { mutableStateOf(false) }
-            TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.NewUsername),
-                value = vm.regEmail,
-                onValueChange = {
-                    vm.regEmail = it.singleLined()
-                    showEmailHelp = !validateEmailPattern(vm.regEmail)
-                },
-                leadingIcon = { Icon(Icons.Outlined.Mail, null) },
-                placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next
-                ),
-                supportingText = {
-                    Text(if (showEmailHelp) stringResource(Res.string.auth_invalid_email) else "")
-                }
-            )
+            var emailFocused by remember { mutableStateOf(false) }
+            var emailTouched by remember { mutableStateOf(false) }
+            val showEmailHelp = emailTouched && vm.regEmail.isNotBlank() && !validateEmailPattern(vm.regEmail)
+            Column {
+                TextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .contentType(ContentType.NewUsername)
+                        .onFocusChanged { state ->
+                            if (emailFocused && !state.isFocused && vm.regEmail.isNotBlank()) {
+                                emailTouched = true
+                            }
+                            emailFocused = state.isFocused
+                        },
+                    value = vm.regEmail,
+                    onValueChange = {
+                        vm.regEmail = it.singleLined()
+                        if (validateEmailPattern(vm.regEmail)) {
+                            emailTouched = false
+                        }
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Mail, null) },
+                    placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next
+                    ),
+                    supportingText = if (showEmailHelp) {
+                        { Text(stringResource(Res.string.auth_invalid_email)) }
+                    } else {
+                        null
+                    }
+                )
+                EmailDomainChips(
+                    email = vm.regEmail,
+                    visible = emailFocused,
+                    onSelectDomain = {
+                        vm.regEmail = it
+                        emailTouched = false
+                    },
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
             var showPassword by remember { mutableStateOf(false) }
-            var showPasswordHelp by remember { mutableStateOf(false) }
+            var passwordFocused by remember { mutableStateOf(false) }
+            var passwordTouched by remember { mutableStateOf(false) }
+            val showPasswordHelp = passwordTouched && vm.regPassword.isNotBlank() && !validatePasswordPattern(vm.regPassword)
             TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.NewPassword),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .contentType(ContentType.NewPassword)
+                    .onFocusChanged { state ->
+                        if (passwordFocused && !state.isFocused && vm.regPassword.isNotBlank()) {
+                            passwordTouched = true
+                        }
+                        passwordFocused = state.isFocused
+                    },
                 value = vm.regPassword,
                 onValueChange = {
                     vm.regPassword = it.singleLined()
-                    showPasswordHelp = !validatePasswordPattern(vm.regPassword)
+                    if (validatePasswordPattern(vm.regPassword)) {
+                        passwordTouched = false
+                    }
                 },
                 leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                 placeholder = { Text(stringResource(Res.string.auth_password_placeholder)) },
@@ -338,18 +385,40 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Next
                 ),
-                supportingText = {
-                    Text(if (showPasswordHelp) stringResource(Res.string.auth_password_too_short) else "")
+                supportingText = if (showPasswordHelp) {
+                    { Text(stringResource(Res.string.auth_password_too_short)) }
+                } else {
+                    null
                 }
             )
             var showRepeatPassword by remember { mutableStateOf(false) }
-            var showRepeatPasswordHelp by remember { mutableStateOf(false) }
+            var repeatPasswordFocused by remember { mutableStateOf(false) }
+            var repeatPasswordTouched by remember { mutableStateOf(false) }
+            val showRepeatPasswordHelp = vm.regPasswordRepeat.isNotBlank() &&
+                    vm.regPasswordRepeat != vm.regPassword &&
+                    (repeatPasswordTouched || vm.regPasswordRepeat.length >= vm.regPassword.length)
+            val enabled by remember {
+                derivedStateOf {
+                    validateEmailPattern(vm.regEmail) &&
+                            validatePasswordPattern(vm.regPassword) &&
+                            vm.regPassword == vm.regPasswordRepeat
+                }
+            }
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { state ->
+                        if (repeatPasswordFocused && !state.isFocused && vm.regPasswordRepeat.isNotBlank()) {
+                            repeatPasswordTouched = true
+                        }
+                        repeatPasswordFocused = state.isFocused
+                    },
                 value = vm.regPasswordRepeat,
                 onValueChange = {
                     vm.regPasswordRepeat = it.singleLined()
-                    showRepeatPasswordHelp = vm.regPasswordRepeat != vm.regPassword
+                    if (vm.regPasswordRepeat == vm.regPassword) {
+                        repeatPasswordTouched = false
+                    }
                 },
                 leadingIcon = { Icon(Icons.Outlined.SettingsBackupRestore, null) },
                 placeholder = { Text(stringResource(Res.string.auth_confirm_password_placeholder)) },
@@ -363,19 +432,20 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
                 visualTransformation = if (showRepeatPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Next
+                    imeAction = ImeAction.Done
                 ),
-                supportingText = {
-                    Text(if (showRepeatPasswordHelp) stringResource(Res.string.auth_passwords_not_match) else "")
+                keyboardActions = KeyboardActions(onDone = {
+                    if (enabled && !vm.isOperating) {
+                        autoFillManager?.commit()
+                        vm.regNextStep()
+                    }
+                }),
+                supportingText = if (showRepeatPasswordHelp) {
+                    { Text(stringResource(Res.string.auth_passwords_not_match)) }
+                } else {
+                    null
                 }
             )
-
-            val enabled by remember {
-                derivedStateOf {
-                    vm.regEmail.isNotBlank() && vm.regPassword.isNotBlank()
-                            && vm.regPassword == vm.regPasswordRepeat
-                }
-            }
 
             Row(Modifier.fillMaxWidth()) {
                 TextButton(
@@ -431,7 +501,7 @@ private fun RegisterVerifyForm(vm: AuthViewModel, darkTheme: Boolean) {
                 TextField(
                     modifier = Modifier.weight(1f),
                     value = vm.regCode,
-                    onValueChange = { vm.regCode = it.singleLined() },
+                    onValueChange = { vm.regCode = extractVerificationCodeInput(it) },
                     leadingIcon = { Icon(Icons.Outlined.Security, null) },
                     placeholder = { Text(stringResource(Res.string.auth_code_placeholder)) },
                     singleLine = true,
@@ -532,7 +602,7 @@ private fun RegisterProfileForm(vm: AuthViewModel) {
             AccentButton(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 onClick = { vm.finishRegister() },
-                enabled = vm.name.isNotBlank() && vm.intro.isNotBlank() && vm.gender != null,
+                enabled = vm.name.isNotBlank(),
                 loading = vm.isOperating,
             ) {
                 Text(stringResource(Res.string.auth_finish))
