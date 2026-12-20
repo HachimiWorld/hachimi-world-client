@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.autofill.contentType
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -78,6 +79,7 @@ import world.hachimi.app.ui.insets.multiplatformSafeDrawingPadding
 import world.hachimi.app.ui.theme.LocalDarkMode
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.util.singleLined
+import world.hachimi.app.util.validateEmailPattern
 import world.hachimi.app.util.validatePasswordPattern
 
 @Composable
@@ -115,29 +117,52 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                 title = { Text(stringResource(Res.string.auth_forget_title)) },
                 subtitle = { Text(stringResource(Res.string.auth_forget_subtitle)) },
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextField(
-                        modifier = Modifier.fillMaxWidth().contentType(ContentType.Username),
-                        value = vm.email,
-                        onValueChange = { vm.email = it.singleLined() },
-                        leadingIcon = { Icon(Icons.Outlined.Mail, null) },
-                        placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email,
-                            imeAction = ImeAction.Next
-                        ),
-                        supportingText = { Text("") }
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    var emailFocused by remember { mutableStateOf(false) }
+                    Column {
+                        TextField(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .contentType(ContentType.Username)
+                                .onFocusChanged { emailFocused = it.isFocused },
+                            value = vm.email,
+                            onValueChange = { vm.email = it.singleLined() },
+                            leadingIcon = { Icon(Icons.Outlined.Mail, null) },
+                            placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Next
+                            ),
+                        )
+                        EmailDomainChips(
+                            email = vm.email,
+                            visible = emailFocused,
+                            onSelectDomain = { vm.email = it },
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
 
                     var showPassword by remember { mutableStateOf(false) }
-                    var showTooShortHelp by remember { mutableStateOf(false) }
+                    var passwordFocused by remember { mutableStateOf(false) }
+                    var passwordTouched by remember { mutableStateOf(false) }
+                    val showTooShortHelp = passwordTouched && vm.password.isNotBlank() && !validatePasswordPattern(vm.password)
                     TextField(
-                        modifier = Modifier.fillMaxWidth().contentType(ContentType.NewPassword),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .contentType(ContentType.NewPassword)
+                            .onFocusChanged { state ->
+                                if (passwordFocused && !state.isFocused && vm.password.isNotBlank()) {
+                                    passwordTouched = true
+                                }
+                                passwordFocused = state.isFocused
+                            },
                         value = vm.password,
                         onValueChange = {
                             vm.password = it.singleLined()
-                            showTooShortHelp = !validatePasswordPattern(vm.password)
+                            if (validatePasswordPattern(vm.password)) {
+                                passwordTouched = false
+                            }
                         },
                         leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                         placeholder = { Text(stringResource(Res.string.auth_new_password_placeholder)) },
@@ -153,18 +178,35 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                             )
                         },
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        supportingText = { Text(if (showTooShortHelp) stringResource(Res.string.auth_password_too_short) else "") }
+                        supportingText = if (showTooShortHelp) {
+                            { Text(stringResource(Res.string.auth_password_too_short)) }
+                        } else {
+                            null
+                        }
                     )
 
                     var showRepeatPassword by remember { mutableStateOf(false) }
-                    var showRepeatNotMatchHelp by remember { mutableStateOf(false) }
+                    var repeatPasswordFocused by remember { mutableStateOf(false) }
+                    var repeatPasswordTouched by remember { mutableStateOf(false) }
+                    val showRepeatNotMatchHelp = vm.passwordRepeat.isNotBlank() &&
+                            vm.password != vm.passwordRepeat &&
+                            (repeatPasswordTouched || vm.passwordRepeat.length >= vm.password.length)
 
                     TextField(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { state ->
+                                if (repeatPasswordFocused && !state.isFocused && vm.passwordRepeat.isNotBlank()) {
+                                    repeatPasswordTouched = true
+                                }
+                                repeatPasswordFocused = state.isFocused
+                            },
                         value = vm.passwordRepeat,
                         onValueChange = {
                             vm.passwordRepeat = it.singleLined()
-                            showRepeatNotMatchHelp = vm.password != vm.passwordRepeat
+                            if (vm.password == vm.passwordRepeat) {
+                                repeatPasswordTouched = false
+                            }
                         },
                         leadingIcon = { Icon(Icons.Outlined.SettingsBackupRestore, null) },
                         placeholder = { Text(stringResource(Res.string.auth_confirm_password_placeholder)) },
@@ -180,20 +222,19 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                             )
                         },
                         visualTransformation = if (showRepeatPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        supportingText = {
-                            Text(
-                                text =
-                                    if (showRepeatNotMatchHelp) stringResource(Res.string.auth_passwords_not_match)
-                                    else ""
-                            )
+                        supportingText = if (showRepeatNotMatchHelp) {
+                            { Text(stringResource(Res.string.auth_passwords_not_match)) }
+                        } else {
+                            null
                         }
                     )
 
                     val enabled by remember {
                         derivedStateOf {
-                            vm.email.isNotBlank() && vm.password.isNotBlank()
-                                    && vm.password == vm.passwordRepeat
-                                    && vm.verifyCode.isNotBlank()
+                            validateEmailPattern(vm.email) &&
+                                    validatePasswordPattern(vm.password) &&
+                                    vm.password == vm.passwordRepeat &&
+                                    vm.verifyCode.isNotBlank()
                         }
                     }
 
@@ -204,13 +245,13 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                         TextField(
                             modifier = Modifier.fillMaxWidth(),
                             value = vm.verifyCode,
-                            onValueChange = { vm.verifyCode = it.singleLined() },
+                            onValueChange = { vm.verifyCode = extractVerificationCodeInput(it) },
                             leadingIcon = { Icon(Icons.Outlined.Security, null) },
                             placeholder = { Text(stringResource(Res.string.auth_verify_code_placeholder)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Next
+                                imeAction = ImeAction.Done
                             ),
                             keyboardActions = KeyboardActions(onDone = {
                                 if (enabled && !vm.operating && vm.inlineCaptcha.isReady) {
@@ -221,7 +262,7 @@ fun ForgetPasswordScreen(vm: ForgetPasswordViewModel = koinViewModel()) {
                         TextButton(
                             modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
                             onClick = { vm.sendVerifyCode() },
-                            enabled = sendCodeEnabled && !vm.operating && vm.email.isNotBlank()
+                            enabled = sendCodeEnabled && !vm.operating && validateEmailPattern(vm.email)
                         ) {
                             Text(
                                 if (sendCodeEnabled) stringResource(Res.string.auth_send)

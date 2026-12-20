@@ -3,6 +3,7 @@ package world.hachimi.app.model
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_err_2fa_required
 import hachimiworld.composeapp.generated.resources.auth_err_captcha_failed
+import hachimiworld.composeapp.generated.resources.auth_err_disposable_email
 import hachimiworld.composeapp.generated.resources.auth_err_email_existed
 import hachimiworld.composeapp.generated.resources.auth_err_invalid_captcha
 import hachimiworld.composeapp.generated.resources.auth_err_invalid_password
@@ -23,6 +24,7 @@ internal fun authErrorMessage(code: String): StringResource? = when (code) {
     "invalid_captcha" -> Res.string.auth_err_invalid_captcha
     "captcha_failed" -> Res.string.auth_err_captcha_failed
     "invalid_verify_code", "invalid_code" -> Res.string.auth_err_invalid_verify_code
+    "disposable_email" -> Res.string.auth_err_disposable_email
     "email_existed" -> Res.string.auth_err_email_existed
     "invalid_email" -> Res.string.auth_invalid_email
     "invalid_password" -> Res.string.auth_err_invalid_password

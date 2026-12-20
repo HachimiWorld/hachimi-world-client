@@ -9,6 +9,7 @@ import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_forget_captcha_failed
 import hachimiworld.composeapp.generated.resources.auth_invalid_email
 import hachimiworld.composeapp.generated.resources.auth_password_too_short
+import hachimiworld.composeapp.generated.resources.auth_passwords_not_match
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +76,7 @@ class AuthViewModel(
         private set
     var name by mutableStateOf("")
     var intro by mutableStateOf("")
-    var gender by mutableStateOf<Int?>(null)
+    var gender by mutableStateOf<Int?>(2)
 
     var activeCaptchaChallenge by mutableStateOf<ActiveCaptchaChallenge?>(null)
         private set
@@ -110,6 +111,7 @@ class AuthViewModel(
         regPassword = ""
         regPasswordRepeat = ""
         regCode = ""
+        gender = 2
         reusableRegisterCaptchaKey = null
         loginInlineCaptcha.reset()
         registerInlineCaptcha.reset()
@@ -126,20 +128,28 @@ class AuthViewModel(
         }
     }
 
-    fun regSendEmailCode() {
+    fun regSendEmailCode(advanceToVerifyStep: Boolean = false) {
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 isOperating = true
                 isSendingEmailCode = true
 
-                val result = api.authModule.sendEmailCode(AuthModule.SendEmailCodeReq(email = regEmail))
+                val result = api.authModule.sendEmailCode(AuthModule.SendEmailCodeReq(email = regEmail.trim()))
                 if (!result.ok) {
                     val errData = result.err()
                     val message = authErrorMessage(errData.code)
                     if (message != null) global.alert(message) else global.alert(errData.msg)
+                    // If user went back to step 0 and re-submitted within the 60s cooldown,
+                    // still let them return to step 1 to enter the already-sent code.
+                    if (advanceToVerifyStep && errData.code == "too_many_requests") {
+                        regStep = 1
+                    }
                     return@launch
                 }
                 regCodeRemainSecs = 60
+                if (advanceToVerifyStep) {
+                    regStep = 1
+                }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 Logger.e("auth", "Failed to send email code", e)
@@ -164,8 +174,12 @@ class AuthViewModel(
                 return
             }
 
-            regSendEmailCode()
-            regStep = 1
+            if (regPassword != regPasswordRepeat) {
+                global.alert(Res.string.auth_passwords_not_match)
+                return
+            }
+
+            regSendEmailCode(advanceToVerifyStep = true)
         } else if (regStep == 1) {
             register()
         }
@@ -180,14 +194,14 @@ class AuthViewModel(
                 val resp = api.userModule.updateProfile(
                     UserModule.UpdateProfileReq(
                         username = username,
-                        bio = intro,
+                        bio = intro.trim().ifBlank { null },
                         gender = gender.takeUnless { it == 2 }, // Map 2 to null
                     )
                 )
                 if (resp.ok) {
                     dataStore.set(PreferencesKeys.USER_NAME, username)
                     global.setLoginUser(uid.toLong(), username, null, false)
-                    navigate(NavigationRequest.Replace(listOf(Route.Root.Home.Main)))
+                    navigate(NavigationRequest.FinishAuth)
                 } else {
                     val err = resp.err()
                     val message = profileUpdateErrorMessage(err.code)
@@ -204,7 +218,7 @@ class AuthViewModel(
     }
 
     fun skipProfile() {
-        navigate(NavigationRequest.Replace(listOf(Route.Root.Home.Main)))
+        navigate(NavigationRequest.FinishAuth)
     }
 
     private suspend fun doLogin(captchaKey: String) {
@@ -213,7 +227,7 @@ class AuthViewModel(
             val devInfo = currentDeviceInfo()
             val resp = api.authModule.loginEmail(
                 AuthModule.LoginReq(
-                    email = email,
+                    email = email.trim(),
                     password = password,
                     code = null,
                     deviceInfo = devInfo,
@@ -245,7 +259,7 @@ class AuthViewModel(
                 dataStore.set(PreferencesKeys.USER_NAME, profileData.username)
                 global.setLoginUser(data.uid, data.username, profileData.avatarUrl, false)
                 loginInlineCaptcha.reset()
-                navigate(NavigationRequest.Replace(listOf(Route.Root.Home.Main)))
+                navigate(NavigationRequest.FinishAuth)
             } else {
                 if (usesInlineCaptcha) {
                     loginInlineCaptcha.refresh()
@@ -272,7 +286,7 @@ class AuthViewModel(
             val devInfo = currentDeviceInfo()
             val resp = api.authModule.registerEmail(
                 AuthModule.RegisterReq(
-                    email = regEmail,
+                    email = regEmail.trim(),
                     password = regPassword,
                     code = regCode.trim(),
                     deviceInfo = devInfo,
