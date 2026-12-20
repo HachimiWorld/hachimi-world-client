@@ -94,7 +94,7 @@ fun CreatorAnalyticsOverviewPane(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= 720.dp
-        val horizontalPad = if (isWide) AdaptiveScreenMargin else 16.dp
+        val horizontalPad = AdaptiveScreenMargin
 
         AnimatedContent(
             targetState = initializeStatus,
@@ -166,7 +166,7 @@ fun CreatorAnalyticsOverviewPane(
                                 )
                             }
 
-                            if (data.summary.plays == 0L && selectedRange != AnalyticsRangeOption.ALL) {
+                            if (data.summary.plays == 0L && data.summary.lifetimePlays > 0L && selectedRange != AnalyticsRangeOption.ALL) {
                                 item(key = "period_empty") { PeriodEmptyNotice() }
                             }
 

@@ -135,7 +135,7 @@ fun SongAnalyticsPane(
                             )
                         }
 
-                        if (data.summary.plays == 0L && selectedRange != AnalyticsRangeOption.ALL) {
+                        if (data.summary.plays == 0L && data.summary.lifetimePlays > 0L && selectedRange != AnalyticsRangeOption.ALL) {
                             item(key = "period_empty") { PeriodEmptyNotice() }
                         }
 

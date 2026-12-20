@@ -382,10 +382,10 @@ fun sortAnalyticsSongs(
     )
 }
 
-/** Formats integer counts with thousands separators (KMP-safe). @since 261218 */
+/** Formats integer counts with thousands separators (KMP-safe, handles Long.MIN_VALUE). @since 261218 */
 fun formatCount(value: Long): String {
     val negative = value < 0
-    val digits = if (negative) (-value).toString() else value.toString()
+    val digits = value.toString().removePrefix("-")
     val sb = StringBuilder(digits.length + digits.length / 3 + 1)
     if (negative) sb.append('-')
     val rem = digits.length % 3

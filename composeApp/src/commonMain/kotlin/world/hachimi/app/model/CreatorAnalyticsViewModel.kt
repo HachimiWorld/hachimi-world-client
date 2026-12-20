@@ -39,6 +39,7 @@ class CreatorAnalyticsViewModel(
     var overview by mutableStateOf<CreatorAnalyticsModule.OverviewResp?>(null)
         private set
 
+    private var displayedRange: AnalyticsRangeOption? = null
     private val rangeCache = mutableMapOf<AnalyticsRangeOption, CreatorAnalyticsModule.OverviewResp>()
     private var fetchJob: Job? = null
 
@@ -54,6 +55,7 @@ class CreatorAnalyticsViewModel(
         val cached = rangeCache[range]
         if (cached != null) {
             overview = cached
+            displayedRange = range
             initializeStatus = InitializeStatus.LOADED
             load(range, force = false)
         } else {
@@ -92,24 +94,33 @@ class CreatorAnalyticsViewModel(
                     rangeCache[range] = data
                     if (selectedRange == range) {
                         overview = data
+                        displayedRange = range
                         initializeStatus = InitializeStatus.LOADED
                     }
                 } else {
                     val err = resp.err()
                     global.alert(err.msg)
-                    if (selectedRange == range && overview == null) {
-                        initializeStatus = InitializeStatus.FAILED
+                    if (selectedRange == range) {
+                        if (overview == null) {
+                            initializeStatus = InitializeStatus.FAILED
+                        } else {
+                            displayedRange?.let { selectedRange = it }
+                        }
                     }
                 }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 Logger.e(TAG, "Failed to load creator analytics overview (range=${range.apiValue})", e)
                 global.alert(e.message)
-                if (selectedRange == range && overview == null) {
-                    initializeStatus = InitializeStatus.FAILED
+                if (selectedRange == range) {
+                    if (overview == null) {
+                        initializeStatus = InitializeStatus.FAILED
+                    } else {
+                        displayedRange?.let { selectedRange = it }
+                    }
                 }
             } finally {
-                if (selectedRange == range) {
+                if (selectedRange == range || displayedRange == selectedRange) {
                     refreshing = false
                 }
             }

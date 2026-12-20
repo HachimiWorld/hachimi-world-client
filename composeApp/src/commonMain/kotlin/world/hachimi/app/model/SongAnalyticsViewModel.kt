@@ -38,6 +38,7 @@ class SongAnalyticsViewModel(
         private set
 
     private var currentSongId: Long = 0L
+    private var displayedRange: AnalyticsRangeOption? = null
     private val rangeCache = mutableMapOf<AnalyticsRangeOption, CreatorAnalyticsModule.SongAnalyticsResp>()
     private var fetchJob: Job? = null
 
@@ -45,6 +46,7 @@ class SongAnalyticsViewModel(
         if (currentSongId != songId) {
             fetchJob?.cancel()
             currentSongId = songId
+            displayedRange = null
             rangeCache.clear()
             analytics = null
             initializeStatus = InitializeStatus.INIT
@@ -60,6 +62,7 @@ class SongAnalyticsViewModel(
         val cached = rangeCache[range]
         if (cached != null) {
             analytics = cached
+            displayedRange = range
             initializeStatus = InitializeStatus.LOADED
         }
         if (currentSongId > 0L) {
@@ -98,25 +101,34 @@ class SongAnalyticsViewModel(
                         rangeCache[range] = data
                         if (selectedRange == range) {
                             analytics = data
+                            displayedRange = range
                             initializeStatus = InitializeStatus.LOADED
                         }
                     }
                 } else {
                     val err = resp.err()
                     global.alert(err.msg)
-                    if (currentSongId == songId && selectedRange == range && analytics == null) {
-                        initializeStatus = InitializeStatus.FAILED
+                    if (currentSongId == songId && selectedRange == range) {
+                        if (analytics == null) {
+                            initializeStatus = InitializeStatus.FAILED
+                        } else {
+                            displayedRange?.let { selectedRange = it }
+                        }
                     }
                 }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 Logger.e(TAG, "Failed to load song analytics (songId=$songId, range=${range.apiValue})", e)
                 global.alert(e.message)
-                if (currentSongId == songId && selectedRange == range && analytics == null) {
-                    initializeStatus = InitializeStatus.FAILED
+                if (currentSongId == songId && selectedRange == range) {
+                    if (analytics == null) {
+                        initializeStatus = InitializeStatus.FAILED
+                    } else {
+                        displayedRange?.let { selectedRange = it }
+                    }
                 }
             } finally {
-                if (currentSongId == songId && selectedRange == range) {
+                if (currentSongId == songId && (selectedRange == range || displayedRange == selectedRange)) {
                     refreshing = false
                 }
             }

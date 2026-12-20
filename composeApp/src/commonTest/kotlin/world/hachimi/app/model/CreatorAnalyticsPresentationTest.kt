@@ -135,10 +135,87 @@ class CreatorAnalyticsPresentationTest {
         assertEquals("999", formatCount(999))
         assertEquals("1,234", formatCount(1234))
         assertEquals("105,874", formatCount(105874))
+        assertEquals("-1,234", formatCount(-1234))
+        assertEquals("-9,223,372,036,854,775,808", formatCount(Long.MIN_VALUE))
         assertEquals("42.5%", formatPercent(425, 1000))
         assertEquals("50%", formatPercent(50, 100))
+        assertEquals("0%", formatPercent(10, 0))
         assertEquals("25.0‰", formatPerMille(25, 1000))
+        assertEquals("0‰", formatPerMille(10, 0))
         assertEquals("12-18", formatAxisDate("2026-12-18", "day"))
         assertEquals("26-12", formatAxisDate("2026-12-01", "month"))
+    }
+
+    @Test
+    fun sortAnalyticsSongsAppliesTieBreakersAcrossAllSortModes() {
+        val songs = listOf(
+            CreatorAnalyticsModule.CreatorSongStatRow(
+                songId = 1,
+                title = "Old Classic",
+                plays = 10,
+                lifetimePlays = 5000,
+                likes = 2,
+                lifetimeLikes = 300,
+            ),
+            CreatorAnalyticsModule.CreatorSongStatRow(
+                songId = 2,
+                title = "Viral Hit",
+                plays = 500,
+                lifetimePlays = 600,
+                likes = 40,
+                lifetimeLikes = 50,
+            ),
+            CreatorAnalyticsModule.CreatorSongStatRow(
+                songId = 3,
+                title = "Tie Period",
+                plays = 10,
+                lifetimePlays = 100,
+                likes = 40,
+                lifetimeLikes = 90,
+            ),
+        )
+
+        val byPeriod = sortAnalyticsSongs(songs, AnalyticsSongSort.PERIOD_PLAYS)
+        assertEquals(listOf(2L, 1L, 3L), byPeriod.map { it.songId })
+
+        val byLifetime = sortAnalyticsSongs(songs, AnalyticsSongSort.LIFETIME_PLAYS)
+        assertEquals(listOf(1L, 2L, 3L), byLifetime.map { it.songId })
+
+        val byLikes = sortAnalyticsSongs(songs, AnalyticsSongSort.LIKES)
+        // songId 3 and 2 tie on period likes (40), tie-breaker is lifetimeLikes (90 > 50).
+        assertEquals(listOf(3L, 2L, 1L), byLikes.map { it.songId })
+    }
+
+    @Test
+    fun resolveFallbacksAndZeroFilteringNeverThrowOrLeakEmptyRows() {
+        assertEquals(
+            AnalyticsLabel.Resource(Res.string.analytics_scene_app_unattributed),
+            resolveSceneLabel(null, null),
+        )
+        assertEquals(
+            AnalyticsLabel.Resource(Res.string.analytics_scene_app_other),
+            resolveSceneLabel("app.future_unknown", null),
+        )
+        assertEquals(
+            AnalyticsLabel.Raw("自定义场景"),
+            resolveSceneLabel("app.future_unknown", "自定义场景"),
+        )
+        assertEquals(
+            AnalyticsLabel.Raw("小红书"),
+            resolveReferrerLabel(CreatorAnalyticsModule.ReferrerStatItem("xiaohongshu", "小红书", 5)),
+        )
+        assertTrue(
+            foldChannels(
+                listOf(
+                    CreatorAnalyticsModule.ChannelStatItem("app", null, 0),
+                    CreatorAnalyticsModule.ChannelStatItem("web_preview", null, -5),
+                )
+            ).isEmpty()
+        )
+        assertTrue(
+            foldScenes(
+                listOf(CreatorAnalyticsModule.SceneStatItem("app.unknown", "app", null, 0))
+            ).isEmpty
+        )
     }
 }
