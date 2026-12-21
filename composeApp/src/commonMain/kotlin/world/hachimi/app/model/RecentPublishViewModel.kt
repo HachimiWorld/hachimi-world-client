@@ -153,7 +153,7 @@ class RecentPublishViewModel(
         viewModelScope.launch {
             val items = songs.flatMap {
                 it.songs
-            }.map { GlobalStore.MusicQueueItem.fromPublicDetail(it) }
+            }.map { GlobalStore.MusicQueueItem.fromPublicDetail(it, PlaySource.HomeRecent) }
             global.player.playAll(items)
         }
     }

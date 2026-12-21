@@ -83,6 +83,7 @@ import soup.compose.material.motion.animation.materialSharedAxisYOut
 import soup.compose.material.motion.animation.rememberSlideDistance
 import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.model.GlobalStore
+import world.hachimi.app.model.PlaySource
 import world.hachimi.app.model.PlayerUIState
 import world.hachimi.app.model.PlayerViewModel
 import world.hachimi.app.ui.LocalAnimatedVisibilityScope
@@ -166,7 +167,7 @@ fun ExpandedMiniPlayer(
                         modifier = Modifier.padding(top = 16.dp).weight(1f),
                         queue = global.player.musicQueue,
                         playingSongId = if (global.player.playerState.fetchingMetadata) global.player.playerState.fetchingSongId else global.player.playerState.songInfo?.id,
-                        onPlayClick = { global.player.playSongInQueue(it) },
+                        onPlayClick = { global.player.playSongInQueue(it, sourceOverride = PlaySource.Queue) },
                         onRemoveClick = { global.player.removeFromQueue(it) },
                     )
                 }

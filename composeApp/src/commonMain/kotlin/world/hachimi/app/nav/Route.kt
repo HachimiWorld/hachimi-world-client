@@ -67,7 +67,11 @@ sealed interface Route : NavKey {
 
             @Serializable
             @SerialName("/home/category")
-            data class Category(val category: String) : Home
+            data class Category(
+                val category: String,
+                /** Tag ID for play source attribution when opened from a recommended tag. @since 261216 */
+                val tagId: Long? = null,
+            ) : Home
         }
 
         @Serializable
@@ -128,7 +132,7 @@ sealed interface Route : NavKey {
 
             @Serializable
             @SerialName("/creator_center/artwork_detail")
-            data class ArtworkDetail(val songId: Long) : CreationCenter
+            data class ArtworkDetail(val songId: Long, val initialTab: Int = 0) : CreationCenter
 
             @Serializable
             @SerialName("/creator_center/artwork_modify")

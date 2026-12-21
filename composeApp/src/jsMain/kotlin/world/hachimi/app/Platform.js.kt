@@ -12,6 +12,7 @@ class JsPlatform : Platform {
     override val platformVersion: String = "1"
     override val variant: String = "${BuildKonfig.BUILD_TYPE}-js"
     override val userAgent: String = "HachimiWorld-js/${BuildKonfig.VERSION_NAME} (${navigator.userAgent}; ${navigator.platform})"
+    override val deviceLabel: String by lazy { parseWebBrowserDeviceLabel(navigator.userAgent) }
 
     override fun getCacheDir(): PlatformFile {
         TODO()

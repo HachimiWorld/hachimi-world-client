@@ -251,7 +251,7 @@ class SearchViewModel(
             }
             if (resp.ok) {
                 val items = resp.ok().items
-                if (items.isNotEmpty()) global.player.playAll(items.map { GlobalStore.MusicQueueItem.fromPublicDetail(it) })
+                if (items.isNotEmpty()) global.player.playAll(items.map { GlobalStore.MusicQueueItem.fromPublicDetail(it, PlaySource.Search) })
             } else {
                 Logger.w("search", "Origin songs failed: ${resp.err().msg}")
                 global.alert(resp.err().msg)

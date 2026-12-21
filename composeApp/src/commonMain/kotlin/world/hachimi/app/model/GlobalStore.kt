@@ -25,6 +25,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.Singleton
+import world.hachimi.app.LEGACY_PLACEHOLDER_DEVICE_INFO
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.AuthError
 import world.hachimi.app.api.AuthenticationListener
@@ -32,6 +33,7 @@ import world.hachimi.app.api.err
 import world.hachimi.app.api.module.SongModule
 import world.hachimi.app.api.ok
 import world.hachimi.app.api.parseJwtWithoutVerification
+import world.hachimi.app.currentDeviceInfo
 import world.hachimi.app.logging.Logger
 import world.hachimi.app.nav.NavigationRequest
 import world.hachimi.app.nav.Route
@@ -90,7 +92,12 @@ class GlobalStore(
         val artist: String,
         val duration: Duration,
         val coverUrl: String,
-        val explicit: Boolean?
+        val explicit: Boolean?,
+        /**
+         * Where this queue entry originated from, used for `/play_history/touch*` attribution.
+         * @since 261216
+         */
+        val playSource: PlaySource? = null,
     )
 
     fun initialize() = scope.launch {
@@ -122,16 +129,34 @@ class GlobalStore(
         val uid = dataStore.get(PreferencesKeys.USER_UID)
         val username = dataStore.get(PreferencesKeys.USER_NAME)
         val avatar = dataStore.get(PreferencesKeys.USER_AVATAR)
+        val isCreator = dataStore.get(PreferencesKeys.USER_IS_CREATOR) ?: false
         val accessToken = dataStore.get(PreferencesKeys.AUTH_ACCESS_TOKEN)
         val refreshToken = dataStore.get(PreferencesKeys.AUTH_REFRESH_TOKEN)
+        val storedDeviceInfo = dataStore.get(PreferencesKeys.AUTH_DEVICE_INFO)
+        val latestDeviceInfo = currentDeviceInfo()
+        val fallbacks = listOfNotNull(storedDeviceInfo, LEGACY_PLACEHOLDER_DEVICE_INFO)
+            .distinct()
+            .filter { it != latestDeviceInfo }
 
         if (uid != null && username != null && accessToken != null && refreshToken != null) {
-            api.setToken(accessToken, refreshToken)
+            api.setToken(
+                accessToken = accessToken,
+                refreshToken = refreshToken,
+                deviceInfo = latestDeviceInfo,
+                fallbackDeviceInfos = fallbacks,
+            )
             currentJti = extractJti(refreshToken)
             api.setAuthListener(object : AuthenticationListener {
-                override suspend fun onTokenChange(accessToken: String, refreshToken: String) {
+                override suspend fun onTokenChange(
+                    accessToken: String,
+                    refreshToken: String,
+                    acceptedDeviceInfo: String,
+                ) {
                     dataStore.set(PreferencesKeys.AUTH_ACCESS_TOKEN, accessToken)
                     dataStore.set(PreferencesKeys.AUTH_REFRESH_TOKEN, refreshToken)
+                    if (acceptedDeviceInfo != LEGACY_PLACEHOLDER_DEVICE_INFO) {
+                        dataStore.set(PreferencesKeys.AUTH_DEVICE_INFO, acceptedDeviceInfo)
+                    }
                     currentJti = extractJti(refreshToken)
                 }
 
@@ -151,7 +176,7 @@ class GlobalStore(
                 }
             })
             isLoggedIn = true
-            userInfo = UserInfo(uid, username, avatarUrl = avatar)
+            userInfo = UserInfo(uid, username, avatarUrl = avatar, isCreator = isCreator)
         }
     }
 
@@ -178,8 +203,10 @@ class GlobalStore(
         dataStore.delete(PreferencesKeys.USER_UID)
         dataStore.delete(PreferencesKeys.USER_NAME)
         dataStore.delete(PreferencesKeys.USER_AVATAR)
+        dataStore.delete(PreferencesKeys.USER_IS_CREATOR)
         dataStore.delete(PreferencesKeys.AUTH_ACCESS_TOKEN)
         dataStore.delete(PreferencesKeys.AUTH_REFRESH_TOKEN)
+        dataStore.delete(PreferencesKeys.AUTH_DEVICE_INFO)
         isLoggedIn = false
         userInfo = null
         currentJti = null
@@ -219,7 +246,13 @@ class GlobalStore(
         playerExpanded = false
     }
 
-    fun setLoginUser(uid: Long, name: String, avatarUrl: String?, update: Boolean) {
+    fun setLoginUser(
+        uid: Long,
+        name: String,
+        avatarUrl: String?,
+        update: Boolean,
+        isCreator: Boolean = false,
+    ) {
         Snapshot.withMutableSnapshot {
             if (update && userInfo == null) {
                 return
@@ -227,13 +260,15 @@ class GlobalStore(
             userInfo = UserInfo(
                 uid = uid,
                 name = name,
-                avatarUrl = avatarUrl
+                avatarUrl = avatarUrl,
+                isCreator = isCreator,
             )
             isLoggedIn = true
         }
         scope.launch {
             dataStore.set(PreferencesKeys.USER_NAME, name)
             dataStore.set(PreferencesKeys.USER_UID, uid)
+            dataStore.set(PreferencesKeys.USER_IS_CREATOR, isCreator)
 
             avatarUrl?.let {
                 dataStore.set(PreferencesKeys.USER_AVATAR, avatarUrl)
@@ -296,7 +331,10 @@ class GlobalStore(
     }
 }
 
-fun GlobalStore.MusicQueueItem.Companion.fromPublicDetail(value: SongModule.PublicSongDetail): GlobalStore.MusicQueueItem {
+fun GlobalStore.MusicQueueItem.Companion.fromPublicDetail(
+    value: SongModule.PublicSongDetail,
+    playSource: PlaySource? = null,
+): GlobalStore.MusicQueueItem {
     return GlobalStore.MusicQueueItem(
         id = value.id,
         displayId = value.displayId,
@@ -304,11 +342,15 @@ fun GlobalStore.MusicQueueItem.Companion.fromPublicDetail(value: SongModule.Publ
         artist = value.uploaderName,
         duration = value.durationSeconds.seconds,
         coverUrl = value.coverUrl,
-        explicit = value.explicit
+        explicit = value.explicit,
+        playSource = playSource,
     )
 }
 
-fun GlobalStore.MusicQueueItem.Companion.fromSearchSongItem(value: SongModule.SearchSongItem): GlobalStore.MusicQueueItem {
+fun GlobalStore.MusicQueueItem.Companion.fromSearchSongItem(
+    value: SongModule.SearchSongItem,
+    playSource: PlaySource? = null,
+): GlobalStore.MusicQueueItem {
     return GlobalStore.MusicQueueItem(
         id = value.id,
         displayId = value.displayId,
@@ -316,6 +358,7 @@ fun GlobalStore.MusicQueueItem.Companion.fromSearchSongItem(value: SongModule.Se
         artist = value.uploaderName,
         duration = value.durationSeconds.seconds,
         coverUrl = value.coverArtUrl,
-        explicit = value.explicit
+        explicit = value.explicit,
+        playSource = playSource,
     )
 }

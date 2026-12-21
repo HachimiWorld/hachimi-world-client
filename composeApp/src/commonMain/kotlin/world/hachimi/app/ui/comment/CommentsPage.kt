@@ -141,6 +141,8 @@ import world.hachimi.app.ui.component.LoadMoreItem
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.component.TitleStyle
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.AlertDialog
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
 import world.hachimi.app.ui.design.components.DropdownMenu
@@ -153,7 +155,6 @@ import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.insets.AdjustResizeForIme
 import world.hachimi.app.ui.mention.MentionPickerPanel
 import world.hachimi.app.ui.mention.appendWithMentions
-import world.hachimi.app.ui.message.components.RemoteImage
 import world.hachimi.app.ui.notification.components.NotificationMessageState
 import world.hachimi.app.ui.notification.components.RetryLine
 import world.hachimi.app.ui.theme.PreviewTheme
@@ -564,7 +565,7 @@ private fun CommentList(
 @Composable
 private fun ThreadItem(thread: CommentThread, actions: CommentActions, onOpenReplies: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().animateContentSize().padding(vertical = 10.dp)) {
-        CommentRow(thread.comment, actions, avatarSize = 36)
+        CommentRow(thread.comment, actions, avatarSize = AvatarSize.Comment)
         if (thread.replies.isNotEmpty() || thread.replyCount > 0) {
             Column(
                 Modifier
@@ -576,7 +577,7 @@ private fun ThreadItem(thread: CommentThread, actions: CommentActions, onOpenRep
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 thread.replies.forEach { reply ->
-                    CommentRow(reply, actions, avatarSize = 22)
+                    CommentRow(reply, actions, avatarSize = AvatarSize.Mini)
                 }
                 if (thread.replyCount > thread.replies.size) {
                     Text(
@@ -615,7 +616,7 @@ private fun ReplyList(
         contentPadding = PaddingValues(start = AdaptiveScreenMargin, top = 8.dp, end = AdaptiveScreenMargin, bottom = 16.dp),
     ) {
         item(key = "root") {
-            CommentRow(thread.comment, actions, avatarSize = 36, modifier = Modifier.padding(vertical = 8.dp))
+            CommentRow(thread.comment, actions, avatarSize = AvatarSize.Comment, modifier = Modifier.padding(vertical = 8.dp))
             Box(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp)
                     .background(HachimiTheme.colorScheme.outline)
@@ -628,7 +629,7 @@ private fun ReplyList(
             }
             InitializeStatus.LOADED -> {
                 items(replies, key = { it.id }) { reply ->
-                    CommentRow(reply, actions, avatarSize = 28, modifier = Modifier.animateItem().padding(top = 8.dp, bottom = 8.dp))
+                    CommentRow(reply, actions, avatarSize = AvatarSize.Reply, modifier = Modifier.animateItem().padding(top = 8.dp, bottom = 8.dp))
                 }
                 if (hasMore) item(key = "tail") {
                     LoadMoreItem(hasMore = true, isLoading = loadingMore)
@@ -639,7 +640,7 @@ private fun ReplyList(
 }
 
 @Composable
-private fun CommentRow(item: CommentItem, actions: CommentActions, avatarSize: Int, modifier: Modifier = Modifier) {
+private fun CommentRow(item: CommentItem, actions: CommentActions, avatarSize: AvatarSize, modifier: Modifier = Modifier) {
     val variant = HachimiTheme.colorScheme.onSurfaceVariant
     if (item.removed) {
         Text(
@@ -652,9 +653,11 @@ private fun CommentRow(item: CommentItem, actions: CommentActions, avatarSize: I
     }
     val author = item.author ?: return
     Row(modifier.fillMaxWidth()) {
-        RemoteImage(
-            author.avatarUrl,
-            Modifier.size(avatarSize.dp).clip(CircleShape).clickable { actions.onUserClick(author.uid) },
+        UserAvatar(
+            avatarUrl = author.avatarUrl,
+            size = avatarSize,
+            isCreator = author.isCreator,
+            onClick = { actions.onUserClick(author.uid) },
         )
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

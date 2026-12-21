@@ -55,6 +55,8 @@ data class MentionActor(
     val uid: Long,
     val username: String,
     val avatarUrl: String? = null,
+    /** @since 261218 */
+    val isCreator: Boolean = false,
 )
 
 /**

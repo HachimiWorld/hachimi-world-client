@@ -1,0 +1,112 @@
+<resources>
+    <string name="artwork_tab_analytics">Analytics</string>
+
+    <string name="analytics_range_7d">7 days</string>
+    <string name="analytics_range_30d">30 days</string>
+    <string name="analytics_range_all">All time</string>
+
+    <string name="analytics_scope_overview">%1$d songs (%2$d public) · UTC+8</string>
+    <string name="analytics_scope_song">Song analytics · UTC+8</string>
+    <string name="analytics_refresh">Refresh</string>
+
+    <string name="analytics_kpi_plays_period">Plays</string>
+    <string name="analytics_kpi_plays_lifetime">Lifetime plays</string>
+    <string name="analytics_kpi_plays_sub_period">Total %1$s · %2$s/day</string>
+    <string name="analytics_kpi_plays_sub_all">%1$s plays/day</string>
+    <string name="analytics_kpi_listeners">Listeners</string>
+    <string name="analytics_kpi_listeners_sub">Signed-in %1$s · Guest %2$s</string>
+    <string name="analytics_kpi_listeners_all_hint">Exact deduplication for 7d/30d only</string>
+    <string name="analytics_kpi_likes_period">New likes</string>
+    <string name="analytics_kpi_likes_all">Total likes</string>
+    <string name="analytics_kpi_likes_sub">Total %1$s · %2$s like rate</string>
+    <string name="analytics_kpi_likes_sub_all">%1$s like rate</string>
+    <string name="analytics_kpi_comments_period">New comments</string>
+    <string name="analytics_kpi_comments_all">Total comments</string>
+    <string name="analytics_kpi_comments_sub">Total %1$s (excl. self)</string>
+    <string name="analytics_kpi_comments_sub_all">Excl. creator replies</string>
+
+    <string name="analytics_trend_title">Playback trend</string>
+    <string name="analytics_trend_granularity_day">Daily</string>
+    <string name="analytics_trend_granularity_week">Weekly</string>
+    <string name="analytics_trend_granularity_month">Monthly</string>
+    <string name="analytics_trend_peak">Peak %1$s</string>
+    <string name="analytics_trend_tooltip">Plays %1$s · Likes +%2$s</string>
+    <string name="analytics_trend_hint">Drag across chart for details</string>
+
+    <string name="analytics_channels_title">Channels &amp; triggers</string>
+    <string name="analytics_channels_sub">%1$s total plays</string>
+    <string name="analytics_channels_empty">No plays recorded in this period</string>
+    <string name="analytics_trigger_title">Manual vs Autoplay</string>
+    <string name="analytics_trigger_sample">%1$s sampled</string>
+    <string name="analytics_trigger_pending">Rolling out with newer clients; no trigger data yet</string>
+    <string name="analytics_trigger_manual">Manual play</string>
+    <string name="analytics_trigger_auto">Queue autoplay</string>
+
+    <string name="analytics_scenes_title">Traffic sources</string>
+    <string name="analytics_scenes_sub">Known entrances scaled relative to each other; unattributed plays included in total</string>
+    <string name="analytics_scenes_empty">No source breakdown in this period</string>
+    <string name="analytics_scenes_expand">Show all (%1$d)</string>
+    <string name="analytics_scenes_collapse">Show less</string>
+
+    <string name="analytics_web_ref_title">Website preview referrers</string>
+    <string name="analytics_playlists_title">Top source playlists</string>
+    <string name="analytics_playlists_sub">Only public playlists are named; private playlists are anonymized</string>
+    <string name="analytics_playlists_private_total">Private playlists: %1$s</string>
+    <string name="analytics_playlists_item_plays">%1$s plays</string>
+
+    <string name="analytics_songs_title">Song performance</string>
+    <string name="analytics_songs_sub">Tap a song to view its breakdown</string>
+    <string name="analytics_sort_period">Period</string>
+    <string name="analytics_sort_lifetime">Total</string>
+    <string name="analytics_sort_likes">Likes</string>
+    <string name="analytics_song_unpublished_badge">Unlisted</string>
+    <string name="analytics_song_row_sub">+%1$s likes · %2$s total</string>
+
+    <string name="analytics_empty_title">No published songs yet</string>
+    <string name="analytics_empty_body">Publish your first song to track playback trends, likes, and where listeners find your work.</string>
+    <string name="analytics_empty_action">Publish a song</string>
+    <string name="analytics_period_empty_hint">No plays in this period yet. Switch to All time to inspect historical plays.</string>
+
+    <!-- Channels -->
+    <string name="analytics_channel_app">In-app</string>
+    <string name="analytics_channel_web_preview">Web preview</string>
+    <string name="analytics_channel_vrchat">VRChat Lounge</string>
+    <string name="analytics_channel_radio">FM Radio</string>
+    <string name="analytics_channel_other">Other channels</string>
+
+    <!-- Scenes -->
+    <string name="analytics_scene_home_recommend">Home · Recommended</string>
+    <string name="analytics_scene_home_hot_weekly">Home · Weekly hot</string>
+    <string name="analytics_scene_home_recent">Home · New releases</string>
+    <string name="analytics_scene_home_creators">Home · Behind the sound</string>
+    <string name="analytics_scene_category">Category tags</string>
+    <string name="analytics_scene_search">Search</string>
+    <string name="analytics_scene_playlist">Playlists</string>
+    <string name="analytics_scene_queue">Queue</string>
+    <string name="analytics_scene_share">Share link</string>
+    <string name="analytics_scene_recent_play">Recent plays</string>
+    <string name="analytics_scene_likes">Liked songs</string>
+    <string name="analytics_scene_user_space">User profile</string>
+    <string name="analytics_scene_moment">Moments</string>
+    <string name="analytics_scene_comment">Comments</string>
+    <string name="analytics_scene_origin">Origin work</string>
+    <string name="analytics_scene_app_unattributed">In-app general / unattributed</string>
+    <string name="analytics_scene_app_other">In-app other</string>
+    <string name="analytics_scene_web_song_page">Web song page</string>
+    <string name="analytics_scene_web_other">Web other</string>
+    <string name="analytics_scene_vrchat_hot">VRChat hot shelf</string>
+    <string name="analytics_scene_vrchat_recommend">VRChat picks</string>
+    <string name="analytics_scene_vrchat_recent">VRChat new shelf</string>
+    <string name="analytics_scene_vrchat_random">VRChat random</string>
+    <string name="analytics_scene_vrchat_queue">VRChat queue</string>
+    <string name="analytics_scene_vrchat_other">VRChat other</string>
+    <string name="analytics_scene_radio_other">FM Radio other</string>
+    <string name="analytics_scene_other">Other sources</string>
+
+    <!-- Web Referrers -->
+    <string name="analytics_ref_bilibili">Bilibili</string>
+    <string name="analytics_ref_search">Search engines</string>
+    <string name="analytics_ref_social">Social shares</string>
+    <string name="analytics_ref_direct">Direct</string>
+    <string name="analytics_ref_other">Other referrers</string>
+</resources>

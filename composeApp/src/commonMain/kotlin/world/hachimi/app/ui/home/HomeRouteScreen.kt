@@ -11,7 +11,7 @@ fun HomeScreen(content: Route.Root.Home) {
         Route.Root.Home.Recent -> RecentPublishScreen()
         Route.Root.Home.Recommend -> RecommendScreen()
         Route.Root.Home.WeeklyHot -> WeeklyHotScreen()
-        is Route.Root.Home.Category -> CategorySongsScreen(content.category)
+        is Route.Root.Home.Category -> CategorySongsScreen(content.category, content.tagId)
         else -> DevelopingPage()
     }
 }

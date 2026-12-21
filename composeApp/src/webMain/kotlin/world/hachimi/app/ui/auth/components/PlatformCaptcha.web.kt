@@ -1,0 +1,356 @@
+package world.hachimi.app.ui.auth.components
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.HtmlElementView
+import kotlinx.browser.document
+import org.w3c.dom.HTMLDivElement
+import org.w3c.dom.HTMLElement
+import world.hachimi.app.getPlatform
+import world.hachimi.app.logging.Logger
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.js
+import kotlin.math.roundToInt
+
+actual val usesInlineCaptcha: Boolean = true
+
+/**
+ * Form-inline Cloudflare Turnstile field for Web (`size: "flexible"`, flush width with inputs).
+ *
+ * Pre-mounts inside Login, RegisterVerify, and ForgetPassword cards so Managed evaluation completes
+ * while the user is typing their credentials or checking their email OTP — eliminating any extra
+ * dialog popup on submit.
+ *
+ * @since 261217
+ */
+@Composable
+actual fun InlineCaptchaField(
+    controller: InlineCaptchaController,
+    darkTheme: Boolean,
+    modifier: Modifier,
+) {
+    // Bind controller state lifetime to this field's DOM lifetime: leaving the tab/page or
+    // switching theme destroys the Turnstile DOM node, so controller state resets in lockstep.
+    DisposableEffect(controller, darkTheme) {
+        controller.ensurePrepared()
+        onDispose {
+            controller.reset()
+        }
+    }
+
+    if (controller.alreadyPassedByMock) {
+        return
+    }
+
+    val challenge = controller.challenge
+    val settled = LocalAuthPageSettled.current
+    val currentController by rememberUpdatedState(controller)
+
+    var widgetLoading by remember(challenge?.captchaKey, controller.generation, darkTheme) {
+        mutableStateOf(true)
+    }
+
+    DisposableEffect(challenge?.captchaKey) {
+        val expectedKey = challenge?.captchaKey.orEmpty()
+        val cleanup = if (expectedKey.isNotEmpty()) {
+            registerPostMessageListener(
+                expectedCaptchaKey = expectedKey,
+                onIframeReady = { widgetLoading = false },
+                onIframePassed = { currentController.onVerifiedByPage() },
+            )
+        } else {
+            null
+        }
+        onDispose {
+            cleanup?.invoke()
+        }
+    }
+
+    if (controller.fallbackMode && controller.verifiedKey == null) {
+        InlineCaptchaFallbackBar(
+            hasBrowserUrl = challenge != null,
+            onOpenBrowser = {
+                challenge?.url?.let { url ->
+                    runCatching { getPlatform().openUrl(url) }
+                        .onFailure { Logger.w("auth", "Failed to open fallback captcha tab", it) }
+                }
+            },
+            onRetry = { currentController.refresh() },
+            modifier = modifier,
+        )
+        return
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(65.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val containerWidthDp = maxWidth.value.roundToInt().coerceAtLeast(180)
+        val useFlexibleWidth = containerWidthDp >= 300
+
+        if (!settled || challenge == null || widgetLoading) {
+            InlineCaptchaLoadingPlaceholder()
+        }
+
+        if (settled && challenge != null) {
+            key(
+                challenge.captchaKey,
+                challenge.siteKey,
+                controller.generation,
+                darkTheme,
+                useFlexibleWidth,
+            ) {
+                HtmlElementView(
+                    factory = {
+                        (document.createElement("div") as HTMLDivElement).also { container ->
+                            mountInlineTurnstileIntoElement(
+                                host = container,
+                                siteKey = challenge.siteKey,
+                                fallbackUrl = challenge.url,
+                                theme = if (darkTheme) "dark" else "light",
+                                containerWidthPx = containerWidthDp,
+                                onReady = { widgetLoading = false },
+                                onToken = { token -> currentController.onToken(token) },
+                                onExpired = { currentController.onExpired() },
+                                onError = {
+                                    widgetLoading = false
+                                    currentController.onWidgetError()
+                                },
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(65.dp),
+                    onRelease = { container ->
+                        unmountTurnstileFromElement(container)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+actual fun PlatformCaptchaDialog(
+    challenge: ActiveCaptchaChallenge,
+    darkTheme: Boolean,
+    onVerifiedByPage: () -> Unit,
+    onCancel: () -> Unit,
+) = Unit
+
+@Composable
+actual fun PrewarmCaptchaEffect() {
+    LaunchedEffect(Unit) {
+        prewarmTurnstileScript()
+    }
+}
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun prewarmTurnstileScript(): Unit = js(
+    """
+    {
+        if (typeof window.turnstile === "undefined" && !document.getElementById("hachimi-turnstile-api-script")) {
+            var script = document.createElement("script");
+            script.id = "hachimi-turnstile-api-script";
+            script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+            script.async = true;
+            script.defer = true;
+            document.head.appendChild(script);
+        }
+    }
+    """
+)
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun registerPostMessageListener(
+    expectedCaptchaKey: String,
+    onIframeReady: () -> Unit,
+    onIframePassed: () -> Unit,
+): () -> Unit = js(
+    """
+    {
+        var msgHandler = function (e) {
+            var d = e && e.data;
+            if (!d || d.type !== "hachimi-captcha") return;
+            if (d.captchaKey !== expectedCaptchaKey) return;
+            if (d.status === "ready") {
+                onIframeReady();
+            } else if (d.status === "passed") {
+                onIframePassed();
+            }
+        };
+        window.addEventListener("message", msgHandler);
+        return function () {
+            window.removeEventListener("message", msgHandler);
+        };
+    }
+    """
+)
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun mountInlineTurnstileIntoElement(
+    host: HTMLElement,
+    siteKey: String,
+    fallbackUrl: String,
+    theme: String,
+    containerWidthPx: Int,
+    onReady: () -> Unit,
+    onToken: (String) -> Unit,
+    onExpired: () -> Unit,
+    onError: () -> Unit,
+): Unit = js(
+    """
+    {
+        host.innerHTML = "";
+        host.style.cssText = "width:100%;height:65px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent;opacity:0;transition:opacity 160ms ease;";
+        host.__hachimiDisposed = false;
+        host.__hachimiWidgetId = null;
+
+        var inner = document.createElement("div");
+        var isFlexible = containerWidthPx >= 300;
+        if (isFlexible) {
+            inner.style.cssText = "flex:1 1 auto;width:100%;height:65px;background:transparent;";
+        } else {
+            var scale = Math.max(0.6, containerWidthPx / 300.0);
+            inner.style.cssText = "flex:0 0 300px;width:300px;height:65px;transform:scale(" + scale + ");transform-origin:left center;background:transparent;";
+            host.style.justifyContent = "flex-start";
+        }
+        host.appendChild(inner);
+
+        var readyNotified = false;
+        var markReady = function () {
+            if (readyNotified || host.__hachimiDisposed) return;
+            readyNotified = true;
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    if (host.__hachimiDisposed) return;
+                    host.style.opacity = "1";
+                    setTimeout(function () {
+                        if (!host.__hachimiDisposed) onReady();
+                    }, 180);
+                });
+            });
+        };
+
+        if (!siteKey) {
+            var frame = document.createElement("iframe");
+            var sep = fallbackUrl.indexOf("?") >= 0 ? "&" : "?";
+            frame.src = fallbackUrl + sep + "embed=1&theme=" + encodeURIComponent(theme);
+            frame.style.cssText = "width:100%;height:65px;border:none;background:transparent;";
+            frame.addEventListener("load", function () { markReady(); }, { once: true });
+            inner.appendChild(frame);
+            return;
+        }
+
+        var cfMsgHandler = function (e) {
+            if (e && e.origin === "https://challenges.cloudflare.com") {
+                window.removeEventListener("message", cfMsgHandler);
+                markReady();
+            }
+        };
+        host.__hachimiCfMsgHandler = cfMsgHandler;
+        window.addEventListener("message", cfMsgHandler);
+
+        var doRender = function () {
+            if (host.__hachimiDisposed) return;
+            if (typeof window.turnstile === "undefined") {
+                onError();
+                return;
+            }
+            try {
+                host.__hachimiWidgetId = window.turnstile.render(inner, {
+                    sitekey: siteKey,
+                    theme: theme,
+                    size: isFlexible ? "flexible" : "normal",
+                    "before-interactive-callback": function () {
+                        markReady();
+                    },
+                    callback: function (token) {
+                        markReady();
+                        onToken(token);
+                    },
+                    "expired-callback": function () {
+                        onExpired();
+                    },
+                    "error-callback": function () {
+                        markReady();
+                        onError();
+                    },
+                    "timeout-callback": function () {
+                        markReady();
+                        onError();
+                    }
+                });
+                setTimeout(markReady, 1500);
+            } catch (e) {
+                onError();
+            }
+        };
+
+        if (typeof window.turnstile !== "undefined") {
+            doRender();
+        } else {
+            var script = document.getElementById("hachimi-turnstile-api-script");
+            if (!script) {
+                script = document.createElement("script");
+                script.id = "hachimi-turnstile-api-script";
+                script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+                script.async = true;
+                script.defer = true;
+                document.head.appendChild(script);
+            }
+            if (typeof window.turnstile !== "undefined") {
+                doRender();
+            } else {
+                script.addEventListener("load", doRender, { once: true });
+                script.addEventListener("error", function () {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    if (!host.__hachimiDisposed) onError();
+                }, { once: true });
+                setTimeout(function () {
+                    if (!host.__hachimiDisposed && typeof window.turnstile === "undefined") {
+                        if (script.parentNode) script.parentNode.removeChild(script);
+                        onError();
+                    }
+                }, 6000);
+            }
+        }
+    }
+    """
+)
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun unmountTurnstileFromElement(host: HTMLElement): Unit = js(
+    """
+    {
+        host.__hachimiDisposed = true;
+        if (host.__hachimiCfMsgHandler) {
+            window.removeEventListener("message", host.__hachimiCfMsgHandler);
+            host.__hachimiCfMsgHandler = null;
+        }
+        try {
+            if (typeof window.turnstile !== "undefined" && host.__hachimiWidgetId != null) {
+                window.turnstile.remove(host.__hachimiWidgetId);
+                host.__hachimiWidgetId = null;
+            }
+        } catch (e) {}
+        host.innerHTML = "";
+    }
+    """
+)

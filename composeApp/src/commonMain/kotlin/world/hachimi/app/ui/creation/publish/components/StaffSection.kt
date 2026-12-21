@@ -30,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -484,12 +483,6 @@ private fun SmallUserAvatar(
             .background(HachimiTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Default.Person,
-            contentDescription = null,
-            tint = HachimiTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(size * 0.55f),
-        )
         if (!avatarUrl.isNullOrBlank()) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalPlatformContext.current)

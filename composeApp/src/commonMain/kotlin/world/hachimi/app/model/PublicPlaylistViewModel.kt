@@ -76,11 +76,12 @@ class PublicPlaylistViewModel(
     }
 
     fun play(song: PlaylistModule.SongItem) {
-        global.player.insertToQueue(song.toMusicQueueItem(), true, false)
+        global.player.insertToQueue(song.toMusicQueueItem(PlaySource.playlist(playlistId)), true, false)
     }
 
     fun playAll() {
-        global.player.playAll(songs.map { it.toMusicQueueItem() })
+        val source = PlaySource.playlist(playlistId)
+        global.player.playAll(songs.map { it.toMusicQueueItem(source) })
     }
 
     fun favorite(value: Boolean) = viewModelScope.launch {
@@ -155,7 +156,7 @@ class PublicPlaylistViewModel(
     }
 }
 
-private fun PlaylistModule.SongItem.toMusicQueueItem(): MusicQueueItem {
+private fun PlaylistModule.SongItem.toMusicQueueItem(playSource: PlaySource? = null): MusicQueueItem {
     return MusicQueueItem(
         id = songId,
         displayId = songDisplayId,
@@ -163,6 +164,7 @@ private fun PlaylistModule.SongItem.toMusicQueueItem(): MusicQueueItem {
         artist = uploaderName,
         duration = durationSeconds.seconds,
         coverUrl = coverUrl,
-        explicit = null // TODO
+        explicit = null, // TODO
+        playSource = playSource,
     )
 }

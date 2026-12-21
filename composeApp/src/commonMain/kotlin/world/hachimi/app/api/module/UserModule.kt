@@ -42,6 +42,8 @@ class UserModule(
         val isFollowing: Boolean? = null,
         /** @since 260619 */
         val isFollowedBy: Boolean? = null,
+        /** @since 261218 */
+        val isCreator: Boolean = false,
     )
 
     @Serializable

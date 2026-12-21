@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,15 +40,18 @@ fun Button(
     color: Color = HachimiTheme.colorScheme.surface,
     contentColor: Color = HachimiTheme.colorScheme.onSurface,
     enabled: Boolean = true,
+    loading: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
-    // Disabled buttons drop their own colors, so an accent button doesn't still look pressable
+    // Disabled buttons drop their own colors, so an accent button doesn't still look pressable;
+    // loading buttons keep a softened tint of their own color with a spinner instead of turning flat gray.
     val onSurface = HachimiTheme.colorScheme.onSurface
     val containerColor = when {
+        loading -> if (color == Color.Transparent) color else color.copy(alpha = 0.72f)
         enabled || color == Color.Transparent -> color
         else -> onSurface.copy(alpha = 0.08f)
     }
-    val labelColor = if (enabled) contentColor else onSurface.copy(alpha = 0.38f)
+    val labelColor = if (enabled || loading) contentColor else onSurface.copy(alpha = 0.38f)
     Surface(
         modifier = modifier,
         shape = shape,
@@ -53,7 +59,7 @@ fun Button(
         contentColor = labelColor,
     ) {
         Row(
-            Modifier.clickable(onClick = onClick, enabled = enabled, role = Role.Button).padding(contentPadding),
+            Modifier.clickable(onClick = onClick, enabled = enabled && !loading, role = Role.Button).padding(contentPadding),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -61,6 +67,14 @@ fun Button(
                 LocalContentColor provides labelColor,
                 LocalTextStyle provides buttonLabelTextStyle
             ) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = labelColor,
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 content()
             }
         }
@@ -74,6 +88,7 @@ fun AccentButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     shape: Shape = RoundedCornerShape(12.dp),
     enabled: Boolean = true,
+    loading: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
     Button(
@@ -84,6 +99,7 @@ fun AccentButton(
         color = HachimiTheme.colorScheme.primary,
         contentColor = HachimiTheme.colorScheme.onSurfaceReverse,
         enabled = enabled,
+        loading = loading,
         content = content
     )
 }
@@ -146,6 +162,26 @@ private fun PreviewAccentButton() {
     PreviewTheme(background = true) {
         AccentButton(onClick = {}) {
             Text("Button")
+        }
+    }
+}
+
+@Preview(name = "AccentButton · Loading Light")
+@Composable
+private fun PreviewAccentButtonLoadingLight() {
+    PreviewTheme(darkTheme = false, background = true) {
+        AccentButton(onClick = {}, loading = true) {
+            Text("登录")
+        }
+    }
+}
+
+@Preview(name = "AccentButton · Loading Dark")
+@Composable
+private fun PreviewAccentButtonLoadingDark() {
+    PreviewTheme(darkTheme = true, background = true) {
+        AccentButton(onClick = {}, loading = true) {
+            Text("登录")
         }
     }
 }

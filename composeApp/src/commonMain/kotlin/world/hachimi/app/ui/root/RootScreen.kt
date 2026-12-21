@@ -350,7 +350,7 @@ private fun secondaryNavEntry(key: Route.Root, global: GlobalStore): NavEntry<Na
         Route.Root.Home.Recommend -> NavEntry(key) { RecommendScreen() }
         Route.Root.Home.WeeklyHot -> NavEntry(key) { WeeklyHotScreen() }
         Route.Root.Home.HiddenGem -> NavEntry(key) { DevelopingPage() }
-        is Route.Root.Home.Category -> NavEntry(key) { CategorySongsScreen(key.category) }
+        is Route.Root.Home.Category -> NavEntry(key) { CategorySongsScreen(key.category, key.tagId) }
 
         is Route.Root.Events.Detail -> NavEntry(key) { EventDetailScreen(key.postId, key.atComments) }
 
@@ -388,7 +388,7 @@ private fun secondaryNavEntry(key: Route.Root, global: GlobalStore): NavEntry<Na
             if (global.isLoggedIn) ReviewHistoryScreen(key.reviewId) else NeedLoginScreen()
         }
         is Route.Root.CreationCenter.ArtworkDetail -> NavEntry(key) {
-            if (global.isLoggedIn) ArtworkDetailScreen(key.songId) else NeedLoginScreen()
+            if (global.isLoggedIn) ArtworkDetailScreen(key.songId, key.initialTab) else NeedLoginScreen()
         }
 
         Route.Root.ContributorCenter.ReviewList -> NavEntry(key) {

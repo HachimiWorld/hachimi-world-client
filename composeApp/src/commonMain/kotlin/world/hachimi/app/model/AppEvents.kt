@@ -19,6 +19,8 @@ sealed interface AppEvent {
     data class PlaylistDeleted(val playlistId: Long) : AppEvent
     /** @since 261215 */
     data class PlaylistCreated(val playlistId: Long, val isPublic: Boolean) : AppEvent
+    /** @since 261216 */
+    data class FollowChanged(val targetUid: Long, val isFollowing: Boolean, val followerCount: Long) : AppEvent
     data object CommentPosted : AppEvent
 }
 

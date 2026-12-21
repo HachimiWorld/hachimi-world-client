@@ -43,7 +43,13 @@ class RoutePathEncoderTest {
         val route: Route.Root.Home.Category = Route.Root.Home.Category("rock")
         val result = encodeToBrowserPath(route)
         assertEquals("/home/category", result.path)
-        assertEquals(mapOf("category" to "rock"), result.parameters)
+        assertEquals(mapOf("category" to "rock", "tagId" to null), result.parameters)
+        assertEquals("/home/category?category=rock", result.encodeToString())
+
+        val withTagId = encodeToBrowserPath(Route.Root.Home.Category("rock", tagId = 7L))
+        assertEquals("/home/category", withTagId.path)
+        assertEquals(mapOf("category" to "rock", "tagId" to "7"), withTagId.parameters)
+        assertEquals("/home/category?category=rock&tagId=7", withTagId.encodeToString())
     }
 
     @Test

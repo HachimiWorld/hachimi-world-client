@@ -1,5 +1,13 @@
 package world.hachimi.app
 
+import com.sun.jna.Memory
+import com.sun.jna.platform.mac.CoreFoundation
+import com.sun.jna.platform.mac.CoreFoundation.CFDataRef
+import com.sun.jna.platform.mac.CoreFoundation.CFStringRef
+import com.sun.jna.platform.mac.IOKit
+import com.sun.jna.platform.mac.IOKitUtil
+import com.sun.jna.platform.mac.SystemB
+import com.sun.jna.platform.unix.LibCAPI.size_t
 import io.github.vinceglb.filekit.PlatformFile
 import org.jetbrains.skiko.OS
 import org.jetbrains.skiko.hostArch
@@ -13,6 +21,7 @@ object JVMPlatform : Platform {
     override val platformVersion: String = System.getProperty("java.version")
     override val variant: String = getVariant()
     override val userAgent: String = "HachimiWorld-jvm/${BuildKonfig.VERSION_NAME} (${hostFullName})"
+    override val deviceLabel: String by lazy { resolveJvmDeviceLabel() }
 
     private val appName = BuildKonfig.APP_PACKAGE_NAME
 
@@ -108,3 +117,83 @@ private fun getVariant(): String {
 internal val hostFullName by lazy {
     "${System.getProperty("os.name")}, ${System.getProperty("os.version")}, ${hostArch.id}"
 }
+
+private fun resolveJvmDeviceLabel(): String {
+    return when (hostOs) {
+        OS.MacOS -> readMacMarketingModel() ?: "Mac (${hostArch.id})"
+        OS.Windows -> {
+            val osName = System.getProperty("os.name")?.trim().orEmpty().ifEmpty { "Windows" }
+            "$osName (${hostArch.id})"
+        }
+        OS.Linux -> "Linux (${hostArch.id})"
+        else -> "${System.getProperty("os.name")?.trim().orEmpty().ifEmpty { "Desktop" }} (${hostArch.id})"
+    }
+}
+
+private fun readMacMarketingModel(): String? = runCatching {
+    // 1. Apple Silicon firmware device tree (`IODeviceTree:/product` -> `"Mac mini (2024)"`, `"MacBook Pro (...)"`)
+    val root = IOKitUtil.getRoot()
+    if (root != null) {
+        try {
+            val key = CFStringRef.createCFString("product-name")
+            try {
+                val cfVal = IOKit.INSTANCE.IORegistryEntrySearchCFProperty(
+                    root,
+                    "IODeviceTree",
+                    key,
+                    CoreFoundation.INSTANCE.CFAllocatorGetDefault(),
+                    IOKit.kIORegistryIterateRecursively,
+                )
+                if (cfVal != null) {
+                    try {
+                        val cf = CoreFoundation.INSTANCE
+                        val typeId = cf.CFGetTypeID(cfVal)
+                        val name = when (typeId) {
+                            cf.CFDataGetTypeID() -> {
+                                val data = CFDataRef(cfVal.pointer)
+                                val len = data.length
+                                if (len > 0) {
+                                    val bytes = data.bytePtr.getByteArray(0, len)
+                                    val end = bytes.indexOf(0.toByte()).let { if (it >= 0) it else bytes.size }
+                                    bytes.decodeToString(0, end).trim()
+                                } else {
+                                    ""
+                                }
+                            }
+                            cf.CFStringGetTypeID() -> CFStringRef(cfVal.pointer).stringValue().trim()
+                            else -> ""
+                        }
+                        if (name.isNotEmpty()) return@runCatching name
+                    } finally {
+                        cfVal.release()
+                    }
+                }
+            } finally {
+                key.release()
+            }
+        } finally {
+            root.release()
+        }
+    }
+
+    // 2. Intel Mac fallback via `sysctlbyname("hw.model")` (e.g. "MacBookPro16,1" -> "MacBook Pro")
+    val size = size_t.ByReference(128L)
+    val buf = Memory(128)
+    if (SystemB.INSTANCE.sysctlbyname("hw.model", buf, size, null, size_t(0)) == 0) {
+        val raw = buf.getString(0).trim()
+        when {
+            raw.startsWith("MacBookPro") -> "MacBook Pro"
+            raw.startsWith("MacBookAir") -> "MacBook Air"
+            raw.startsWith("MacBook") -> "MacBook"
+            raw.startsWith("Macmini") -> "Mac mini"
+            raw.startsWith("iMacPro") -> "iMac Pro"
+            raw.startsWith("iMac") -> "iMac"
+            raw.startsWith("MacPro") -> "Mac Pro"
+            raw.startsWith("MacStudio") -> "Mac Studio"
+            raw.isNotEmpty() -> "Mac ($raw)"
+            else -> null
+        }
+    } else {
+        null
+    }
+}.getOrNull()

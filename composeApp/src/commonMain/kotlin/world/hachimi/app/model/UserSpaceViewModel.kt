@@ -67,6 +67,10 @@ class UserSpaceViewModel(
         private set
     private var uid: Long? = null
 
+    /** Resolved target UID for play source attribution (even when mounted with `uid = null`). @since 261216 */
+    val profileUid: Long?
+        get() = uid ?: profile?.uid
+
     /** Their moments, loaded when the tab is first opened. @since 261106 */
     val moments = MomentPager(
         scope = viewModelScope,
@@ -177,6 +181,7 @@ class UserSpaceViewModel(
             if (resp.ok) {
                 val data = resp.ok()
                 applyFollowState(isFollowing = true, followerCount = data.followerCount)
+                global.events.send(AppEvent.FollowChanged(targetUid, isFollowing = true, followerCount = data.followerCount))
             } else {
                 global.alert(resp.err().msg)
             }
@@ -208,6 +213,7 @@ class UserSpaceViewModel(
             if (resp.ok) {
                 val data = resp.ok()
                 applyFollowState(isFollowing = false, followerCount = data.followerCount)
+                global.events.send(AppEvent.FollowChanged(targetUid, isFollowing = false, followerCount = data.followerCount))
                 dismissUnfollowDialog()
             } else {
                 global.alert(resp.err().msg)
@@ -245,7 +251,7 @@ class UserSpaceViewModel(
                 profile = data
                 if (myself) {
                     // Update self profile
-                    global.setLoginUser(data.uid, data.username, data.avatarUrl, true)
+                    global.setLoginUser(data.uid, data.username, data.avatarUrl, true, data.isCreator)
                 }
             } else {
                 Logger.w(TAG, "Failed to fetch profile: ${resp.err().msg}")
@@ -293,6 +299,7 @@ class UserSpaceViewModel(
     fun playAll() {
         if (songs.isEmpty()) return
         viewModelScope.launch {
+            val source = PlaySource.userSpace(profileUid)
             global.player.playAll(songs.map {
                 GlobalStore.MusicQueueItem(
                     id = it.id,
@@ -302,6 +309,7 @@ class UserSpaceViewModel(
                     duration = it.durationSeconds.seconds,
                     coverUrl = it.coverUrl,
                     explicit = it.explicit,
+                    playSource = source,
                 )
             })
         }

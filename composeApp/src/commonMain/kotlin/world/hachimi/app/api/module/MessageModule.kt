@@ -93,6 +93,8 @@ class MessageModule(
         val uid: Long,
         val username: String,
         val avatarUrl: String?,
+        /** @since 261218 */
+        val isCreator: Boolean = false,
     )
 
     /** @since 261021 */

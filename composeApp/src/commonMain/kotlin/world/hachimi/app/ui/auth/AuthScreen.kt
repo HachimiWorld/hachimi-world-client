@@ -32,15 +32,19 @@ import hachimiworld.composeapp.generated.resources.common_back_cd
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -51,7 +55,9 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.autofill.contentType
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
@@ -76,9 +83,13 @@ import world.hachimi.app.model.AuthViewModel
 import world.hachimi.app.nav.HandleNavigationRequests
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.ui.TestTags
-import world.hachimi.app.ui.auth.components.CaptchaDialog
 import world.hachimi.app.ui.auth.components.FormContent
+import world.hachimi.app.ui.auth.components.InlineCaptchaField
+import world.hachimi.app.ui.auth.components.LocalAuthPageSettled
 import world.hachimi.app.ui.auth.components.PasswordToggleButton
+import world.hachimi.app.ui.auth.components.PlatformCaptchaDialog
+import world.hachimi.app.ui.auth.components.PrewarmCaptchaEffect
+import world.hachimi.app.ui.auth.components.usesInlineCaptcha
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.ElevatedCard
 import world.hachimi.app.ui.design.components.HachimiIconButton
@@ -87,6 +98,7 @@ import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.design.components.TextField
 import world.hachimi.app.ui.insets.multiplatformSafeDrawingPadding
+import world.hachimi.app.ui.theme.LocalDarkMode
 import world.hachimi.app.util.singleLined
 import world.hachimi.app.util.validateEmailPattern
 import world.hachimi.app.util.validatePasswordPattern
@@ -104,13 +116,73 @@ fun AuthScreen(
     var isLogin by remember(displayLoginAsInitial) { mutableStateOf(displayLoginAsInitial) }
 
     HandleNavigationRequests(vm.navigationRequests, navigator)
+    PrewarmCaptchaEffect()
+    val darkTheme = LocalDarkMode.current
 
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .testTag(TestTags.AUTH_SCREEN)
             .multiplatformSafeDrawingPadding()
     ) {
+        val viewportHeight = maxHeight
+        Box(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = viewportHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                ElevatedCard(
+                    Modifier
+                        .padding(horizontal = 24.dp, vertical = 64.dp)
+                        .widthIn(max = 512.dp)
+                        .fillMaxWidth()
+                ) {
+                    val form = when {
+                        isLogin -> Form.Login
+                        vm.regStep == 0 -> Form.Register
+                        vm.regStep == 1 -> Form.RegisterVerify
+                        vm.regStep == 2 -> Form.RegisterProfile
+                        else -> error("unreachable")
+                    }
+
+                    val slideDistance = rememberSlideDistance()
+
+                    AnimatedContent(
+                        modifier = Modifier,
+                        targetState = form,
+                        transitionSpec = {
+                            materialSharedAxisX(targetState > initialState, slideDistance)
+                        }
+                    ) { page ->
+                        CompositionLocalProvider(LocalAuthPageSettled provides !transition.isRunning) {
+                            Box(Modifier.padding(horizontal = 32.dp, vertical = 24.dp)) {
+                                when (page) {
+                                    Form.Login -> LoginForm(
+                                        vm = vm,
+                                        darkTheme = darkTheme,
+                                        toRegister = { isLogin = false }
+                                    )
+
+                                    Form.Register -> RegisterForm(
+                                        vm = vm,
+                                        toLogin = { isLogin = true }
+                                    )
+
+                                    Form.RegisterVerify -> RegisterVerifyForm(vm, darkTheme = darkTheme)
+                                    Form.RegisterProfile -> RegisterProfileForm(vm)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         HachimiIconButton(
             modifier = Modifier
                 .padding(16.dp)
@@ -121,54 +193,18 @@ fun AuthScreen(
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back_cd))
         }
-        ElevatedCard(
-            Modifier
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-                .widthIn(max = 512.dp)
-                .fillMaxWidth()
-                .align(Alignment.Center)
-        ) {
-            val form = when {
-                isLogin -> Form.Login
-                vm.regStep == 0 -> Form.Register
-                vm.regStep == 1 -> Form.RegisterVerify
-                vm.regStep == 2 -> Form.RegisterProfile
-                else -> error("unreachable")
-            }
-
-            val slideDistance = rememberSlideDistance()
-
-            AnimatedContent(
-                modifier = Modifier,
-                targetState = form,
-                transitionSpec = {
-                    materialSharedAxisX(targetState > initialState, slideDistance)
-                }
-            ) { page ->
-                Box(Modifier.padding(horizontal = 32.dp, vertical = 24.dp)) {
-                    when (page) {
-                        Form.Login -> LoginForm(
-                            vm = vm,
-                            toRegister = { isLogin = false }
-                        )
-
-                        Form.Register -> RegisterForm(
-                            vm = vm,
-                            toLogin = { isLogin = true }
-                        )
-
-                        Form.RegisterVerify -> RegisterVerifyForm(vm)
-                        Form.RegisterProfile -> RegisterProfileForm(vm)
-                    }
-                }
-            }
-        }
     }
 
-    if (vm.showCaptchaDialog) CaptchaDialog(
-        processing = vm.isOperating,
-        onConfirm = { vm.finishCaptcha() }
-    )
+    if (!usesInlineCaptcha) {
+        vm.activeCaptchaChallenge?.let { challenge ->
+            PlatformCaptchaDialog(
+                challenge = challenge,
+                darkTheme = darkTheme,
+                onVerifiedByPage = vm::onCaptchaVerifiedByPage,
+                onCancel = vm::cancelCaptcha,
+            )
+        }
+    }
 }
 
 private enum class Form {
@@ -176,14 +212,18 @@ private enum class Form {
 }
 
 @Composable
-private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
+private fun LoginForm(vm: AuthViewModel, darkTheme: Boolean, toRegister: () -> Unit) {
     FormContent(
         title = { Text(stringResource(Res.string.auth_welcome_home)) },
         subtitle = {}
     ) {
         Column(Modifier) {
+            var emailFocused by remember { mutableStateOf(false) }
             TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.Username),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .contentType(ContentType.Username)
+                    .onFocusChanged { emailFocused = it.isFocused },
                 value = vm.email,
                 onValueChange = { vm.email = it.singleLined() },
                 placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
@@ -193,6 +233,12 @@ private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next
                 ),
+            )
+            EmailDomainChips(
+                email = vm.email,
+                visible = emailFocused,
+                onSelectDomain = { vm.email = it },
+                modifier = Modifier.padding(top = 6.dp),
             )
             Spacer(Modifier.height(24.dp))
             var showPassword by remember { mutableStateOf(false) }
@@ -214,7 +260,7 @@ private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(onDone = {
-                    if (!vm.isOperating && vm.email.isNotBlank() && vm.password.isNotBlank()) {
+                    if (!vm.isOperating && vm.loginInlineCaptcha.isReady && vm.email.isNotBlank() && vm.password.isNotBlank()) {
                         vm.startLogin()
                     }
                 })
@@ -226,6 +272,11 @@ private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
             ) {
                 Text(stringResource(Res.string.auth_forget_password))
             }
+            InlineCaptchaField(
+                controller = vm.loginInlineCaptcha,
+                darkTheme = darkTheme,
+                modifier = Modifier.padding(top = 8.dp),
+            )
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth()) {
                 TextButton(modifier = Modifier.height(48.dp), onClick = toRegister) {
@@ -237,7 +288,8 @@ private fun LoginForm(vm: AuthViewModel, toRegister: () -> Unit) {
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = { vm.startLogin() },
-                    enabled = !vm.isOperating && vm.email.isNotBlank() && vm.password.isNotBlank(),
+                    enabled = vm.loginInlineCaptcha.isReady && vm.email.isNotBlank() && vm.password.isNotBlank(),
+                    loading = vm.isOperating,
                 ) {
                     Text(stringResource(Res.string.auth_login))
                 }
@@ -252,36 +304,72 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
         title = { Text(stringResource(Res.string.auth_become_god)) },
         subtitle = {}
     ) {
-        Column(Modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Compute help texts during composition (avoid calling stringResource from non-composable callbacks)
+        Column(Modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val autoFillManager = LocalAutofillManager.current
-            var showEmailHelp by remember { mutableStateOf(false) }
-            TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.NewUsername),
-                value = vm.regEmail,
-                onValueChange = {
-                    vm.regEmail = it.singleLined()
-                    showEmailHelp = !validateEmailPattern(vm.regEmail)
-                },
-                leadingIcon = { Icon(Icons.Outlined.Mail, null) },
-                placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next
-                ),
-                supportingText = {
-                    Text(if (showEmailHelp) stringResource(Res.string.auth_invalid_email) else "")
-                }
-            )
+            var emailFocused by remember { mutableStateOf(false) }
+            var emailTouched by remember { mutableStateOf(false) }
+            val showEmailHelp = emailTouched && vm.regEmail.isNotBlank() && !validateEmailPattern(vm.regEmail)
+            Column {
+                TextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .contentType(ContentType.NewUsername)
+                        .onFocusChanged { state ->
+                            if (emailFocused && !state.isFocused && vm.regEmail.isNotBlank()) {
+                                emailTouched = true
+                            }
+                            emailFocused = state.isFocused
+                        },
+                    value = vm.regEmail,
+                    onValueChange = {
+                        vm.regEmail = it.singleLined()
+                        if (validateEmailPattern(vm.regEmail)) {
+                            emailTouched = false
+                        }
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Mail, null) },
+                    placeholder = { Text(stringResource(Res.string.auth_email_placeholder)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next
+                    ),
+                    supportingText = if (showEmailHelp) {
+                        { Text(stringResource(Res.string.auth_invalid_email)) }
+                    } else {
+                        null
+                    }
+                )
+                EmailDomainChips(
+                    email = vm.regEmail,
+                    visible = emailFocused,
+                    onSelectDomain = {
+                        vm.regEmail = it
+                        emailTouched = false
+                    },
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
             var showPassword by remember { mutableStateOf(false) }
-            var showPasswordHelp by remember { mutableStateOf(false) }
+            var passwordFocused by remember { mutableStateOf(false) }
+            var passwordTouched by remember { mutableStateOf(false) }
+            val showPasswordHelp = passwordTouched && vm.regPassword.isNotBlank() && !validatePasswordPattern(vm.regPassword)
             TextField(
-                modifier = Modifier.fillMaxWidth().contentType(ContentType.NewPassword),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .contentType(ContentType.NewPassword)
+                    .onFocusChanged { state ->
+                        if (passwordFocused && !state.isFocused && vm.regPassword.isNotBlank()) {
+                            passwordTouched = true
+                        }
+                        passwordFocused = state.isFocused
+                    },
                 value = vm.regPassword,
                 onValueChange = {
                     vm.regPassword = it.singleLined()
-                    showPasswordHelp = !validatePasswordPattern(vm.regPassword)
+                    if (validatePasswordPattern(vm.regPassword)) {
+                        passwordTouched = false
+                    }
                 },
                 leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                 placeholder = { Text(stringResource(Res.string.auth_password_placeholder)) },
@@ -297,18 +385,40 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Next
                 ),
-                supportingText = {
-                    Text(if (showPasswordHelp) stringResource(Res.string.auth_password_too_short) else "")
+                supportingText = if (showPasswordHelp) {
+                    { Text(stringResource(Res.string.auth_password_too_short)) }
+                } else {
+                    null
                 }
             )
             var showRepeatPassword by remember { mutableStateOf(false) }
-            var showRepeatPasswordHelp by remember { mutableStateOf(false) }
+            var repeatPasswordFocused by remember { mutableStateOf(false) }
+            var repeatPasswordTouched by remember { mutableStateOf(false) }
+            val showRepeatPasswordHelp = vm.regPasswordRepeat.isNotBlank() &&
+                    vm.regPasswordRepeat != vm.regPassword &&
+                    (repeatPasswordTouched || vm.regPasswordRepeat.length >= vm.regPassword.length)
+            val enabled by remember {
+                derivedStateOf {
+                    validateEmailPattern(vm.regEmail) &&
+                            validatePasswordPattern(vm.regPassword) &&
+                            vm.regPassword == vm.regPasswordRepeat
+                }
+            }
             TextField(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { state ->
+                        if (repeatPasswordFocused && !state.isFocused && vm.regPasswordRepeat.isNotBlank()) {
+                            repeatPasswordTouched = true
+                        }
+                        repeatPasswordFocused = state.isFocused
+                    },
                 value = vm.regPasswordRepeat,
                 onValueChange = {
                     vm.regPasswordRepeat = it.singleLined()
-                    showRepeatPasswordHelp = vm.regPasswordRepeat != vm.regPassword
+                    if (vm.regPasswordRepeat == vm.regPassword) {
+                        repeatPasswordTouched = false
+                    }
                 },
                 leadingIcon = { Icon(Icons.Outlined.SettingsBackupRestore, null) },
                 placeholder = { Text(stringResource(Res.string.auth_confirm_password_placeholder)) },
@@ -322,19 +432,20 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
                 visualTransformation = if (showRepeatPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Next
+                    imeAction = ImeAction.Done
                 ),
-                supportingText = {
-                    Text(if (showRepeatPasswordHelp) stringResource(Res.string.auth_passwords_not_match) else "")
+                keyboardActions = KeyboardActions(onDone = {
+                    if (enabled && !vm.isOperating) {
+                        autoFillManager?.commit()
+                        vm.regNextStep()
+                    }
+                }),
+                supportingText = if (showRepeatPasswordHelp) {
+                    { Text(stringResource(Res.string.auth_passwords_not_match)) }
+                } else {
+                    null
                 }
             )
-
-            val enabled by remember {
-                derivedStateOf {
-                    vm.regEmail.isNotBlank() && vm.regPassword.isNotBlank()
-                            && vm.regPassword == vm.regPasswordRepeat
-                }
-            }
 
             Row(Modifier.fillMaxWidth()) {
                 TextButton(
@@ -352,7 +463,8 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
                         autoFillManager?.commit()
                         vm.regNextStep()
                     },
-                    enabled = enabled && !vm.isOperating,
+                    enabled = enabled,
+                    loading = vm.isOperating,
                 ) {
                     Text(stringResource(Res.string.auth_next_step))
                 }
@@ -362,7 +474,21 @@ private fun RegisterForm(vm: AuthViewModel, toLogin: () -> Unit) {
 }
 
 @Composable
-private fun RegisterVerifyForm(vm: AuthViewModel) {
+private fun RegisterVerifyForm(vm: AuthViewModel, darkTheme: Boolean) {
+    // Auto-submit once both the 6-digit email code and captcha are ready (in either order),
+    // deduplicated by (code, verifiedKey) so a failed attempt never loops.
+    var lastAutoSubmitted by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    val normalizedCode = vm.regCode.trim()
+    val captchaVerifiedKey = vm.registerInlineCaptcha.verifiedKey
+    LaunchedEffect(normalizedCode, vm.registerInlineCaptcha.isReady, captchaVerifiedKey, vm.isOperating) {
+        if (vm.isOperating || !vm.registerInlineCaptcha.isReady) return@LaunchedEffect
+        if (normalizedCode.length != 6 || !normalizedCode.all(Char::isDigit)) return@LaunchedEffect
+        val attempt = normalizedCode to captchaVerifiedKey
+        if (attempt == lastAutoSubmitted) return@LaunchedEffect
+        lastAutoSubmitted = attempt
+        vm.regNextStep()
+    }
+
     FormContent(
         title = { Text(stringResource(Res.string.auth_almost_there)) },
         subtitle = { Text(stringResource(Res.string.auth_verification_sent_subtitle)) }
@@ -375,7 +501,7 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
                 TextField(
                     modifier = Modifier.weight(1f),
                     value = vm.regCode,
-                    onValueChange = { vm.regCode = it.singleLined() },
+                    onValueChange = { vm.regCode = extractVerificationCodeInput(it) },
                     leadingIcon = { Icon(Icons.Outlined.Security, null) },
                     placeholder = { Text(stringResource(Res.string.auth_code_placeholder)) },
                     singleLine = true,
@@ -384,7 +510,7 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
                         imeAction = ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(onDone = {
-                        if (!vm.isOperating && vm.regCode.isNotBlank()) {
+                        if (!vm.isOperating && vm.registerInlineCaptcha.isReady && vm.regCode.isNotBlank()) {
                             vm.regNextStep()
                         }
                     })
@@ -402,6 +528,11 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
                     else stringResource(Res.string.auth_resend_with_seconds, vm.regCodeRemainSecs)
                 )
             }
+            InlineCaptchaField(
+                controller = vm.registerInlineCaptcha,
+                darkTheme = darkTheme,
+                modifier = Modifier.padding(top = 8.dp),
+            )
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth()) {
                 TextButton(
@@ -416,7 +547,8 @@ private fun RegisterVerifyForm(vm: AuthViewModel) {
                 AccentButton(
                     modifier = Modifier.size(width = 112.dp, height = 48.dp),
                     onClick = { vm.regNextStep() },
-                    enabled = vm.regCode.isNotBlank() && !vm.isOperating
+                    enabled = vm.regCode.isNotBlank() && vm.registerInlineCaptcha.isReady && !vm.isSendingEmailCode,
+                    loading = vm.isOperating && !vm.isSendingEmailCode,
                 ) {
                     Text(stringResource(Res.string.auth_next_step))
                 }
@@ -470,7 +602,8 @@ private fun RegisterProfileForm(vm: AuthViewModel) {
             AccentButton(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 onClick = { vm.finishRegister() },
-                enabled = vm.name.isNotBlank() && vm.intro.isNotBlank() && vm.gender != null && !vm.isOperating
+                enabled = vm.name.isNotBlank(),
+                loading = vm.isOperating,
             ) {
                 Text(stringResource(Res.string.auth_finish))
             }

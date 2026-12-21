@@ -26,6 +26,9 @@ data object RootShellNavKey : NavKey
 sealed interface NavigationRequest {
     data object Back : NavigationRequest
 
+    /** Pops auth routes back to the underlying screen, or lands on Home when deep-linked directly to `/auth`. @since 261217 */
+    data object FinishAuth : NavigationRequest
+
     data class Push(val route: NavKey) : NavigationRequest
 
     data class NavigateTo(val route: NavKey) : NavigationRequest
@@ -148,6 +151,28 @@ class Navigator(start: NavKey) {
         }
     }
 
+    /**
+     * Exits top-level auth flows (`Route.Auth`, `Route.ForgetPassword`) while keeping the caller's
+     * underlying `RootHostNavKey` navigation stack intact. Falls back to [Route.Root.Default] only
+     * when `/auth` was opened directly with no root host underneath.
+     *
+     * @since 261217
+     */
+    fun finishAuth() {
+        Snapshot.withMutableSnapshot {
+            if (topLevelBackStack.any { it == RootHostNavKey }) {
+                while (topLevelBackStack.size > 1 && topLevelBackStack.lastOrNull() != RootHostNavKey) {
+                    topLevelBackStack.removeLastOrNull()
+                }
+            } else {
+                topLevelBackStack.clear()
+                rootBackStack.clear()
+                primaryBackStack.clear()
+                pushInternal(Route.Root.Default)
+            }
+        }
+    }
+
     private fun pushInternal(route: NavKey) {
         when (route) {
             is Route.Root -> {
@@ -206,6 +231,7 @@ class Navigator(start: NavKey) {
 fun Navigator.handle(request: NavigationRequest) {
     when (request) {
         NavigationRequest.Back -> back()
+        NavigationRequest.FinishAuth -> finishAuth()
         is NavigationRequest.Push -> push(request.route)
         is NavigationRequest.NavigateTo -> navigateTo(request.route)
         is NavigationRequest.Replace -> replace(*request.routes.toTypedArray())
