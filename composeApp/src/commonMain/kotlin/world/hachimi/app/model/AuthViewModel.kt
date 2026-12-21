@@ -257,7 +257,7 @@ class AuthViewModel(
                 // Save login status
                 dataStore.set(PreferencesKeys.USER_UID, profileData.uid)
                 dataStore.set(PreferencesKeys.USER_NAME, profileData.username)
-                global.setLoginUser(data.uid, data.username, profileData.avatarUrl, false)
+                global.setLoginUser(data.uid, data.username, profileData.avatarUrl, false, profileData.isCreator)
                 loginInlineCaptcha.reset()
                 navigate(NavigationRequest.FinishAuth)
             } else {

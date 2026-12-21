@@ -61,6 +61,7 @@ import hachimiworld.composeapp.generated.resources.moment_create_button
 import hachimiworld.composeapp.generated.resources.user_space_tab_activity
 import hachimiworld.composeapp.generated.resources.user_space_tab_playlists
 import hachimiworld.composeapp.generated.resources.user_space_tab_songs
+import hachimiworld.composeapp.generated.resources.user_space_user_avatar_cd
 import hachimiworld.composeapp.generated.resources.user_space_uid_prefix
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -81,6 +82,7 @@ import world.hachimi.app.ui.component.Pagination
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.component.TitleStyle
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AvatarSize
 import world.hachimi.app.ui.design.components.Button
 import world.hachimi.app.ui.design.components.HachimiIconButton
 import world.hachimi.app.ui.design.components.Icon
@@ -92,11 +94,11 @@ import world.hachimi.app.ui.moment.momentItems
 import world.hachimi.app.ui.moment.rememberMomentActions
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.placeholder
 import world.hachimi.app.ui.design.components.placeholderValue
 import world.hachimi.app.ui.follow.components.UnfollowDialog
 import world.hachimi.app.ui.home.components.SongCard
-import world.hachimi.app.ui.userspace.component.Avatar
 import world.hachimi.app.ui.userspace.component.Connections
 import world.hachimi.app.ui.userspace.component.GenderIcon
 import world.hachimi.app.ui.userspace.component.PublicPlaylistCard
@@ -387,7 +389,7 @@ private fun HeaderProfileContent(
 ) {
     if (!loading && profile == null) return
 
-    val avatarSize = if (isCompact) 120.dp else 180.dp
+    val avatarSize = if (isCompact) AvatarSize.HeroCompact else AvatarSize.Hero
     val showBio = loading || !profile?.bio.isNullOrBlank()
     val connectionAccounts = when {
         loading -> listOf(
@@ -475,18 +477,24 @@ private fun HeaderProfileContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Avatar(
+            UserAvatar(
                 avatarUrl = if (loading) null else profile?.avatarUrl,
                 size = avatarSize,
+                isCreator = !loading && profile?.isCreator == true,
+                isBanned = profile?.isBanned == true,
+                contentDescription = stringResource(Res.string.user_space_user_avatar_cd),
                 modifier = Modifier.placeholder(loading, CircleShape),
             )
             infoContent()
         }
     } else {
         Row(modifier = modifier, verticalAlignment = Alignment.Top) {
-            Avatar(
+            UserAvatar(
                 avatarUrl = if (loading) null else profile?.avatarUrl,
                 size = avatarSize,
+                isCreator = !loading && profile?.isCreator == true,
+                isBanned = profile?.isBanned == true,
+                contentDescription = stringResource(Res.string.user_space_user_avatar_cd),
                 modifier = Modifier.placeholder(loading, CircleShape),
             )
             Column(

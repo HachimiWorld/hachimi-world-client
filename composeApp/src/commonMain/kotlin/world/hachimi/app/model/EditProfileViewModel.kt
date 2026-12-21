@@ -175,7 +175,7 @@ class EditProfileViewModel(
                 editUsernameValue = data.username
                 editBioValue = data.bio ?: ""
                 editGenderValue = data.gender
-                global.setLoginUser(data.uid, data.username, data.avatarUrl, true)
+                global.setLoginUser(data.uid, data.username, data.avatarUrl, true, data.isCreator)
             } else {
                 global.alert(resp.err().msg)
             }

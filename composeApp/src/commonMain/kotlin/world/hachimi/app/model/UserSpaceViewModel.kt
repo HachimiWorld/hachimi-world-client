@@ -251,7 +251,7 @@ class UserSpaceViewModel(
                 profile = data
                 if (myself) {
                     // Update self profile
-                    global.setLoginUser(data.uid, data.username, data.avatarUrl, true)
+                    global.setLoginUser(data.uid, data.username, data.avatarUrl, true, data.isCreator)
                 }
             } else {
                 Logger.w(TAG, "Failed to fetch profile: ${resp.err().msg}")

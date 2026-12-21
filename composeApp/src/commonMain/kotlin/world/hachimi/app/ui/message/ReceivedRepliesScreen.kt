@@ -59,6 +59,8 @@ import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.component.LoadMoreItem
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.mention.appendWithMentions
 import world.hachimi.app.ui.message.components.RemoteImage
@@ -167,7 +169,11 @@ private fun ReceivedReplyRow(item: ReceivedReplyItem, isNew: Boolean, onClick: (
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        RemoteImage(comment.author?.avatarUrl, Modifier.size(40.dp).clip(CircleShape))
+        UserAvatar(
+            avatarUrl = comment.author?.avatarUrl,
+            size = AvatarSize.Medium,
+            isCreator = comment.author?.isCreator == true,
+        )
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

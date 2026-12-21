@@ -51,11 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.network.httpHeaders
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.auth_login
 import hachimiworld.composeapp.generated.resources.auth_register
@@ -72,7 +67,6 @@ import hachimiworld.composeapp.generated.resources.nav_settings
 import hachimiworld.composeapp.generated.resources.message_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.MessageCenterStore
 import world.hachimi.app.model.SearchViewModel
@@ -82,6 +76,8 @@ import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.TestTags
 import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.AccentButton
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.LocalContentColor
 import world.hachimi.app.ui.design.components.SubtleButton
@@ -282,6 +278,7 @@ private fun AuthFooter() {
         UserProfileEntry(
             name = userInfo.name,
             avatarUrl = userInfo.avatarUrl,
+            isCreator = userInfo.isCreator,
             onClick = { navigator.push(Route.Root.UserSpace) },
         )
     } else {
@@ -305,6 +302,7 @@ private fun AuthFooter() {
 private fun UserProfileEntry(
     name: String,
     avatarUrl: String?,
+    isCreator: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -317,23 +315,12 @@ private fun UserProfileEntry(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(LocalContentColor.current.copy(0.12f))
-        ) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalPlatformContext.current)
-                    .httpHeaders(CoilHeaders)
-                    .data(avatarUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        }
+        UserAvatar(
+            avatarUrl = avatarUrl,
+            size = AvatarSize.Small,
+            isCreator = isCreator,
+            contentDescription = name,
+        )
         Text(
             text = name,
             style = navLabelStyle,

@@ -68,14 +68,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.network.httpHeaders
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import world.hachimi.app.api.CoilHeaders
 import world.hachimi.app.getPlatform
 import world.hachimi.app.model.GlobalStore
 import world.hachimi.app.model.MessageCenterStore
@@ -85,6 +79,8 @@ import world.hachimi.app.ui.TestTags
 import world.hachimi.app.ui.component.BrandLogo
 import world.hachimi.app.ui.component.Logo
 import world.hachimi.app.ui.design.components.AccentButton
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.CardShadow
 import world.hachimi.app.ui.design.components.LocalContentColor
 import world.hachimi.app.ui.design.components.SubtleButton
@@ -131,6 +127,7 @@ fun ExpandedTopAppBar(
                 NameAvatar(
                     name = userInfo.name,
                     avatarUrl = userInfo.avatarUrl,
+                    isCreator = userInfo.isCreator,
                     onClick = { navigator.push(Route.Root.UserSpace) }
                 )
             } else {
@@ -153,6 +150,7 @@ fun ExpandedTopAppBar(
 private fun NameAvatar(
     name: String,
     avatarUrl: String?,
+    isCreator: Boolean,
     onClick: () -> Unit
 ) {
     Row(
@@ -167,23 +165,12 @@ private fun NameAvatar(
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
         )
-        Box(
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(LocalContentColor.current.copy(0.12f))
-        ) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalPlatformContext.current)
-                    .httpHeaders(CoilHeaders)
-                    .data(avatarUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = stringResource(Res.string.user_space_user_avatar_cd),
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
+        UserAvatar(
+            avatarUrl = avatarUrl,
+            size = AvatarSize.Medium,
+            isCreator = isCreator,
+            contentDescription = stringResource(Res.string.user_space_user_avatar_cd),
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }

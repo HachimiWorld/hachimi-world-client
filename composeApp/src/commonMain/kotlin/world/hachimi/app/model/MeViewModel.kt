@@ -46,7 +46,7 @@ class MeViewModel(
                 if (resp.ok) {
                     val data = resp.ok()
                     profile = data
-                    global.setLoginUser(data.uid, data.username, data.avatarUrl, true)
+                    global.setLoginUser(data.uid, data.username, data.avatarUrl, true, data.isCreator)
                 }
             } catch (e: CancellationException) {
                 throw e

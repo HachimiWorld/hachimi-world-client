@@ -88,6 +88,8 @@ import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.TestTags
 import world.hachimi.app.ui.component.SectionErrorPage
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.HachimiIconButton
 import world.hachimi.app.ui.design.components.Icon
@@ -205,6 +207,7 @@ internal fun MeContent(
                     Identity(
                         name = user.name,
                         avatarUrl = user.avatarUrl,
+                        isCreator = user.isCreator,
                         // Shown once loaded; the line keeps its place meanwhile
                         stats = stats,
                         onClick = onProfileClick,
@@ -379,7 +382,7 @@ private fun PlaylistRowSkeleton(modifier: Modifier = Modifier) {
 
 /** The signed-in user, as the way into their own profile. */
 @Composable
-private fun Identity(name: String, avatarUrl: String?, stats: String, onClick: () -> Unit) {
+private fun Identity(name: String, avatarUrl: String?, isCreator: Boolean, stats: String, onClick: () -> Unit) {
     val colors = HachimiTheme.colorScheme
     // The press lights a rounded block hugging the avatar and name, set in from the edges, rather
     // than a full-width band that reaches into the space above the tiles
@@ -393,18 +396,11 @@ private fun Identity(name: String, avatarUrl: String?, stats: String, onClick: (
             .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(AvatarSize).clip(CircleShape).background(colors.onSurface.copy(0.08f))) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalPlatformContext.current)
-                    .httpHeaders(CoilHeaders)
-                    .data(avatarUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        }
+        UserAvatar(
+            avatarUrl = avatarUrl,
+            size = AvatarSize.ProfileCard,
+            isCreator = isCreator,
+        )
         Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 name,
@@ -426,12 +422,10 @@ private fun Guest(onLogin: () -> Unit, onRegister: () -> Unit) {
     val colors = HachimiTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(AvatarSize).clip(CircleShape).background(colors.onSurface.copy(0.08f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Default.Person, null, Modifier.size(32.dp), tint = colors.onSurfaceVariant)
-            }
+            UserAvatar(
+                avatarUrl = null,
+                size = AvatarSize.ProfileCard,
+            )
             Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(Res.string.me_guest_title),
@@ -652,6 +646,5 @@ private fun MeGuestPreview() {
 }
 
 private val MeMaxWidth = 640.dp
-private val AvatarSize = 68.dp
 private val TileGap = 10.dp
 private val PlaylistCoverSize = 52.dp

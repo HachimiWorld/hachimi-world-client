@@ -1,31 +1,24 @@
 package world.hachimi.app.ui.search.components
 
-import hachimiworld.composeapp.generated.resources.Res
-import hachimiworld.composeapp.generated.resources.common_avatar_cd
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.network.httpHeaders
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import world.hachimi.app.api.CoilHeaders
+import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.common_avatar_cd
+import org.jetbrains.compose.resources.stringResource
+import world.hachimi.app.ui.design.components.AvatarSize
 import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.theme.PreviewTheme
 
 @Composable
@@ -33,7 +26,9 @@ fun SearchUserItem(
     name: String,
     avatarUrl: String?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isCreator: Boolean = false,
+    isBanned: Boolean = false,
 ) {
     Surface(
         modifier = modifier,
@@ -44,17 +39,13 @@ fun SearchUserItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(Modifier.size(120.dp), shape = CircleShape, color = LocalContentColor.current.copy(0.12f)) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalPlatformContext.current)
-                        .httpHeaders(CoilHeaders)
-                        .data(avatarUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = stringResource(Res.string.common_avatar_cd),
-                    contentScale = ContentScale.Crop
-                )
-            }
+            UserAvatar(
+                avatarUrl = avatarUrl,
+                size = AvatarSize.SearchCard,
+                isCreator = isCreator,
+                isBanned = isBanned,
+                contentDescription = stringResource(Res.string.common_avatar_cd),
+            )
             Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
         }
     }
@@ -62,8 +53,22 @@ fun SearchUserItem(
 
 @Preview
 @Composable
-private fun Preview() {
-    PreviewTheme(background = true) {
-        SearchUserItem(name = "测试神人", avatarUrl = null, onClick = {})
+private fun PreviewLight() {
+    PreviewTheme(darkTheme = false, background = true) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SearchUserItem(name = "创作者神人", avatarUrl = null, isCreator = true, onClick = {})
+            SearchUserItem(name = "普通用户", avatarUrl = null, isCreator = false, onClick = {})
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewDark() {
+    PreviewTheme(darkTheme = true, background = true) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SearchUserItem(name = "创作者神人", avatarUrl = null, isCreator = true, onClick = {})
+            SearchUserItem(name = "普通用户", avatarUrl = null, isCreator = false, onClick = {})
+        }
     }
 }
