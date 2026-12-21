@@ -90,6 +90,8 @@ import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.Text
 import world.hachimi.app.ui.design.components.TextButton
 import world.hachimi.app.ui.mention.buildMentionAnnotatedString
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.message.components.RemoteImage
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.util.YMD
@@ -260,9 +262,11 @@ val MomentCardPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, b
 
 @Composable
 private fun Avatar(item: MomentItem, actions: MomentActions) {
-    RemoteImage(
-        item.author.avatarUrl,
-        Modifier.size(40.dp).clip(CircleShape).clickable { actions.onUserClick(item.author.uid) },
+    UserAvatar(
+        avatarUrl = item.author.avatarUrl,
+        size = AvatarSize.Medium,
+        isCreator = item.author.isCreator,
+        onClick = { actions.onUserClick(item.author.uid) },
     )
 }
 

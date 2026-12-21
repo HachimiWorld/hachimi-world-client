@@ -129,6 +129,7 @@ class GlobalStore(
         val uid = dataStore.get(PreferencesKeys.USER_UID)
         val username = dataStore.get(PreferencesKeys.USER_NAME)
         val avatar = dataStore.get(PreferencesKeys.USER_AVATAR)
+        val isCreator = dataStore.get(PreferencesKeys.USER_IS_CREATOR) ?: false
         val accessToken = dataStore.get(PreferencesKeys.AUTH_ACCESS_TOKEN)
         val refreshToken = dataStore.get(PreferencesKeys.AUTH_REFRESH_TOKEN)
         val storedDeviceInfo = dataStore.get(PreferencesKeys.AUTH_DEVICE_INFO)
@@ -175,7 +176,7 @@ class GlobalStore(
                 }
             })
             isLoggedIn = true
-            userInfo = UserInfo(uid, username, avatarUrl = avatar)
+            userInfo = UserInfo(uid, username, avatarUrl = avatar, isCreator = isCreator)
         }
     }
 
@@ -202,6 +203,7 @@ class GlobalStore(
         dataStore.delete(PreferencesKeys.USER_UID)
         dataStore.delete(PreferencesKeys.USER_NAME)
         dataStore.delete(PreferencesKeys.USER_AVATAR)
+        dataStore.delete(PreferencesKeys.USER_IS_CREATOR)
         dataStore.delete(PreferencesKeys.AUTH_ACCESS_TOKEN)
         dataStore.delete(PreferencesKeys.AUTH_REFRESH_TOKEN)
         dataStore.delete(PreferencesKeys.AUTH_DEVICE_INFO)
@@ -244,7 +246,13 @@ class GlobalStore(
         playerExpanded = false
     }
 
-    fun setLoginUser(uid: Long, name: String, avatarUrl: String?, update: Boolean) {
+    fun setLoginUser(
+        uid: Long,
+        name: String,
+        avatarUrl: String?,
+        update: Boolean,
+        isCreator: Boolean = false,
+    ) {
         Snapshot.withMutableSnapshot {
             if (update && userInfo == null) {
                 return
@@ -252,13 +260,15 @@ class GlobalStore(
             userInfo = UserInfo(
                 uid = uid,
                 name = name,
-                avatarUrl = avatarUrl
+                avatarUrl = avatarUrl,
+                isCreator = isCreator,
             )
             isLoggedIn = true
         }
         scope.launch {
             dataStore.set(PreferencesKeys.USER_NAME, name)
             dataStore.set(PreferencesKeys.USER_UID, uid)
+            dataStore.set(PreferencesKeys.USER_IS_CREATOR, isCreator)
 
             avatarUrl?.let {
                 dataStore.set(PreferencesKeys.USER_AVATAR, avatarUrl)

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.runtime.Composable
@@ -30,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hachimiworld.composeapp.generated.resources.Res
@@ -54,8 +52,9 @@ import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.ui.component.LoadMoreItem
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.Text
-import world.hachimi.app.ui.message.components.RemoteImage
 import world.hachimi.app.ui.message.components.cardItems
 import world.hachimi.app.ui.util.AdaptiveScreenMargin
 import androidx.compose.material3.MaterialTheme
@@ -161,7 +160,12 @@ private fun FollowerRow(item: UserModule.FollowerItem, isNew: Boolean, onClick: 
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RemoteImage(item.user.avatarUrl, Modifier.size(40.dp).clip(CircleShape))
+        UserAvatar(
+            avatarUrl = item.user.avatarUrl,
+            size = AvatarSize.Medium,
+            isCreator = item.user.isCreator,
+            isBanned = item.user.isBanned,
+        )
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

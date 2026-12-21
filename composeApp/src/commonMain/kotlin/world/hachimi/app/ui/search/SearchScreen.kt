@@ -211,6 +211,8 @@ private fun Content(vm: SearchViewModel, global: GlobalStore, navigator: Navigat
                                 modifier = Modifier.fillMaxWidth().animateItem(ResultFadeIn, null, ResultFadeOut),
                                 name = item.username,
                                 avatarUrl = item.avatarUrl,
+                                isCreator = item.isCreator,
+                                isBanned = item.isBanned,
                                 onClick = { navigator.push(Route.Root.PublicUserSpace(item.uid)) },
                             )
                         }

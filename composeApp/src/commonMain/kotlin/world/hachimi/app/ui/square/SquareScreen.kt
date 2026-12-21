@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -70,6 +69,8 @@ import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.LocalWindowSize
 import world.hachimi.app.ui.TestTags
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AvatarSize
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.AccentButton
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
 import world.hachimi.app.ui.design.components.placeholder
@@ -260,7 +261,12 @@ private fun MomentsFeed(
             ) {
                 if (composer) {
                     item(key = "composer") {
-                        Composer(avatarUrl = global.userInfo?.avatarUrl, loggedIn = global.isLoggedIn, onClick = create)
+                        Composer(
+                            avatarUrl = global.userInfo?.avatarUrl,
+                            isCreator = global.userInfo?.isCreator == true,
+                            loggedIn = global.isLoggedIn,
+                            onClick = create,
+                        )
                         Hairline()
                     }
                 }
@@ -288,7 +294,13 @@ private fun MomentsFeed(
  * @since 261110
  */
 @Composable
-private fun Composer(avatarUrl: String?, loggedIn: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Composer(
+    avatarUrl: String?,
+    isCreator: Boolean,
+    loggedIn: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = HachimiTheme.colorScheme
     Row(
         modifier = modifier
@@ -297,16 +309,11 @@ private fun Composer(avatarUrl: String?, loggedIn: Boolean, onClick: () -> Unit,
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (loggedIn) {
-            RemoteImage(avatarUrl, Modifier.size(40.dp).clip(CircleShape))
-        } else {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(colors.onSurface.copy(0.08f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Default.Person, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
-            }
-        }
+        UserAvatar(
+            avatarUrl = if (loggedIn) avatarUrl else null,
+            size = AvatarSize.Medium,
+            isCreator = loggedIn && isCreator,
+        )
         Text(
             stringResource(Res.string.moment_input_placeholder),
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),

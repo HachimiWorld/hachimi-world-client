@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.testTag
@@ -80,6 +78,7 @@ import world.hachimi.app.ui.LocalWindowSize
 import world.hachimi.app.ui.TestTags
 import world.hachimi.app.ui.component.SectionErrorPage
 import world.hachimi.app.ui.design.HachimiTheme
+import world.hachimi.app.ui.design.components.AvatarSize
 import world.hachimi.app.ui.design.components.Button
 import world.hachimi.app.ui.design.components.Card
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
@@ -87,6 +86,7 @@ import world.hachimi.app.ui.design.components.HachimiIconButton
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.design.components.UserAvatar
 import world.hachimi.app.ui.design.components.placeholder
 import world.hachimi.app.ui.theme.PreviewTheme
 import world.hachimi.app.ui.util.AdaptiveListSpacing
@@ -269,7 +269,13 @@ fun CreatorRecommendCard(
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CreatorAvatar(avatarUrl = item.user.avatarUrl)
+                UserAvatar(
+                    avatarUrl = item.user.avatarUrl,
+                    size = AvatarSize.CreatorCard,
+                    isCreator = item.user.isCreator,
+                    isBanned = item.user.isBanned,
+                    contentDescription = stringResource(Res.string.common_avatar_cd),
+                )
 
                 Column(
                     modifier = Modifier
@@ -358,39 +364,6 @@ fun CreatorRecommendCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CreatorAvatar(avatarUrl: String?) {
-    val colors = HachimiTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(colors.onSurface.copy(alpha = 0.08f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (avatarUrl.isNullOrBlank()) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = stringResource(Res.string.common_avatar_cd),
-                modifier = Modifier.size(22.dp),
-                tint = colors.onSurfaceVariant,
-            )
-        } else {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalPlatformContext.current)
-                    .httpHeaders(CoilHeaders)
-                    .data(avatarUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = stringResource(Res.string.common_avatar_cd),
-                modifier = Modifier.fillMaxSize(),
-                filterQuality = FilterQuality.High,
-                contentScale = ContentScale.Crop,
-            )
         }
     }
 }
@@ -687,6 +660,7 @@ private fun previewCreators(): List<RecommendModule.RecommendedCreatorItem> = li
             followingCount = 5,
             isFollowing = false,
             isFollowedBy = null,
+            isCreator = true,
         ),
         publicSongCount = 14,
         songs = listOf(
@@ -709,6 +683,7 @@ private fun previewCreators(): List<RecommendModule.RecommendedCreatorItem> = li
             followingCount = 12,
             isFollowing = true,
             isFollowedBy = null,
+            isCreator = true,
         ),
         publicSongCount = 7,
         songs = listOf(
@@ -731,6 +706,7 @@ private fun previewCreators(): List<RecommendModule.RecommendedCreatorItem> = li
             followingCount = 0,
             isFollowing = false,
             isFollowedBy = null,
+            isCreator = true,
         ),
         publicSongCount = 1,
         songs = listOf(sampleSong(10, "首支哈基米单曲", "Lemon", 1280)),
