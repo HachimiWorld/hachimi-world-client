@@ -471,32 +471,29 @@ private fun HeaderProfileContent(
         }
     }
 
+    val avatar: @Composable () -> Unit = {
+        UserAvatar(
+            avatarUrl = if (loading) null else profile?.avatarUrl,
+            size = avatarSize,
+            isCreator = !loading && profile?.isCreator == true,
+            isBanned = profile?.isBanned == true,
+            contentDescription = stringResource(Res.string.user_space_user_avatar_cd),
+            modifier = Modifier.placeholder(loading, CircleShape),
+        )
+    }
+
     if (isCompact) {
         Column(
             modifier = modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            UserAvatar(
-                avatarUrl = if (loading) null else profile?.avatarUrl,
-                size = avatarSize,
-                isCreator = !loading && profile?.isCreator == true,
-                isBanned = profile?.isBanned == true,
-                contentDescription = stringResource(Res.string.user_space_user_avatar_cd),
-                modifier = Modifier.placeholder(loading, CircleShape),
-            )
+            avatar()
             infoContent()
         }
     } else {
         Row(modifier = modifier, verticalAlignment = Alignment.Top) {
-            UserAvatar(
-                avatarUrl = if (loading) null else profile?.avatarUrl,
-                size = avatarSize,
-                isCreator = !loading && profile?.isCreator == true,
-                isBanned = profile?.isBanned == true,
-                contentDescription = stringResource(Res.string.user_space_user_avatar_cd),
-                modifier = Modifier.placeholder(loading, CircleShape),
-            )
+            avatar()
             Column(
                 Modifier.padding(start = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
