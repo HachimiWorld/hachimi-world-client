@@ -20,6 +20,6 @@ fun CreationCenterScreen(
         is Route.Root.CreationCenter.ReviewDetail -> ReviewDetailScreen(child.reviewId, source = ReviewScreenSource.CREATION)
         is Route.Root.CreationCenter.ReviewModify -> PublishScreen(songId = null, reviewId = child.reviewId)
         is Route.Root.CreationCenter.ReviewHistory -> ReviewHistoryScreen(child.reviewId)
-        is Route.Root.CreationCenter.ArtworkDetail -> ArtworkDetailScreen(child.songId)
+        is Route.Root.CreationCenter.ArtworkDetail -> ArtworkDetailScreen(child.songId, child.initialTab)
     }
 }

@@ -132,7 +132,7 @@ sealed interface Route : NavKey {
 
             @Serializable
             @SerialName("/creator_center/artwork_detail")
-            data class ArtworkDetail(val songId: Long) : CreationCenter
+            data class ArtworkDetail(val songId: Long, val initialTab: Int = 0) : CreationCenter
 
             @Serializable
             @SerialName("/creator_center/artwork_modify")
