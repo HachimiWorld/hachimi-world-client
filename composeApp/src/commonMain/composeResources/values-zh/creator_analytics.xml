@@ -19,9 +19,11 @@
     <string name="analytics_kpi_likes_period">新增红心</string>
     <string name="analytics_kpi_likes_all">累计获赞红心</string>
     <string name="analytics_kpi_likes_sub">累计 %1$s · 赞播比 %2$s</string>
+    <string name="analytics_kpi_likes_sub_all">赞播比 %1$s</string>
     <string name="analytics_kpi_comments_period">新增评论</string>
     <string name="analytics_kpi_comments_all">累计收到评论</string>
     <string name="analytics_kpi_comments_sub">累计 %1$s 条（不含自评）</string>
+    <string name="analytics_kpi_comments_sub_all">不含创作者自评</string>
 
     <string name="analytics_trend_title">播放趋势</string>
     <string name="analytics_trend_granularity_day">按日统计</string>

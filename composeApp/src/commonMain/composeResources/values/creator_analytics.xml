@@ -19,9 +19,11 @@
     <string name="analytics_kpi_likes_period">New likes</string>
     <string name="analytics_kpi_likes_all">Total likes</string>
     <string name="analytics_kpi_likes_sub">Total %1$s · %2$s like rate</string>
+    <string name="analytics_kpi_likes_sub_all">%1$s like rate</string>
     <string name="analytics_kpi_comments_period">New comments</string>
     <string name="analytics_kpi_comments_all">Total comments</string>
     <string name="analytics_kpi_comments_sub">Total %1$s (excl. self)</string>
+    <string name="analytics_kpi_comments_sub_all">Excl. creator replies</string>
 
     <string name="analytics_trend_title">Playback trend</string>
     <string name="analytics_trend_granularity_day">Daily</string>

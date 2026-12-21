@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,9 +70,11 @@ import hachimiworld.composeapp.generated.resources.analytics_empty_title
 import hachimiworld.composeapp.generated.resources.analytics_kpi_comments_all
 import hachimiworld.composeapp.generated.resources.analytics_kpi_comments_period
 import hachimiworld.composeapp.generated.resources.analytics_kpi_comments_sub
+import hachimiworld.composeapp.generated.resources.analytics_kpi_comments_sub_all
 import hachimiworld.composeapp.generated.resources.analytics_kpi_likes_all
 import hachimiworld.composeapp.generated.resources.analytics_kpi_likes_period
 import hachimiworld.composeapp.generated.resources.analytics_kpi_likes_sub
+import hachimiworld.composeapp.generated.resources.analytics_kpi_likes_sub_all
 import hachimiworld.composeapp.generated.resources.analytics_kpi_listeners
 import hachimiworld.composeapp.generated.resources.analytics_kpi_listeners_all_hint
 import hachimiworld.composeapp.generated.resources.analytics_kpi_listeners_sub
@@ -330,37 +333,57 @@ internal fun AnalyticsKpiGrid(
         if (isAll) Res.string.analytics_kpi_likes_all else Res.string.analytics_kpi_likes_period
     )
     val likesValue = if (isAll) formatCount(summary.lifetimeLikes) else "+${formatCount(summary.likes)}"
-    val likesSub = stringResource(
-        Res.string.analytics_kpi_likes_sub,
-        formatCount(summary.lifetimeLikes),
-        formatPerMille(if (isAll) summary.lifetimeLikes else summary.likes, summary.plays),
-    )
+    val likesSub = if (isAll) {
+        stringResource(
+            Res.string.analytics_kpi_likes_sub_all,
+            formatPerMille(summary.lifetimeLikes, summary.plays),
+        )
+    } else {
+        stringResource(
+            Res.string.analytics_kpi_likes_sub,
+            formatCount(summary.lifetimeLikes),
+            formatPerMille(summary.likes, summary.plays),
+        )
+    }
 
     val commentsLabel = stringResource(
         if (isAll) Res.string.analytics_kpi_comments_all else Res.string.analytics_kpi_comments_period
     )
     val commentsValue = if (isAll) formatCount(summary.lifetimeComments) else "+${formatCount(summary.comments)}"
-    val commentsSub = stringResource(
-        Res.string.analytics_kpi_comments_sub,
-        formatCount(summary.lifetimeComments),
-    )
+    val commentsSub = if (isAll) {
+        stringResource(Res.string.analytics_kpi_comments_sub_all)
+    } else {
+        stringResource(
+            Res.string.analytics_kpi_comments_sub,
+            formatCount(summary.lifetimeComments),
+        )
+    }
 
     if (isWide) {
-        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KpiCard(playsLabel, playsValue, playsSub, Modifier.weight(1f))
-            KpiCard(uvLabel, uvValue, uvSub, Modifier.weight(1f))
-            KpiCard(likesLabel, likesValue, likesSub, Modifier.weight(1f))
-            KpiCard(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f))
+        Row(
+            modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            KpiCard(playsLabel, playsValue, playsSub, Modifier.weight(1f).fillMaxHeight())
+            KpiCard(uvLabel, uvValue, uvSub, Modifier.weight(1f).fillMaxHeight())
+            KpiCard(likesLabel, likesValue, likesSub, Modifier.weight(1f).fillMaxHeight())
+            KpiCard(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f).fillMaxHeight())
         }
     } else {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard(playsLabel, playsValue, playsSub, Modifier.weight(1f))
-                KpiCard(uvLabel, uvValue, uvSub, Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                KpiCard(playsLabel, playsValue, playsSub, Modifier.weight(1f).fillMaxHeight())
+                KpiCard(uvLabel, uvValue, uvSub, Modifier.weight(1f).fillMaxHeight())
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard(likesLabel, likesValue, likesSub, Modifier.weight(1f))
-                KpiCard(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                KpiCard(likesLabel, likesValue, likesSub, Modifier.weight(1f).fillMaxHeight())
+                KpiCard(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
@@ -1198,6 +1221,7 @@ private fun SortPill(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SongStatRow(
     rank: Int,
@@ -1284,9 +1308,13 @@ private fun SongStatRow(
                     }
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            val concreteTopSource = song.topSourceType
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && !it.equals(CreatorAnalyticsModule.SOURCE_APP_UNKNOWN, ignoreCase = true) }
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = song.displayId,
@@ -1294,8 +1322,8 @@ private fun SongStatRow(
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                 )
-                if (song.topSourceType != null && song.plays > 0L) {
-                    val srcName = resolveSceneLabel(song.topSourceType, song.topSourceLabel).resolve()
+                if (concreteTopSource != null && song.plays > 0L) {
+                    val srcName = resolveSceneLabel(concreteTopSource, song.topSourceLabel).resolve()
                     val pct = formatPercent(song.topSourcePlays, song.plays)
                     Box(
                         modifier = Modifier
