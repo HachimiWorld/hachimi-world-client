@@ -58,6 +58,10 @@ inputs:
   publish_version_url:
     required: false
     default: ''
+  public_metadata_json_file:
+    required: false
+    default: ''
+    description: 'Optional path to a JSON object file sent as public_metadata in /version/publish'
 
 outputs:
   file_name:
@@ -143,20 +147,38 @@ runs:
         DOWNLOAD_URL: ${{ steps.upload_s3.outputs.download_url }}
         PACKAGE_SIZE: ${{ steps.metadata.outputs.size }}
         PACKAGE_SHA256: ${{ steps.metadata.outputs.sha256 }}
+        METADATA_JSON_FILE: ${{ inputs.public_metadata_json_file }}
       run: |
         # UTF-8 LF
         printf '%s' "$CHANGELOG" | tr -d '\r' > changelog.txt
 
         # Maybe UTF-8 CRLF now
-        JSON_DATA=$(jq -n -r \
-          --arg name "${{ inputs.version_name }}" \
-          --argjson code "${{ inputs.version_code }}" \
-          --arg url "$DOWNLOAD_URL" \
-          --arg variant "${{ inputs.variant }}" \
-          --argjson size "$PACKAGE_SIZE" \
-          --arg sha256 "$PACKAGE_SHA256" \
-          --rawfile changelog changelog.txt \
-          '{ version_name: $name, version_number: $code, url: $url, changelog: $changelog, variant: $variant, size: $size, sha256: $sha256, release_time: (now | todateiso8601) }')
+        if [ -n "$METADATA_JSON_FILE" ]; then
+          if [ ! -f "$METADATA_JSON_FILE" ]; then
+            echo "::error::public_metadata_json_file not found: $METADATA_JSON_FILE"
+            exit 1
+          fi
+          JSON_DATA=$(jq -n -r \
+            --arg name "${{ inputs.version_name }}" \
+            --argjson code "${{ inputs.version_code }}" \
+            --arg url "$DOWNLOAD_URL" \
+            --arg variant "${{ inputs.variant }}" \
+            --argjson size "$PACKAGE_SIZE" \
+            --arg sha256 "$PACKAGE_SHA256" \
+            --slurpfile public_metadata "$METADATA_JSON_FILE" \
+            --rawfile changelog changelog.txt \
+            '{ version_name: $name, version_number: $code, url: $url, changelog: $changelog, variant: $variant, size: $size, sha256: $sha256, public_metadata: $public_metadata[0], release_time: (now | todateiso8601) }')
+        else
+          JSON_DATA=$(jq -n -r \
+            --arg name "${{ inputs.version_name }}" \
+            --argjson code "${{ inputs.version_code }}" \
+            --arg url "$DOWNLOAD_URL" \
+            --arg variant "${{ inputs.variant }}" \
+            --argjson size "$PACKAGE_SIZE" \
+            --arg sha256 "$PACKAGE_SHA256" \
+            --rawfile changelog changelog.txt \
+            '{ version_name: $name, version_number: $code, url: $url, changelog: $changelog, variant: $variant, size: $size, sha256: $sha256, release_time: (now | todateiso8601) }')
+        fi
 
         # Write as UTF-8 LF to request_body.bin
         printf '%s' "$JSON_DATA" | tr -d '\r' > request_body.bin

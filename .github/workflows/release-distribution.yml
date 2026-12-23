@@ -343,6 +343,18 @@ jobs:
             "CURRENT_PROJECT_VERSION=${VERSION_CODE}" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
+      - name: Extract and verify iOS metadata
+        env:
+          IOS_BUNDLE_ID: ${{ needs.prepare.outputs.ios_bundle_id }}
+          VERSION_NAME_SHORT: ${{ steps.versions.outputs.VERSION_NAME_SHORT }}
+          VERSION_CODE: ${{ steps.versions.outputs.VERSION_CODE }}
+        run: |
+          python3 .github/scripts/extract_ios_metadata.py \
+            --app iosApp/build/Release-iphoneos/HachimiWorld.app \
+            --output iosApp/build/ios-metadata.json \
+            --expected-bundle-id "$IOS_BUNDLE_ID" \
+            --expected-short-version "$VERSION_NAME_SHORT" \
+            --expected-build-version "$VERSION_CODE"
       - name: Package IPA
         working-directory: iosApp/build
         run: |
@@ -363,6 +375,7 @@ jobs:
           version_name: ${{ steps.versions.outputs.VERSION_NAME }}
           version_code: ${{ steps.versions.outputs.VERSION_CODE }}
           publish_version: ${{ needs.prepare.outputs.publish_version }}
+          public_metadata_json_file: iosApp/build/ios-metadata.json
           changelog: ${{ needs.prepare.outputs.changelog }}
           s3_endpoint: ${{ secrets.S3_ENDPOINT }}
           s3_key_id: ${{ secrets.S3_KEY_ID }}
@@ -371,6 +384,69 @@ jobs:
           s3_domain: ${{ secrets.S3_DOMAIN }}
           publish_version_token: ${{ secrets.PUBLISH_VERSION_TOKEN }}
           publish_version_url: ${{ secrets.PUBLISH_VERSION_URL }}
+      - name: Generate and upload AltStore / SideStore source.json
+        if: ${{ needs.prepare.outputs.publish_version == 'true' }}
+        shell: bash
+        env:
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          VARIANT: ${{ needs.prepare.outputs.flavor }}-ios
+          IOS_BUNDLE_ID: ${{ needs.prepare.outputs.ios_bundle_id }}
+          VERSION_NAME_SHORT: ${{ steps.versions.outputs.VERSION_NAME_SHORT }}
+          VERSION_CODE: ${{ steps.versions.outputs.VERSION_CODE }}
+          DOWNLOAD_URL: ${{ steps.publish.outputs.download_url }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_KEY_ID: ${{ secrets.S3_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_DOMAIN: ${{ secrets.S3_DOMAIN }}
+          S3_DESTINATION: ${{ needs.prepare.outputs.s3_prefix }}ios/
+          PUBLISH_VERSION_URL: ${{ secrets.PUBLISH_VERSION_URL }}
+          PUBLISH_VERSION_TOKEN: ${{ secrets.PUBLISH_VERSION_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.S3_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          if [ "$CHANNEL" = "beta" ]; then
+            SOURCE_FILENAME="beta-source.json"
+          else
+            SOURCE_FILENAME="source.json"
+          fi
+          SOURCE_DEST="${S3_DESTINATION}altstore/"
+          SOURCE_URL="https://${S3_DOMAIN}/${SOURCE_DEST}${SOURCE_FILENAME}"
+          TEMPLATE_PATH=".github/ios/source-template.${CHANNEL}.json"
+          case "$PUBLISH_VERSION_URL" in
+            */version/publish)
+              API_URL="${PUBLISH_VERSION_URL%/version/publish}/version/page?variant=${VARIANT}&page_index=0&page_size=50"
+              ;;
+            *)
+              echo "::error::PUBLISH_VERSION_URL must end with /version/publish: ${PUBLISH_VERSION_URL}"
+              exit 1
+              ;;
+          esac
+
+          curl --fail-with-body -sS "$API_URL" > iosApp/build/versions-page.json
+
+          python3 .github/scripts/build_ios_source.py \
+            --template "$TEMPLATE_PATH" \
+            --versions-json iosApp/build/versions-page.json \
+            --output "iosApp/build/${SOURCE_FILENAME}" \
+            --source-url "$SOURCE_URL" \
+            --max-versions 10 \
+            --expected-bundle-id "$IOS_BUNDLE_ID" \
+            --expected-short-version "$VERSION_NAME_SHORT" \
+            --expected-build-version "$VERSION_CODE" \
+            --expected-download-url "$DOWNLOAD_URL"
+
+          if [[ "$S3_ENDPOINT" != *://* ]]; then S3_ENDPOINT="https://$S3_ENDPOINT"; fi
+          aws s3 cp "iosApp/build/${SOURCE_FILENAME}" "s3://${S3_BUCKET}/${SOURCE_DEST}${SOURCE_FILENAME}" \
+            --endpoint-url "$S3_ENDPOINT" \
+            --content-type "application/json; charset=utf-8" \
+            --cache-control "public, max-age=300" \
+            --no-progress
+          echo "Published AltSource: ${SOURCE_URL}"
 
   build-macos:
     needs: prepare
