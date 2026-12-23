@@ -1,0 +1,28 @@
+{
+  "name": "基米天堂",
+  "identifier": "world.hachimi.source",
+  "subtitle": "开源哈基米音乐社区 · 正式版 iOS 客户端",
+  "description": "基米天堂（Hachimi World）官方 iOS 侧载订阅源，提供正式版安装与更新。",
+  "iconURL": "https://storage.hachimi.world/distribution/ios/altstore/assets/icon.png",
+  "website": "https://hachimi.world",
+  "tintColor": "#D97706",
+  "sourceURL": "https://storage.hachimi.world/distribution/ios/altstore/source.json",
+  "featuredApps": [
+    "world.hachimi.app"
+  ],
+  "app": {
+    "name": "基米天堂",
+    "bundleIdentifier": "world.hachimi.app",
+    "developerName": "Hachimi World",
+    "subtitle": "开源的哈基米音乐社区",
+    "localizedDescription": "基米天堂（Hachimi World）是一个开源、为爱发电的哈基米音乐社区。\n\n• 每日推荐、本周热门与幕后神人发现\n• 关联原曲库，支持同步滚动 LRC 歌词与后台播放\n• 创作者中心、歌单与广场互动\n\n开源协议：AGPLv3",
+    "iconURL": "https://storage.hachimi.world/distribution/ios/altstore/assets/icon.png",
+    "tintColor": "#D97706",
+    "category": "entertainment",
+    "screenshotURLs": [
+      "https://storage.hachimi.world/distribution/ios/altstore/assets/screen-home.jpg",
+      "https://storage.hachimi.world/distribution/ios/altstore/assets/screen-lyrics.jpg",
+      "https://storage.hachimi.world/distribution/ios/altstore/assets/screen-cover.jpg"
+    ]
+  }
+}
