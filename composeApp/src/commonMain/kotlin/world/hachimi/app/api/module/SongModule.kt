@@ -150,8 +150,12 @@ class SongModule(
         val id: String,
     )
 
-    /** Send [auth] to get your own song even if it's private or hidden. */
-    suspend fun detail(displayId: String, auth: Boolean = false): WebResult<PublicSongDetail> =
+    /**
+     * Defaults [auth] to `true` so a signed-in user's expired 5-minute access token is refreshed
+     * before hitting `OptionalClaims` (preventing silent downgrade to anonymous on own private/hidden songs),
+     * while signed-out visitors (`accessToken == null`) still send a plain unauthenticated GET.
+     */
+    suspend fun detail(displayId: String, auth: Boolean = true): WebResult<PublicSongDetail> =
         client.get("/song/detail", DetailReq(displayId), auth)
 
     @Serializable
@@ -159,8 +163,11 @@ class SongModule(
         val id: Long,
     )
 
-    /** Send [auth] to get your own song even if it's private or hidden. */
-    suspend fun detailById(id: Long, auth: Boolean = false): WebResult<PublicSongDetail> =
+    /**
+     * Defaults [auth] to `true` so a signed-in user's expired 5-minute access token is refreshed
+     * before hitting `OptionalClaims`; signed-out visitors still send an unauthenticated GET.
+     */
+    suspend fun detailById(id: Long, auth: Boolean = true): WebResult<PublicSongDetail> =
         client.get("/song/detail_by_id", DetailByIdReq(id), auth)
 
     /**
