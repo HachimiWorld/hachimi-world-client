@@ -517,7 +517,7 @@ class PublishViewModel(
         loading = true
         viewModelScope.launch {
             val data = try {
-                val resp = api.songModule.detailById(songId!!)
+                val resp = api.songModule.detailById(songId!!, auth = true)
                 if (resp.ok) {
                     resp.ok()
                 } else {
