@@ -5,12 +5,16 @@ import world.hachimi.app.ui.component.RefreshingIndicator
 import world.hachimi.app.ui.component.ErrorPage
 import world.hachimi.app.ui.component.PlainListSkeleton
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.artwork_badge_platform_hidden
+import hachimiworld.composeapp.generated.resources.artwork_badge_private
 import hachimiworld.composeapp.generated.resources.artwork_my_songs
 import hachimiworld.composeapp.generated.resources.artwork_publish_time
 import hachimiworld.composeapp.generated.resources.publish_screen_title_create
 import hachimiworld.composeapp.generated.resources.song_cover_cd
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,9 +33,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.httpHeaders
@@ -47,6 +55,7 @@ import world.hachimi.app.model.PublishedTabViewModel
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.component.Pagination
+import world.hachimi.app.ui.design.HachimiTheme
 import world.hachimi.app.ui.design.components.Button
 import world.hachimi.app.ui.design.components.LocalContentColor
 import world.hachimi.app.ui.design.components.Surface
@@ -110,6 +119,8 @@ fun PublishedTabContent(
                             title = item.title,
                             subtitle = item.subtitle,
                             createTime = item.createTime,
+                            isPrivate = item.isPrivate,
+                            isHidden = item.isHidden,
                             onClick = { navigator.push(Route.Root.CreationCenter.ArtworkDetail(item.id)) }
                         )
                     }
@@ -133,7 +144,55 @@ fun PublishedTabContent(
 
 
 @Composable
-private fun ArtworkItem(
+internal fun ArtworkVisibilityBadges(
+    isPrivate: Boolean,
+    isHidden: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (!isPrivate && !isHidden) return
+    val colors = HachimiTheme.colorScheme
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AnimatedVisibility(visible = isHidden) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colors.primary.copy(alpha = 0.14f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.artwork_badge_platform_hidden),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary,
+                    maxLines = 1,
+                )
+            }
+        }
+        AnimatedVisibility(visible = isPrivate) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colors.onSurface.copy(alpha = 0.08f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.artwork_badge_private),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ArtworkItem(
     id: Long,
     jmid: String,
     coverUrl: String,
@@ -142,6 +201,8 @@ private fun ArtworkItem(
     createTime: Instant,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isPrivate: Boolean = false,
+    isHidden: Boolean = false,
 ) {
     Row(
         modifier = modifier.clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 8.dp),
@@ -149,7 +210,13 @@ private fun ArtworkItem(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text = jmid, style = MaterialTheme.typography.labelSmall)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(text = jmid, style = MaterialTheme.typography.labelSmall)
+                ArtworkVisibilityBadges(isPrivate = isPrivate, isHidden = isHidden)
+            }
             Row(
                 modifier = Modifier.padding(top = 4.dp),
             ) {
@@ -167,8 +234,18 @@ private fun ArtworkItem(
                 }
 
                 Column(Modifier.padding(start = 16.dp)) {
-                    Text(text = title, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                    Text(text = subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -188,18 +265,69 @@ private fun ArtworkItem(
 
 }
 
-@Preview
 @Composable
-private fun Preview() {
-    PreviewTheme(background = true) {
+internal fun PublishedArtworkListPreviewContent() {
+    val sampleTime = remember { Instant.parse("2026-12-01T00:00:00Z") }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         ArtworkItem(
-            id = 0,
-            jmid = "JM-ABCD-001",
+            id = 1,
+            jmid = "JM-KIMI-001",
             coverUrl = "",
-            title = "Title",
-            subtitle = "Subtitle",
-            createTime = remember { Instant.parse("2023-01-01T00:00:00Z") },
-            onClick = {}
+            title = "哈基米南北绿豆交响曲",
+            subtitle = "公开发布状态",
+            createTime = sampleTime,
+            isPrivate = false,
+            isHidden = false,
+            onClick = {},
         )
+        ArtworkItem(
+            id = 2,
+            jmid = "JM-KIMI-002",
+            coverUrl = "",
+            title = "深夜电音混音实验稿",
+            subtitle = "创作者设为仅自己可见",
+            createTime = sampleTime,
+            isPrivate = true,
+            isHidden = false,
+            onClick = {},
+        )
+        ArtworkItem(
+            id = 3,
+            jmid = "JM-KIMI-003",
+            coverUrl = "",
+            title = "待替换封面的老作品",
+            subtitle = "因举报被平台隐藏",
+            createTime = sampleTime,
+            isPrivate = false,
+            isHidden = true,
+            onClick = {},
+        )
+        ArtworkItem(
+            id = 4,
+            jmid = "JM-KIMI-004",
+            coverUrl = "",
+            title = "双重锁定示例作品",
+            subtitle = "平台隐藏且曾设为仅自己可见",
+            createTime = sampleTime,
+            isPrivate = true,
+            isHidden = true,
+            onClick = {},
+        )
+    }
+}
+
+@Preview(name = "Published List - Light", widthDp = 420)
+@Composable
+private fun PreviewLight() {
+    PreviewTheme(darkTheme = false, background = true) {
+        PublishedArtworkListPreviewContent()
+    }
+}
+
+@Preview(name = "Published List - Dark", widthDp = 420)
+@Composable
+private fun PreviewDark() {
+    PreviewTheme(darkTheme = true, background = true) {
+        PublishedArtworkListPreviewContent()
     }
 }

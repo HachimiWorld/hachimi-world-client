@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import hachimiworld.composeapp.generated.resources.Res
 import hachimiworld.composeapp.generated.resources.artwork_jmid_already_used
 import hachimiworld.composeapp.generated.resources.artwork_jmid_prefix_not_set
+import hachimiworld.composeapp.generated.resources.artwork_make_private_success
+import hachimiworld.composeapp.generated.resources.artwork_make_public_success
 import hachimiworld.composeapp.generated.resources.publish_change_success
 import hachimiworld.composeapp.generated.resources.publish_jmid_number_format
 import kotlinx.coroutines.CancellationException
@@ -65,9 +67,16 @@ class ArtworkDetailViewModel(
     var jmidSupportText by mutableStateOf<String?>(null)
         private set
 
+    /** Target `isPrivate` value awaiting confirmation in dialog (`null` when dialog is closed). */
+    var pendingPrivateTarget by mutableStateOf<Boolean?>(null)
+        private set
+    var visibilityOperating by mutableStateOf(false)
+        private set
+
     fun mounted(songId: Long) {
         if (this.songId != songId) {
             this.songId = songId
+            pendingPrivateTarget = null
             initializeStatus = InitializeStatus.INIT
             load()
         }
@@ -249,5 +258,51 @@ class ArtworkDetailViewModel(
 
     fun cancelChangeJmid() {
         showChangeJmidDialog = false
+    }
+
+    fun requestSetPrivate(targetPrivate: Boolean) {
+        val current = detail ?: return
+        if (current.isHidden || visibilityOperating) return
+        pendingPrivateTarget = targetPrivate
+    }
+
+    fun dismissSetPrivateDialog() {
+        if (!visibilityOperating) {
+            pendingPrivateTarget = null
+        }
+    }
+
+    fun confirmSetPrivate() {
+        val targetPrivate = pendingPrivateTarget ?: return
+        val current = detail ?: return
+        if (current.isHidden || visibilityOperating) return
+
+        visibilityOperating = true
+        viewModelScope.launch {
+            try {
+                val resp = api.songModule.setPrivate(
+                    SongModule.SetPrivateReq(
+                        songId = current.id,
+                        isPrivate = targetPrivate,
+                    )
+                )
+                if (resp.ok) {
+                    detail = resp.ok()
+                    pendingPrivateTarget = null
+                    global.alert(
+                        if (targetPrivate) Res.string.artwork_make_private_success
+                        else Res.string.artwork_make_public_success
+                    )
+                } else {
+                    global.alert(resp.err().msg)
+                }
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                Logger.e(TAG, "Failed to update song private visibility", e)
+                global.alert(e.message)
+            } finally {
+                visibilityOperating = false
+            }
+        }
     }
 }
