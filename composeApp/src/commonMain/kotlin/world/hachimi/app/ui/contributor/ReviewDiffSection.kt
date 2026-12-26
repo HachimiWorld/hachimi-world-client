@@ -14,7 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
@@ -60,9 +62,9 @@ import world.hachimi.app.api.module.PublishModule
 import world.hachimi.app.api.module.SongModule
 import world.hachimi.app.model.ReviewDiff
 import world.hachimi.app.ui.design.HachimiTheme
-import world.hachimi.app.ui.design.components.Card
 import world.hachimi.app.ui.design.components.Surface
 import world.hachimi.app.ui.design.components.Text
+import world.hachimi.app.ui.theme.LocalDarkMode
 import world.hachimi.app.util.DiffOp
 import world.hachimi.app.util.formatSongDuration
 import kotlin.time.Duration.Companion.seconds
@@ -72,23 +74,36 @@ private val MARKER_WIDTH = 12.dp
 
 @Composable
 internal fun ReviewDiffSection(diff: ReviewDiff) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.review_diff_title), style = MaterialTheme.typography.titleLarge)
-        Text(
-            stringResource(Res.string.review_diff_baseline),
-            style = MaterialTheme.typography.bodySmall,
-            color = HachimiTheme.colorScheme.onSurfaceVariant,
-        )
+    val colors = HachimiTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.surface)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(Res.string.review_diff_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                stringResource(Res.string.review_diff_baseline),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
         if (diff.isEmpty) {
-            Text(stringResource(Res.string.review_diff_no_change), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(Res.string.review_diff_no_change),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
         } else {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    DiffContent(diff)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                DiffContent(diff)
             }
         }
     }
@@ -210,22 +225,26 @@ private fun LinesField(label: String, ops: List<DiffOp<String>>) {
 @Composable
 private fun DiffLine(kind: DiffOp.Kind, text: String) {
     val colors = HachimiTheme.colorScheme
-    val (marker, background) = when (kind) {
-        DiffOp.Kind.SAME -> " " to Color.Transparent
-        DiffOp.Kind.REMOVED -> "−" to colors.primaryContainer
-        DiffOp.Kind.ADDED -> "+" to colors.secondaryContainer
+    val dark = LocalDarkMode.current
+    val removedColor = if (dark) Color(0xFFE5695E) else Color(0xFFC43E32)
+    val addedColor = if (dark) Color(0xFF47B868) else Color(0xFF288542)
+    val (marker, background, markerTint) = when (kind) {
+        DiffOp.Kind.SAME -> Triple(" ", Color.Transparent, colors.onSurfaceVariant)
+        DiffOp.Kind.REMOVED -> Triple("−", removedColor.copy(alpha = 0.13f), removedColor)
+        DiffOp.Kind.ADDED -> Triple("+", addedColor.copy(alpha = 0.13f), addedColor)
     }
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(background, RoundedCornerShape(4.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .background(background, RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             marker,
             modifier = Modifier.width(MARKER_WIDTH),
             style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            color = markerTint,
             textAlign = TextAlign.Center,
         )
         Text(
