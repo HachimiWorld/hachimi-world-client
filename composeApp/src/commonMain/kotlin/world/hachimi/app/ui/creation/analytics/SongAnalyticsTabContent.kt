@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -33,12 +34,14 @@ import world.hachimi.app.model.foldScenes
 import world.hachimi.app.nav.LocalNavigator
 import world.hachimi.app.nav.Route
 import world.hachimi.app.ui.component.ErrorPage
+import world.hachimi.app.ui.component.SectionErrorPage
 import world.hachimi.app.ui.theme.PreviewTheme
+import world.hachimi.app.ui.util.AdaptiveScreenMargin
 import world.hachimi.app.ui.util.listTailSpacerItem
 import world.hachimi.app.ui.util.loadStateTransition
 
 /**
- * Single-song analytics tab embedded inside `ArtworkDetailScreen` (replaces the old `DevelopingPage`).
+ * Single-song analytics tab embedded inside `ArtworkDetailScreen` or rendered standalone.
  * @since 261218
  */
 @Composable
@@ -66,6 +69,127 @@ fun SongAnalyticsTabContent(
 }
 
 /**
+ * Emits single-song analytics blocks directly into a parent [LazyColumn] (such as
+ * `ArtworkDetailScreen`) so the entire page scrolls as one unified stream without nested scroll
+ * containers or margin misalignment.
+ *
+ * @since 261225
+ */
+internal fun LazyListScope.songAnalyticsItems(
+    initializeStatus: InitializeStatus,
+    analytics: CreatorAnalyticsModule.SongAnalyticsResp?,
+    selectedRange: AnalyticsRangeOption,
+    refreshing: Boolean,
+    isWide: Boolean,
+    onSelectRange: (AnalyticsRangeOption) -> Unit,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onPlaylistClick: (Long) -> Unit,
+) {
+    when (initializeStatus) {
+        InitializeStatus.INIT -> {
+            item(key = "analytics_skeleton") {
+                AnalyticsSkeleton(isWide = isWide)
+            }
+        }
+
+        InitializeStatus.FAILED -> {
+            item(key = "analytics_error") {
+                SectionErrorPage(
+                    onRetry = onRetry,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                )
+            }
+        }
+
+        InitializeStatus.LOADED -> {
+            val data = analytics ?: return
+
+            item(key = "analytics_range_bar") {
+                AnalyticsRangeBar(
+                    selectedRange = selectedRange,
+                    onSelectRange = onSelectRange,
+                    scopeSubtitle = stringResource(Res.string.analytics_scope_song),
+                    refreshing = refreshing,
+                    onRefresh = onRefresh,
+                )
+            }
+
+            item(key = "analytics_kpi_grid") {
+                AnalyticsKpiGrid(
+                    summary = data.summary,
+                    range = selectedRange,
+                    trendBucketCount = data.trend.size,
+                    granularity = data.granularity,
+                    isWide = isWide,
+                )
+            }
+
+            if (data.summary.plays == 0L && data.summary.lifetimePlays > 0L && selectedRange != AnalyticsRangeOption.ALL) {
+                item(key = "analytics_period_empty") {
+                    PeriodEmptyNotice()
+                }
+            }
+
+            item(key = "analytics_trend") {
+                PlaybackTrendCard(
+                    points = data.trend,
+                    granularity = data.granularity,
+                )
+            }
+
+            item(key = "analytics_insights") {
+                val channels = remember(data.channels) { foldChannels(data.channels) }
+                val scenes = remember(data.scenes) { foldScenes(data.scenes) }
+                val triggers = remember(data.triggers) { extractTriggers(data.triggers) }
+
+                if (isWide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        ChannelAndTriggerCard(
+                            channels = channels,
+                            triggers = triggers,
+                            totalPlays = data.summary.plays,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                        SceneBreakdownCard(
+                            folded = scenes,
+                            webReferrers = data.webReferrers,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ChannelAndTriggerCard(
+                            channels = channels,
+                            triggers = triggers,
+                            totalPlays = data.summary.plays,
+                        )
+                        SceneBreakdownCard(
+                            folded = scenes,
+                            webReferrers = data.webReferrers,
+                        )
+                    }
+                }
+            }
+
+            if (data.topPlaylists.isNotEmpty() || data.privatePlaylistPlays > 0L) {
+                item(key = "analytics_playlists") {
+                    TopPlaylistsCard(
+                        playlists = data.topPlaylists,
+                        privatePlaylistPlays = data.privatePlaylistPlays,
+                        isWide = isWide,
+                        onPlaylistClick = onPlaylistClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * Stateless presentation pane for single-song analytics (decoupled from ViewModel for `@Preview`).
  * @since 261218
  */
@@ -81,6 +205,7 @@ fun SongAnalyticsPane(
     onPlaylistClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val horizontalPad = AdaptiveScreenMargin
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= 720.dp
 
@@ -89,119 +214,36 @@ fun SongAnalyticsPane(
             transitionSpec = { loadStateTransition() },
             modifier = Modifier.fillMaxSize(),
         ) { status ->
-            when (status) {
-                InitializeStatus.INIT -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
-                    ) {
-                        item(key = "skeleton") { AnalyticsSkeleton(isWide = isWide) }
-                        listTailSpacerItem()
-                    }
-                }
-
-                InitializeStatus.FAILED -> {
-                    ErrorPage(
+            if (status == InitializeStatus.FAILED) {
+                ErrorPage(
+                    onRetry = onRetry,
+                    modifier = Modifier.fillMaxSize().padding(bottom = 24.dp),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = horizontalPad, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    songAnalyticsItems(
+                        initializeStatus = status,
+                        analytics = analytics,
+                        selectedRange = selectedRange,
+                        refreshing = refreshing,
+                        isWide = isWide,
+                        onSelectRange = onSelectRange,
+                        onRefresh = onRefresh,
                         onRetry = onRetry,
-                        modifier = Modifier.fillMaxSize().padding(bottom = 24.dp),
+                        onPlaylistClick = onPlaylistClick,
                     )
-                }
-
-                InitializeStatus.LOADED -> {
-                    val data = analytics ?: return@AnimatedContent
-                    val channels = remember(data.channels) { foldChannels(data.channels) }
-                    val scenes = remember(data.scenes) { foldScenes(data.scenes) }
-                    val triggers = remember(data.triggers) { extractTriggers(data.triggers) }
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        item(key = "range_bar") {
-                            AnalyticsRangeBar(
-                                selectedRange = selectedRange,
-                                onSelectRange = onSelectRange,
-                                scopeSubtitle = stringResource(Res.string.analytics_scope_song),
-                                refreshing = refreshing,
-                                onRefresh = onRefresh,
-                            )
-                        }
-
-                        item(key = "kpi_grid") {
-                            AnalyticsKpiGrid(
-                                summary = data.summary,
-                                range = selectedRange,
-                                trendBucketCount = data.trend.size,
-                                granularity = data.granularity,
-                                isWide = isWide,
-                            )
-                        }
-
-                        if (data.summary.plays == 0L && data.summary.lifetimePlays > 0L && selectedRange != AnalyticsRangeOption.ALL) {
-                            item(key = "period_empty") { PeriodEmptyNotice() }
-                        }
-
-                        item(key = "trend") {
-                            PlaybackTrendCard(
-                                points = data.trend,
-                                granularity = data.granularity,
-                            )
-                        }
-
-                        item(key = "insights") {
-                            if (isWide) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                ) {
-                                    ChannelAndTriggerCard(
-                                        channels = channels,
-                                        triggers = triggers,
-                                        totalPlays = data.summary.plays,
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                    )
-                                    SceneBreakdownCard(
-                                        folded = scenes,
-                                        webReferrers = data.webReferrers,
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                    )
-                                }
-                            } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    ChannelAndTriggerCard(
-                                        channels = channels,
-                                        triggers = triggers,
-                                        totalPlays = data.summary.plays,
-                                    )
-                                    SceneBreakdownCard(
-                                        folded = scenes,
-                                        webReferrers = data.webReferrers,
-                                    )
-                                }
-                            }
-                        }
-
-                        if (data.topPlaylists.isNotEmpty() || data.privatePlaylistPlays > 0L) {
-                            item(key = "playlists") {
-                                TopPlaylistsCard(
-                                    playlists = data.topPlaylists,
-                                    privatePlaylistPlays = data.privatePlaylistPlays,
-                                    isWide = isWide,
-                                    onPlaylistClick = onPlaylistClick,
-                                )
-                            }
-                        }
-
-                        listTailSpacerItem()
-                    }
+                    listTailSpacerItem()
                 }
             }
         }
     }
 }
 
-private fun sampleSongAnalyticsResp() = CreatorAnalyticsModule.SongAnalyticsResp(
+internal fun sampleSongAnalyticsResp() = CreatorAnalyticsModule.SongAnalyticsResp(
     range = CreatorAnalyticsModule.RANGE_30D,
     granularity = CreatorAnalyticsModule.GRANULARITY_DAY,
     timezone = "Asia/Shanghai",
@@ -261,7 +303,6 @@ private fun PreviewSongAnalyticsWideLight() {
             onRefresh = {},
             onRetry = {},
             onPlaylistClick = {},
-            modifier = Modifier.padding(horizontal = 24.dp),
         )
     }
 }
@@ -279,7 +320,6 @@ private fun PreviewSongAnalyticsCompactDark() {
             onRefresh = {},
             onRetry = {},
             onPlaylistClick = {},
-            modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
 }

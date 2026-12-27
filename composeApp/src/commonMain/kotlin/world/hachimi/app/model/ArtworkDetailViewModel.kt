@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.withLock
 import org.koin.core.annotation.KoinViewModel
 import world.hachimi.app.api.ApiClient
 import world.hachimi.app.api.err
+import world.hachimi.app.api.module.CreatorAnalyticsModule
 import world.hachimi.app.api.module.PublishModule
 import world.hachimi.app.api.module.ReportModule
 import world.hachimi.app.api.module.SongModule
@@ -49,6 +50,13 @@ class ArtworkDetailViewModel(
     var hiddenReason by mutableStateOf<String?>(null)
         private set
     var loading by mutableStateOf(false)
+        private set
+
+    /** Submission/modification reviews associated with this song's display ID. */
+    var songReviews by mutableStateOf<List<PublishModule.SongPublishReviewBrief>>(emptyList())
+        private set
+    /** Lifetime visible comment count for this song, loaded opportunistically. */
+    var commentCount by mutableStateOf<Long?>(null)
         private set
 
     var changeOperating by mutableStateOf(false)
@@ -77,13 +85,19 @@ class ArtworkDetailViewModel(
         if (this.songId != songId) {
             this.songId = songId
             pendingPrivateTarget = null
+            songReviews = emptyList()
+            commentCount = null
             initializeStatus = InitializeStatus.INIT
             load()
         }
     }
 
-    fun dispose() {
+    fun dispose() {}
 
+    fun playPreview() {
+        val current = detail ?: return
+        val item = GlobalStore.MusicQueueItem.fromPublicDetail(current, playSource = null)
+        global.player.insertToQueue(item, instantPlay = true, append = false)
     }
 
     fun load() {
@@ -92,9 +106,14 @@ class ArtworkDetailViewModel(
             try {
                 val resp = api.songModule.detailById(songId, auth = true)
                 if (resp.ok) {
-                    detail = resp.ok()
+                    val loaded = resp.ok()
+                    detail = loaded
                     hiddenReason = null
-                    if (resp.ok().isHidden) loadHiddenReason()
+                    if (loaded.isHidden) {
+                        launch { loadHiddenReason() }
+                    }
+                    launch { loadSongReviews(loaded.displayId) }
+                    launch { loadSupplementalMetrics(loaded.id) }
                     if (initializeStatus == InitializeStatus.INIT) initializeStatus = InitializeStatus.LOADED
                 } else {
                     val err = resp.err()
@@ -120,6 +139,39 @@ class ArtworkDetailViewModel(
             throw e
         } catch (e: Throwable) {
             Logger.e(TAG, "Failed to load why the song is hidden", e)
+        }
+    }
+
+    private suspend fun loadSongReviews(displayId: String) {
+        try {
+            val resp = api.publishModule.reviewPage(PublishModule.PageReq(pageIndex = 0L, pageSize = 50L))
+            if (resp.ok) {
+                songReviews = resp.ok().data.filter {
+                    it.displayId.equals(displayId, ignoreCase = true)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.w(TAG, "Failed to load song submission records", e)
+        }
+    }
+
+    private suspend fun loadSupplementalMetrics(targetSongId: Long) {
+        try {
+            val resp = api.creatorAnalyticsModule.song(
+                CreatorAnalyticsModule.SongAnalyticsReq(
+                    songId = targetSongId,
+                    range = CreatorAnalyticsModule.RANGE_30D,
+                )
+            )
+            if (resp.ok) {
+                commentCount = resp.ok().summary.lifetimeComments
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.w(TAG, "Failed to load supplemental song metrics", e)
         }
     }
 
@@ -170,7 +222,6 @@ class ArtworkDetailViewModel(
         val mappedInput = number.singleLined()
         jmidNumber = mappedInput
         val prefix = jmidPrefix ?: run {
-            // unreachable — set localized message asynchronously
             jmidValid = false
             viewModelScope.launch {
                 jmidSupportText = org.jetbrains.compose.resources.getString(Res.string.artwork_jmid_prefix_not_set)
@@ -227,17 +278,22 @@ class ArtworkDetailViewModel(
     }
 
     fun confirmChangeJmid() {
+        val prefix = jmidPrefix ?: return
+        val number = jmidNumber ?: return
+        val currentDetail = detail ?: return
         changeOperating = true
 
         viewModelScope.launch {
             try {
-                val jmid = "JM-${jmidPrefix!!}-${jmidNumber!!}"
+                val jmid = "JM-$prefix-$number"
 
-                val resp = api.publishModule.changeJmid(PublishModule.ChangeJmidReq(
-                    songId = songId,
-                    oldJmid = detail!!.displayId,
-                    newJmid = jmid
-                ))
+                val resp = api.publishModule.changeJmid(
+                    PublishModule.ChangeJmidReq(
+                        songId = songId,
+                        oldJmid = currentDetail.displayId,
+                        newJmid = jmid
+                    )
+                )
                 if (resp.ok) {
                     showChangeJmidDialog = false
                     global.alert(Res.string.publish_change_success)

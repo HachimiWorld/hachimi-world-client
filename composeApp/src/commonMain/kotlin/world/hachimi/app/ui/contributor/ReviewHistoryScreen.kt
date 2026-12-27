@@ -40,10 +40,10 @@ import world.hachimi.app.ui.component.Pagination
 import world.hachimi.app.ui.component.ScreenScaffold
 import world.hachimi.app.ui.design.components.Card
 import world.hachimi.app.ui.design.components.Text
-import world.hachimi.app.ui.insets.multiplatformStatusBarsPadding
 import world.hachimi.app.ui.util.AdaptiveScreenMargin
 import world.hachimi.app.ui.util.fillMaxWidthIn
 import world.hachimi.app.ui.util.listTailPadding
+import world.hachimi.app.ui.util.listTailSpacerItem
 import world.hachimi.app.util.formatTime
 
 @Composable
@@ -82,9 +82,8 @@ private fun Content(
 ) {
     Column(
         modifier = Modifier.fillMaxSize()
-            .multiplatformStatusBarsPadding()
             .listTailPadding()
-            .padding(vertical = 24.dp),
+            .padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Box(Modifier.weight(1f)) {
@@ -95,7 +94,7 @@ private fun Content(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(vm.items, key = { it.id }) { item ->
                         ReviewHistoryItemCard(
@@ -104,6 +103,7 @@ private fun Content(
                             onNavToUserClick = { uid -> navigator.push(Route.Root.PublicUserSpace(uid)) }
                         )
                     }
+                    listTailSpacerItem()
                 }
             }
 

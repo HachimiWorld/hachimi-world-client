@@ -2,7 +2,6 @@ package world.hachimi.app.ui.creation.analytics
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -135,7 +134,7 @@ import world.hachimi.app.model.formatPercent
 import world.hachimi.app.model.resolveReferrerLabel
 import world.hachimi.app.model.resolveSceneLabel
 import world.hachimi.app.ui.design.HachimiTheme
-import world.hachimi.app.ui.design.components.AccentButton
+import world.hachimi.app.ui.design.components.Button
 import world.hachimi.app.ui.design.components.CircularProgressIndicator
 import world.hachimi.app.ui.design.components.Icon
 import world.hachimi.app.ui.design.components.Surface
@@ -158,11 +157,11 @@ internal fun toneColor(tone: AnalyticsTone): Color {
     val colors = HachimiTheme.colorScheme
     val dark = LocalDarkMode.current
     return when (tone) {
-        AnalyticsTone.PRIMARY -> colors.primary
-        AnalyticsTone.PRIMARY_SOFT -> colors.primary.copy(alpha = if (dark) 0.36f else 0.32f)
-        AnalyticsTone.SECONDARY -> colors.secondary
-        AnalyticsTone.AMBER -> if (dark) Color(0xFFDBA64B) else Color(0xFFB67D24)
-        AnalyticsTone.SLATE -> if (dark) Color(0xFF9AA6B6) else Color(0xFF5F6B7A)
+        AnalyticsTone.PRIMARY -> if (dark) Color(0xFFD6D3CC) else Color(0xFF3B3934)
+        AnalyticsTone.PRIMARY_SOFT -> colors.onSurface.copy(alpha = if (dark) 0.28f else 0.22f)
+        AnalyticsTone.SECONDARY -> if (dark) Color(0xFF8FBF5B) else Color(0xFF5E942A)
+        AnalyticsTone.AMBER -> if (dark) Color(0xFF7CA1CC) else Color(0xFF4A6F99)
+        AnalyticsTone.SLATE -> if (dark) Color(0xFF8B939E) else Color(0xFF666E78)
     }
 }
 
@@ -179,7 +178,6 @@ internal fun AnalyticsCard(
             .fillMaxWidth()
             .clip(shape)
             .background(colors.surface)
-            .border(1.dp, colors.outline, shape)
             .padding(contentPadding),
     ) {
         content()
@@ -264,12 +262,7 @@ private fun RangeChip(
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) colors.primaryContainer else colors.surface)
-            .border(
-                1.dp,
-                if (selected) colors.primary.copy(alpha = 0.35f) else colors.outline,
-                shape,
-            )
+            .background(if (selected) colors.onSurface.copy(alpha = 0.12f) else colors.surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
@@ -277,8 +270,8 @@ private fun RangeChip(
         Text(
             text = text,
             fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) colors.primary else colors.onSurfaceVariant,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
             maxLines = 1,
         )
     }
@@ -359,72 +352,89 @@ internal fun AnalyticsKpiGrid(
         )
     }
 
+    val colors = HachimiTheme.colorScheme
+    val dividerColor = colors.onSurface.copy(alpha = 0.06f)
+
     if (isWide) {
-        Row(
-            modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        AnalyticsCard(
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         ) {
-            KpiCard(playsLabel, playsValue, playsSub, Modifier.weight(1f).fillMaxHeight())
-            KpiCard(uvLabel, uvValue, uvSub, Modifier.weight(1f).fillMaxHeight())
-            KpiCard(likesLabel, likesValue, likesSub, Modifier.weight(1f).fillMaxHeight())
-            KpiCard(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f).fillMaxHeight())
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                KpiMetricCell(playsLabel, playsValue, playsSub, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+                KpiMetricCell(uvLabel, uvValue, uvSub, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+                KpiMetricCell(likesLabel, likesValue, likesSub, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+                KpiMetricCell(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f))
+            }
         }
     } else {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                KpiCard(playsLabel, playsValue, playsSub, Modifier.weight(1f).fillMaxHeight())
-                KpiCard(uvLabel, uvValue, uvSub, Modifier.weight(1f).fillMaxHeight())
-            }
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                KpiCard(likesLabel, likesValue, likesSub, Modifier.weight(1f).fillMaxHeight())
-                KpiCard(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f).fillMaxHeight())
+        AnalyticsCard(
+            modifier = modifier,
+            contentPadding = PaddingValues(16.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    KpiMetricCell(playsLabel, playsValue, playsSub, Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+                    KpiMetricCell(uvLabel, uvValue, uvSub, Modifier.weight(1f))
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(dividerColor))
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    KpiMetricCell(likesLabel, likesValue, likesSub, Modifier.weight(1f))
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+                    KpiMetricCell(commentsLabel, commentsValue, commentsSub, Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun KpiCard(
+private fun KpiMetricCell(
     label: String,
     value: String,
     subtitle: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = HachimiTheme.colorScheme
-    AnalyticsCard(modifier = modifier, contentPadding = PaddingValues(14.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = value,
-                style = TabularStyle,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                style = TabularStyle,
-                fontSize = 11.sp,
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 15.sp,
-            )
-        }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = TabularStyle,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = subtitle,
+            style = TabularStyle,
+            fontSize = 11.sp,
+            color = colors.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            lineHeight = 15.sp,
+        )
     }
 }
 
@@ -507,6 +517,7 @@ internal fun PlaybackTrendCard(
                 }
             } else {
                 val primary = colors.primary
+                val onSurface = colors.onSurface
                 val outline = colors.outline
                 val bg = colors.background
                 val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 8f), 0f) }
@@ -596,16 +607,16 @@ internal fun PlaybackTrendCard(
                         drawPath(
                             path = areaPath,
                             brush = Brush.verticalGradient(
-                                colors = listOf(primary.copy(alpha = 0.22f), Color.Transparent),
+                                colors = listOf(primary.copy(alpha = 0.08f), Color.Transparent),
                                 startY = padTop,
                                 endY = size.height - padBottom,
                             ),
                         )
                         drawPath(
                             path = linePath,
-                            color = primary,
+                            color = primary.copy(alpha = 0.88f),
                             style = Stroke(
-                                width = 2.2.dp.toPx(),
+                                width = 2.dp.toPx(),
                                 cap = StrokeCap.Round,
                                 join = StrokeJoin.Round,
                             ),
@@ -617,7 +628,7 @@ internal fun PlaybackTrendCard(
                     val active = selectedIdx?.let { coords.getOrNull(it) }
                     if (active != null) {
                         drawLine(
-                            color = primary.copy(alpha = 0.45f),
+                            color = onSurface.copy(alpha = 0.28f),
                             start = Offset(active.x, padTop),
                             end = Offset(active.x, size.height - padBottom),
                             strokeWidth = 1.dp.toPx(),
@@ -793,7 +804,7 @@ internal fun ChannelAndTriggerCard(
                             modifier = Modifier
                                 .weight(triggers.manualPlays.toFloat())
                                 .fillMaxHeight()
-                                .background(colors.primary),
+                                .background(toneColor(AnalyticsTone.PRIMARY)),
                         )
                     }
                     if (triggers.autoPlays > 0L) {
@@ -801,7 +812,7 @@ internal fun ChannelAndTriggerCard(
                             modifier = Modifier
                                 .weight(triggers.autoPlays.toFloat())
                                 .fillMaxHeight()
-                                .background(colors.secondary),
+                                .background(toneColor(AnalyticsTone.SECONDARY)),
                         )
                     }
                 }
@@ -892,7 +903,7 @@ internal fun SceneBreakdownCard(
                             },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = colors.primary,
+                            color = colors.onSurface,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .clickable { expanded = !expanded }
@@ -933,8 +944,7 @@ internal fun SceneBreakdownCard(
                         Box(
                             modifier = Modifier
                                 .clip(shape)
-                                .background(colors.onSurface.copy(alpha = 0.05f))
-                                .border(1.dp, colors.outline, shape)
+                                .background(colors.onSurface.copy(alpha = 0.055f))
                                 .padding(horizontal = 9.dp, vertical = 4.dp),
                         ) {
                             Text(
@@ -1085,7 +1095,7 @@ private fun PlaylistSourceItemRow(
         Surface(
             modifier = Modifier.size(38.dp),
             shape = RoundedCornerShape(8.dp),
-            color = colors.primaryContainer,
+            color = colors.onSurface.copy(alpha = 0.07f),
         ) {
             if (!item.coverUrl.isNullOrBlank()) {
                 AsyncImage(
@@ -1103,7 +1113,7 @@ private fun PlaylistSourceItemRow(
                     Icon(
                         imageVector = Icons.Default.QueueMusic,
                         contentDescription = null,
-                        tint = colors.primary,
+                        tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -1199,24 +1209,19 @@ private fun SortPill(
     onClick: () -> Unit,
 ) {
     val colors = HachimiTheme.colorScheme
-    val shape = RoundedCornerShape(7.dp)
+    val shape = RoundedCornerShape(8.dp)
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) colors.primaryContainer else Color.Transparent)
-            .border(
-                1.dp,
-                if (selected) colors.primary.copy(alpha = 0.35f) else colors.outline,
-                shape,
-            )
+            .background(if (selected) colors.onSurface.copy(alpha = 0.12f) else colors.onSurface.copy(alpha = 0.045f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 3.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
             text = text,
             fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) colors.primary else colors.onSurfaceVariant,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
         )
     }
 }
@@ -1229,9 +1234,6 @@ private fun SongStatRow(
     onClick: () -> Unit,
 ) {
     val colors = HachimiTheme.colorScheme
-    val dark = LocalDarkMode.current
-    val amberText = if (dark) Color(0xFFDBA64B) else Color(0xFFA8721D)
-    val amberBg = amberText.copy(alpha = 0.16f)
 
     Row(
         modifier = Modifier
@@ -1246,8 +1248,8 @@ private fun SongStatRow(
             text = rank.toString(),
             style = TabularStyle,
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (rank <= 3) colors.primary else colors.onSurfaceVariant,
+            fontWeight = if (rank <= 3) FontWeight.Bold else FontWeight.Medium,
+            color = if (rank <= 3) colors.onSurface else colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(20.dp),
         )
@@ -1296,14 +1298,14 @@ private fun SongStatRow(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
-                            .background(amberBg)
+                            .background(colors.onSurface.copy(alpha = 0.08f))
                             .padding(horizontal = 6.dp, vertical = 1.dp),
                     ) {
                         Text(
                             text = stringResource(Res.string.analytics_song_unpublished_badge),
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = amberText,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.onSurfaceVariant,
                         )
                     }
                 }
@@ -1328,7 +1330,7 @@ private fun SongStatRow(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
-                            .background(colors.primaryContainer)
+                            .background(colors.onSurface.copy(alpha = 0.06f))
                             .padding(horizontal = 6.dp, vertical = 1.dp),
                     ) {
                         Text(
@@ -1336,7 +1338,7 @@ private fun SongStatRow(
                             style = TabularStyle,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
-                            color = colors.primary,
+                            color = colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1421,13 +1423,13 @@ internal fun AnalyticsEmptySongsState(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(colors.primaryContainer),
+                    .background(colors.onSurface.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Default.MusicNote,
                     contentDescription = null,
-                    tint = colors.primary,
+                    tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -1446,7 +1448,11 @@ internal fun AnalyticsEmptySongsState(
                 modifier = Modifier.widthIn(max = 360.dp),
             )
             Spacer(Modifier.height(4.dp))
-            AccentButton(onClick = onPublishClick) {
+            Button(
+                onClick = onPublishClick,
+                color = colors.onSurface,
+                contentColor = colors.onSurfaceReverse,
+            ) {
                 Text(stringResource(Res.string.analytics_empty_action))
             }
         }
