@@ -120,6 +120,22 @@
     <string name="artwork_new_jmid">New Jmid</string>
     <string name="artwork_change_jmid_unavailable_title">Can't change it now</string>
     <string name="artwork_change_jmid_unavailable_text">You don't have a Jmid prefix of your own yet, so it can't be changed for now</string>
+    <string name="artwork_visibility_label">Visibility</string>
+    <string name="artwork_visibility_public">Public</string>
+    <string name="artwork_visibility_hidden_by_moderation">Hidden by moderation (submit a modification to restore)</string>
+    <string name="artwork_badge_private">Only visible to you</string>
+    <string name="artwork_badge_platform_hidden">Hidden</string>
+    <string name="artwork_make_private">Set to only visible to you</string>
+    <string name="artwork_make_public">Make public</string>
+    <string name="artwork_private_notice_title">Only visible to you</string>
+    <string name="artwork_private_notice_body">Other users cannot search, play, or open this song. You can make it public again at any time.</string>
+    <string name="artwork_private_under_moderation_note">You also set this song to only visible to you. After a modification passes review, it will stay visible only to you until you make it public.</string>
+    <string name="artwork_make_private_confirm_title">Set this song to only visible to you?</string>
+    <string name="artwork_make_private_confirm_body">Other users will not be able to search, play, or open this song, and entries in others' playlists or likes will appear as unavailable. You can make it public again at any time.</string>
+    <string name="artwork_make_public_confirm_title">Make this song public again?</string>
+    <string name="artwork_make_public_confirm_body">Once public, everyone will be able to search, play, and open this song again.</string>
+    <string name="artwork_make_private_success">Now only visible to you</string>
+    <string name="artwork_make_public_success">Song is now public</string>
 
     <!-- Simplified publish workflow & UI -->
     <string name="publish_badge_required">Required</string>

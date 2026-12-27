@@ -171,8 +171,12 @@ class MomentDraft internal constructor(
                 when (share) {
                     is MomentShare.Song -> {
                         val resp = api.songModule.detailById(share.songId, auth = true)
-                        shared = if (resp.ok) MomentAttachment.Song(resp.ok())
-                        else MomentAttachment.Unavailable(MomentAttachment.TYPE_SONG)
+                        val detail = if (resp.ok) resp.ok() else null
+                        shared = if (detail != null && !detail.isPrivate && !detail.isHidden) {
+                            MomentAttachment.Song(detail)
+                        } else {
+                            MomentAttachment.Unavailable(MomentAttachment.TYPE_SONG)
+                        }
                     }
                     is MomentShare.Playlist -> {
                         val resp = api.playlistModule.detail(PlaylistModule.PlaylistIdReq(share.playlistId))

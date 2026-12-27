@@ -238,7 +238,7 @@ private fun Content(
                 title = info.title,
                 author = info.uploaderName,
                 coverUrl = info.coverUrl,
-                onShareToMoment = if (global.isLoggedIn) ({
+                onShareToMoment = if (global.isLoggedIn && !info.isPrivate && !info.isHidden) ({
                     showShareDialog = false
                     composer.open(MomentShare.Song(info.id))
                 }) else null,

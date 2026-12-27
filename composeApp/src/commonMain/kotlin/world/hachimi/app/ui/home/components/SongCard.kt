@@ -1,6 +1,8 @@
 package world.hachimi.app.ui.home.components
 
 import hachimiworld.composeapp.generated.resources.Res
+import hachimiworld.composeapp.generated.resources.artwork_badge_platform_hidden
+import hachimiworld.composeapp.generated.resources.artwork_badge_private
 import hachimiworld.composeapp.generated.resources.common_explicit_cd
 import hachimiworld.composeapp.generated.resources.common_like_count_cd
 import hachimiworld.composeapp.generated.resources.common_play_count_cd
@@ -76,6 +78,8 @@ fun SongCard(
         likeCount = item.likeCount,
         playCount = item.playCount,
         explicit = item.explicit,
+        isPrivate = item.isPrivate,
+        isHidden = item.isHidden,
         onClick = onClick,
     )
 }
@@ -91,7 +95,9 @@ fun SongCard(
     likeCount: Long,
     explicit: Boolean?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isPrivate: Boolean = false,
+    isHidden: Boolean = false,
 ) {
     Card(modifier = modifier.defaultMinSize(minWidth = 160.dp).testTag(TestTags.SONG_CARD)) {
         Column(Modifier.clickable(onClick = onClick).padding(8.dp)) {
@@ -114,6 +120,12 @@ fun SongCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    if (isHidden) {
+                        TagBadge(hazeState, stringResource(Res.string.artwork_badge_platform_hidden))
+                    }
+                    if (isPrivate) {
+                        TagBadge(hazeState, stringResource(Res.string.artwork_badge_private))
+                    }
                     tags.fastForEach { tag ->
                         TagBadge(hazeState, tag)
                     }

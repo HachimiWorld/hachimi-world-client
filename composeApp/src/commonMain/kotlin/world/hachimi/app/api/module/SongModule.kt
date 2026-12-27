@@ -88,6 +88,12 @@ class SongModule(
          */
         val gain: Float?,
         /**
+         * Marked private ("only visible to you") by its uploader; only its uploader gets it.
+         *
+         * @since 261222
+         */
+        val isPrivate: Boolean = false,
+        /**
          * Hidden by the platform; only its uploader gets it.
          *
          * @since 261008
@@ -144,8 +150,12 @@ class SongModule(
         val id: String,
     )
 
-    /** Send [auth] to get your own song even if it's hidden. */
-    suspend fun detail(displayId: String, auth: Boolean = false): WebResult<PublicSongDetail> =
+    /**
+     * Defaults [auth] to `true` so a signed-in user's expired 5-minute access token is refreshed
+     * before hitting `OptionalClaims` (preventing silent downgrade to anonymous on own private/hidden songs),
+     * while signed-out visitors (`accessToken == null`) still send a plain unauthenticated GET.
+     */
+    suspend fun detail(displayId: String, auth: Boolean = true): WebResult<PublicSongDetail> =
         client.get("/song/detail", DetailReq(displayId), auth)
 
     @Serializable
@@ -153,9 +163,29 @@ class SongModule(
         val id: Long,
     )
 
-    /** Send [auth] to get your own song even if it's hidden. */
-    suspend fun detailById(id: Long, auth: Boolean = false): WebResult<PublicSongDetail> =
+    /**
+     * Defaults [auth] to `true` so a signed-in user's expired 5-minute access token is refreshed
+     * before hitting `OptionalClaims`; signed-out visitors still send an unauthenticated GET.
+     */
+    suspend fun detailById(id: Long, auth: Boolean = true): WebResult<PublicSongDetail> =
         client.get("/song/detail_by_id", DetailByIdReq(id), auth)
+
+    /**
+     * @since 261222
+     */
+    @Serializable
+    data class SetPrivateReq(
+        val songId: Long,
+        val isPrivate: Boolean,
+    )
+
+    /**
+     * Toggles uploader-controlled self-only visibility (`is_private`) on a song.
+     *
+     * @since 261222
+     */
+    suspend fun setPrivate(req: SetPrivateReq): WebResult<PublicSongDetail> =
+        client.post("/song/set_private", req)
     @Serializable
     data class SearchReq(
         val q: String,

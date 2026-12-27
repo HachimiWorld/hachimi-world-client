@@ -120,6 +120,22 @@
     <string name="artwork_new_jmid">新的基米 ID</string>
     <string name="artwork_change_jmid_unavailable_title">当前不可更改</string>
     <string name="artwork_change_jmid_unavailable_text">你还没有一个独占的基米ID前缀，当前不可更改</string>
+    <string name="artwork_visibility_label">可见范围</string>
+    <string name="artwork_visibility_public">公开</string>
+    <string name="artwork_visibility_hidden_by_moderation">已被隐藏（修改通过审核后恢复显示）</string>
+    <string name="artwork_badge_private">仅自己可见</string>
+    <string name="artwork_badge_platform_hidden">已被隐藏</string>
+    <string name="artwork_make_private">设为仅自己可见</string>
+    <string name="artwork_make_public">恢复公开</string>
+    <string name="artwork_private_notice_title">此作品仅自己可见</string>
+    <string name="artwork_private_notice_body">其他用户无法搜索、播放或访问此作品。你可以随时恢复公开。</string>
+    <string name="artwork_private_under_moderation_note">你也将此作品设为了仅自己可见。修改通过审核解除平台隐藏后，作品仍将保持仅自己可见。</string>
+    <string name="artwork_make_private_confirm_title">设为仅自己可见？</string>
+    <string name="artwork_make_private_confirm_body">其他用户将无法搜索、播放或访问此作品，他人歌单与喜欢列表中的记录会显示为已失效。你可以随时恢复公开。</string>
+    <string name="artwork_make_public_confirm_title">恢复公开此作品？</string>
+    <string name="artwork_make_public_confirm_body">恢复后，所有用户都可以搜索、播放和访问此作品。</string>
+    <string name="artwork_make_private_success">已设为仅自己可见</string>
+    <string name="artwork_make_public_success">作品已恢复公开</string>
 
     <!-- Simplified publish workflow & UI -->
     <string name="publish_badge_required">必填</string>
